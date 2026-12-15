@@ -90,8 +90,8 @@ int input_map_bind(const char *button, const char *list);
 void input_map_configure(void);
 // The key the map screen adds to the action's play binding when it has no DKB_BIND_MAP_ line, or KEY_NONE.
 int input_map_map_default(int action);
-// Marks the 3D map screen open (nonzero) or closed (0): the three mapping functions below then read the map tables (runtime/
-// dkb_map.c). Any thread. Returns the previous state.
+// Marks a map screen open (nonzero) or closed (0): the three mapping functions below then read the map tables. Nothing in
+// Galaxy calls it yet (the Controls tab rework decides whether the map set stays). Any thread. Returns the previous state.
 int input_map_screen_set(int open);
 // *m = the tables the map screen reads (the normal ones when no map line is set). The menu's map rows (ui/binds_page.cpp).
 void input_map_copy_map(InputMap *m);

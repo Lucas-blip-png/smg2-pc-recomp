@@ -662,12 +662,6 @@ area = "descriptors"
 cmd = ["{python}", "tests/descriptor_memo_knobs_test.py", "--cc", "{cc}", "--deps", "{deps}"]
 
 [[test]]
-name = "dkb-camera"
-tier = 1
-area = "os"
-cmd = ["{python}", "tests/dkb_camera_test.py", "--cc", "{cc}"]
-
-[[test]]
 name = "dkb-frame-rate"
 tier = 1
 area = "cpu"
