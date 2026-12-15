@@ -839,6 +839,7 @@ static void ov_queue_present(Cpu *c) {
     plat_mutex_unlock(&G.qlock);
     uint64_t n = __atomic_add_fetch(&gfx_counters.frames, 1, __ATOMIC_RELAXED);
     if (n == 1 || n % 3600 == 0) rt_log("vk guest: %llu presents", (unsigned long long)n);
+    perf_present(n);   // frame times, the perf overlay and the stall watchdog, as vk_backend.c's presents do
     ret_x(c, VK_SUCCESS);
 }
 
