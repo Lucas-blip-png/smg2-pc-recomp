@@ -14,7 +14,7 @@ compiled into one executable; its Vulkan calls go straight to your PC's Vulkan d
 
 ## Status
 
-Early work: nothing runs yet. Progress and findings are in [docs/galaxy-plan.md](docs/galaxy-plan.md).
+Early work: the game boots to its title screen. Nothing is playable and there is no release yet. Progress and findings are in [docs/galaxy-plan.md](docs/galaxy-plan.md).
 
 ## License
 

@@ -2784,8 +2784,8 @@ int kern_svc(Cpu *c, uint32_t imm) {
         uint32_t r = R_OK;
         if (type != 0) {
             int32_t nv = val + 1;
-            if (type == 2) {
-                if (cnt <= 0) nv = nw > 0 ? val - 1 : val + 1;
+            if (type == 2) {   // Horizon 7.0.0+: all waiters woken (count <= 0) leaves value - 2 behind them
+                if (cnt <= 0) nv = nw > 0 ? val - 2 : val + 1;
                 else nv = nw == 0 ? val + 1 : nw <= cnt ? val - 1 : val;
             }
             uint32_t e = (uint32_t)val;

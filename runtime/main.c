@@ -258,12 +258,15 @@ void fnprof_write(void) {
 
 void rt_brk(Cpu *c, uint32_t imm, uint64_t pc) {
     char at[128], lr[128];
-    rt_fatal("brk #%#x at %s (lr %s)", imm, ldr_describe(pc, at, sizeof at), ldr_describe(c->x[30], lr, sizeof lr));
+    rt_fatal_guest(c, "brk #%#x at %s (lr %s)", imm, ldr_describe(pc, at, sizeof at),
+                   ldr_describe(c->x[30], lr, sizeof lr));
 }
 
 void rt_udf(Cpu *c, uint64_t pc) {
     char at[128], lr[128];
-    rt_fatal("undefined instruction at %s (lr %s)", ldr_describe(pc, at, sizeof at),
+    // The registers and guest frames show the assertion that trapped: a failed check jumps to a trap (udf) with its
+    // arguments still in x0..x3.
+    rt_fatal_guest(c, "undefined instruction at %s (lr %s)", ldr_describe(pc, at, sizeof at),
              ldr_describe(c->x[30], lr, sizeof lr));
 }
 
@@ -749,8 +752,8 @@ int main(int argc, char **argv) {
     cfg = (RtConfig){.exefs = rt_default_exefs, .romfs = rt_default_romfs, .profile = rt_default_profile,
                      .gpu = cfg_get("DKB_GPU")};
     portable_paths(&cfg);   // command-line paths below still win
-    if (cfg.gpu && strcmp(cfg.gpu, "null") && strcmp(cfg.gpu, "vulkan") && strcmp(cfg.gpu, "metal")) {
-        rt_logf("DKB_GPU must be null, vulkan or metal, not '%s'\n", cfg.gpu);
+    if (cfg.gpu && strcmp(cfg.gpu, "null") && strcmp(cfg.gpu, "vulkan") && strcmp(cfg.gpu, "guest") && strcmp(cfg.gpu, "metal")) {
+        rt_logf("DKB_GPU must be guest, null, vulkan or metal, not '%s'\n", cfg.gpu);
         return 2;
     }
 #ifndef __APPLE__
