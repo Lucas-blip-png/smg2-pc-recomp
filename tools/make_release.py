@@ -105,8 +105,7 @@ LLVM_SKIP_DIRS = {'aarch64-w64-mingw32', 'armv7-w64-mingw32', 'i686-w64-mingw32'
 LLVM_SKIP_SUFFIXES = {'.idl', '.tlb'}
 
 # tools/ files the installer steps run (and what they import), copied from the repo.
-TOOLS_FILES = ['build_game.py', 'check_content.py', 'hostmem.py', 'make_romfs_patches.py', 'romfs_index.py',
-               'ultrawide_layout.py']
+TOOLS_FILES = ['build_game.py', 'check_content.py', 'hostmem.py', 'romfs_index.py']
 TOOLS_DIRS = ['data']   # data/: expected hashes
 RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 
@@ -114,8 +113,7 @@ RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 # the folder carries every runtime source instead of libgalaxyrt.a.
 GAME = 'dkb'
 GAMES = {'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
-DKB_TOOLS_FILES = ['dkb_pack_romfs.py', 'dkb_wide_layout.py',
-                   'extract_nup.py', 'extract_nx.py', 'dkb_ps_prompts.py']   # extract_nup, extract_nx: .nup and .nx input
+DKB_TOOLS_FILES = ['dkb_pack_romfs.py', 'extract_nup.py', 'extract_nx.py']   # extract_nup, extract_nx: .nup and .nx input
 
 PROBES = ['--probe-kernel', '--probe-vkexec', '--probe-nvn-tex', '--probe-shader']
 

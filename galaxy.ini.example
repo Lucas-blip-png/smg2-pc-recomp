@@ -204,17 +204,8 @@
 # coop = 1
 # Which gamepad button is Switch A: nintendo (by position: east A, south B, west Y, north X), xbox (south A, east B,
 # west X, north Y, as an Xbox pad labels them; cross A on a PlayStation pad) or auto (nintendo for a pad with Nintendo
-# labels, xbox for the others). xbox_prompts: the buttons as nintendo, and the game's prompts swapped to the Xbox
-# labels (A with B, X with Y; it loads romfs-patches-xbox, docs/controls.md, "Xbox button prompts"). The bind_ lines
-# below apply on top. Changes while the game runs take effect at once; the xbox_prompts prompts at the next start.
+# labels, xbox for the others). The bind_ lines below apply on top. Changes while the game runs take effect at once.
 # pad_layout = auto
-# Bananza: the button prompts for a PlayStation pad (cross, circle, square, triangle, L1 to R2, Options, Create;
-# docs/controls.md, "PlayStation button prompts"). auto takes them when a DualShock or DualSense pad is connected at
-# start, playstation always. nintendo and xbox select their respective letter styles. The old switch value keeps the
-# layout-based letter behavior. keyboard shows the key bound to each button (docs/controls.md, "Keyboard prompts"); it
-# needs the folder tools/dkb_ps_prompts.py --keyboard makes for the bind_ lines of the moment. The game reads its fonts
-# at boot, so a change takes effect at the next start.
-# pad_prompts = auto
 # Gamepad stick dead zone in percent of full deflection (0 to 50). Raise it for a stick that drifts: inside the circle
 # the stick reads centred, and the rest of its travel is scaled to start there.
 # stick_deadzone = 8

@@ -179,26 +179,13 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_LAYOUT_DESC] = "Choose the physical face-button layout. Automatic uses the Switch layout when the right "
                                 "button is labelled A and swaps A/B and X/Y otherwise.\n\n"
                                 "Switch layout puts A on the right and X at the top. Swap A/B and X/Y puts A at the bottom "
-                                "and X on the left while keeping the usual letter prompts.\n\n"
-                                "Switch layout + swapped letters keeps the Switch button positions and swaps A/B and X/Y "
-                                "in letter prompts after a restart. PlayStation symbols follow the layout at startup.",
+                                "and X on the left.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Automatic", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Switch layout",
-    [UI_MENU_PAD_LAYOUT_XBOX] = "Swap A/B and X/Y", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Switch layout + swapped letters",
+    [UI_MENU_PAD_LAYOUT_XBOX] = "Swap A/B and X/Y",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "in use: %s",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "prompt files missing: run the setup again",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "Prompts change after restart",
-    [UI_MENU_DKB_PAD_LAYOUT_RESTART_DETAIL] = "Restart the game to update the on-screen button prompts to match the selected layout.",
-    [UI_MENU_PAD_PROMPTS] = "Button Prompt Style",
     [UI_MENU_DKB_PAD_LAYOUT_DESC] = "Switch layout puts A on the right and X at the top. "
                                     "Swap A/B and X/Y puts A at the bottom and X on the left. The controls change "
-                                    "immediately. On-screen prompts update after a restart.",
-    [UI_MENU_PAD_PROMPTS_DESC] = "Choose the on-screen button icons. Nintendo and Xbox use their respective letters. "
-                                "PlayStation uses symbols. Automatic detects PlayStation controllers at startup. "
-                                "All prompt styles take effect after a restart.",
-    [UI_MENU_PAD_PROMPTS_NINTENDO] = "Nintendo", [UI_MENU_PAD_PROMPTS_XBOX] = "Xbox",
-    [UI_MENU_PAD_PROMPTS_PLAYSTATION] = "PlayStation",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD] = "Keyboard",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD_SETUP] = "Keyboard prompts need the setup run again (or tools/dkb_ps_prompts.py --keyboard)",
+                                    "immediately.",
     [UI_MENU_STICK_DEADZONE] = "Stick dead zone",
     [UI_MENU_STICK_DEADZONE_DESC] = "Sets how far either stick must move before it registers. Raise it if the character or camera drifts.",
     [UI_MENU_TRIGGER_THRESHOLD] = "Trigger threshold",
@@ -480,26 +467,12 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_LAYOUT_DESC] = "Выберите расположение кнопок. Автоматический режим выбирает раскладку Switch, "
                                 "если на правой кнопке написано A, а в остальных случаях меняет местами A/B и X/Y.\n\n"
                                 "В раскладке Switch кнопка A справа, а X сверху. При перестановке A/B и X/Y кнопка A "
-                                "снизу, а X слева. Буквы в подсказках остаются прежними.\n\n"
-                                "«Switch + перестановка букв» сохраняет расположение кнопок Switch и после перезапуска "
-                                "меняет местами буквы A/B и X/Y в подсказках. Символы PlayStation учитывают раскладку при запуске.",
+                                "снизу, а X слева.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Автоматически", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Раскладка Switch",
-    [UI_MENU_PAD_LAYOUT_XBOX] = "Поменять A/B и X/Y", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Switch + перестановка букв",
+    [UI_MENU_PAD_LAYOUT_XBOX] = "Поменять A/B и X/Y",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "сейчас: %s",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "нет файлов подсказок: запустите установку снова",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "Подсказки сменятся после перезапуска",
-    [UI_MENU_DKB_PAD_LAYOUT_RESTART_DETAIL] = "Перезапустите игру, чтобы значки кнопок на экране соответствовали выбранной раскладке.",
-    [UI_MENU_PAD_PROMPTS] = "Стиль значков кнопок",
     [UI_MENU_DKB_PAD_LAYOUT_DESC] = "В раскладке Switch кнопка A справа, а X сверху. "
-                                    "При перестановке A/B и X/Y кнопка A снизу, а X слева. Управление меняется сразу, "
-                                    "а подсказки обновляются после перезапуска.",
-    [UI_MENU_PAD_PROMPTS_DESC] = "Выберите значки кнопок в игре. Nintendo и Xbox используют свои буквы, а PlayStation — "
-                                "символы. Автоматический режим обнаруживает контроллеры PlayStation при запуске. "
-                                "Любой выбранный стиль применяется после перезапуска.",
-    [UI_MENU_PAD_PROMPTS_NINTENDO] = "Nintendo", [UI_MENU_PAD_PROMPTS_XBOX] = "Xbox",
-    [UI_MENU_PAD_PROMPTS_PLAYSTATION] = "PlayStation",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD] = "Клавиатура",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD_SETUP] = "Для подсказок клавиатуры нужно снова запустить установку (или tools/dkb_ps_prompts.py --keyboard)",
+                                    "При перестановке A/B и X/Y кнопка A снизу, а X слева. Управление меняется сразу.",
     [UI_MENU_STICK_DEADZONE] = "Мёртвая зона стиков",
     [UI_MENU_STICK_DEADZONE_DESC] = "Насколько нужно отклонить стик геймпада, чтобы игра это заметила. Увеличьте, если персонаж или камера двигаются сами.",
     [UI_MENU_TRIGGER_THRESHOLD] = "Порог триггеров",
@@ -822,15 +795,11 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_LIBUSB] = "Switch 2 手柄（USB / libusb）",
     [UI_MENU_PAD_LIBUSB_DESC] = "控制 SDL 的 libusb 后端，用于在无 Steam 时通过 USB 唤醒 Switch 2 手柄和 Nintendo GameCube 适配器。“自动”在 Windows 上仅当启动时已连接此类手柄才启用，避免部分 XInput 手柄卡死；“开”始终启用以支持热插拔；“关”从不加载 libusb。下次启动生效。",
     [UI_MENU_PAD_LAYOUT] = "按键布局",
-    [UI_MENU_PAD_LAYOUT_DESC] = "自动会为 Nintendo 风格手柄选 Nintendo，其余选 Xbox。\nNintendo 用右侧按键作 A。\nXbox 用下方按键作 A。\nXbox 提示沿用 Nintendo 位置、Xbox "
-        "标签。\n\n你重新映射过的按键仍显示游戏原始的提示。",
+    [UI_MENU_PAD_LAYOUT_DESC] = "自动会为 Nintendo 风格手柄选 Nintendo，其余选 Xbox。\nNintendo 用右侧按键作 A。\nXbox 用下方按键作 A。",
     [UI_MENU_PAD_LAYOUT_AUTO] = "自动",
     [UI_MENU_PAD_LAYOUT_NINTENDO] = "Nintendo（A 在右）",
     [UI_MENU_PAD_LAYOUT_XBOX] = "Xbox（A 在下）",
-    [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Xbox 提示（A 在右）",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "实际使用：%s",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "缺少提示文件：请重新运行安装程序",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "重启后提示才会改变",
     [UI_MENU_STICK_DEADZONE] = "摇杆死区",
     [UI_MENU_STICK_DEADZONE_DESC] = "设置摇杆需要移动多远才开始响应。角色或镜头自行偏移时调高。",
     [UI_MENU_TRIGGER_THRESHOLD] = "扳机阈值",
@@ -1098,20 +1067,11 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_COOP] = "合作",
     [UI_MENU_COOP_DESC] = "开：第二个已连接的手柄可以作为玩家 2 游玩。\n\n"
                           "关：新连接的手柄可以接管玩家 1。重新连接已连接的手柄，或在“手柄设备”中选择它。",
-    [UI_MENU_DKB_PAD_LAYOUT_DESC] = "Switch 布局：A 在右，X 在上。交换 A/B 和 X/Y：A 在下，X 在左。操作立即改变，屏幕提示在重新启动后更新。",
-    [UI_MENU_DKB_PAD_LAYOUT_RESTART_DETAIL] = "重新启动游戏后，屏幕上的按键提示才会与所选布局一致。",
+    [UI_MENU_DKB_PAD_LAYOUT_DESC] = "Switch 布局：A 在右，X 在上。交换 A/B 和 X/Y：A 在下，X 在左。操作立即改变。",
     [UI_MENU_PAD2_DEVICE] = "玩家 2 手柄",
     [UI_MENU_PAD2_DEVICE_DESC] = "自动：使用一个可用的手柄。手动指定时，只要还有别的手柄可作为玩家 1，就为玩家 2 保留该手柄。"
                                  "两个设置指定同一手柄时，玩家 1 优先。",
     [UI_MENU_PAD2_NEEDS_COOP] = "需要开启合作",
-    [UI_MENU_PAD_PROMPTS] = "按键提示样式",
-    [UI_MENU_PAD_PROMPTS_DESC] = "选择屏幕上的按键图标。Nintendo 和 Xbox 使用各自的字母，PlayStation 使用符号。"
-                                 "自动会在启动时识别 PlayStation 手柄。所有提示样式都在重新启动后生效。",
-    [UI_MENU_PAD_PROMPTS_NINTENDO] = "Nintendo",
-    [UI_MENU_PAD_PROMPTS_PLAYSTATION] = "PlayStation",
-    [UI_MENU_PAD_PROMPTS_XBOX] = "Xbox",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD] = "键盘",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD_SETUP] = "键盘提示需要重新运行安装程序（或 tools/dkb_ps_prompts.py --keyboard）",
     [UI_MENU_SUPPORT] = "支持本项目：ko-fi.com/lucasblippng",
 };
 
@@ -1269,26 +1229,13 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_LAYOUT_DESC] = "Escolha o layout físico dos botões frontais. Automático usa o layout do Switch quando o botão "
                                 "da direita é marcado como A e troca A/B e X/Y no caso contrário.\n\n"
                                 "Layout do Switch põe o A à direita e o X em cima. Trocar A/B e X/Y põe o A embaixo "
-                                "e o X à esquerda, mantendo as letras de sempre nas indicações.\n\n"
-                                "Layout do Switch + letras trocadas mantém as posições dos botões do Switch e troca A/B e X/Y "
-                                "nas indicações de letras após reiniciar. Os símbolos do PlayStation seguem o layout ao iniciar.",
+                                "e o X à esquerda.",
     [UI_MENU_PAD_LAYOUT_AUTO] = "Automático", [UI_MENU_PAD_LAYOUT_NINTENDO] = "Layout do Switch",
-    [UI_MENU_PAD_LAYOUT_XBOX] = "Trocar A/B e X/Y", [UI_MENU_PAD_LAYOUT_XBOX_PROMPTS] = "Layout do Switch + letras trocadas",
+    [UI_MENU_PAD_LAYOUT_XBOX] = "Trocar A/B e X/Y",
     [UI_MENU_PAD_LAYOUT_IN_USE] = "em uso: %s",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_MISSING] = "faltam os arquivos de indicações: execute a instalação de novo",
-    [UI_MENU_PAD_LAYOUT_PROMPTS_RESTART] = "As indicações mudam após reiniciar",
-    [UI_MENU_DKB_PAD_LAYOUT_RESTART_DETAIL] = "Reinicie o jogo para atualizar as indicações de botões na tela conforme o layout escolhido.",
-    [UI_MENU_PAD_PROMPTS] = "Estilo das indicações de botões",
     [UI_MENU_DKB_PAD_LAYOUT_DESC] = "Layout do Switch põe o A à direita e o X em cima. "
                                     "Trocar A/B e X/Y põe o A embaixo e o X à esquerda. Os controles mudam "
-                                    "na hora. As indicações na tela são atualizadas após reiniciar.",
-    [UI_MENU_PAD_PROMPTS_DESC] = "Escolha os ícones de botões na tela. Nintendo e Xbox usam suas respectivas letras. "
-                                "PlayStation usa símbolos. Automático detecta controles PlayStation ao iniciar. "
-                                "Todos os estilos de indicações valem após reiniciar.",
-    [UI_MENU_PAD_PROMPTS_NINTENDO] = "Nintendo", [UI_MENU_PAD_PROMPTS_XBOX] = "Xbox",
-    [UI_MENU_PAD_PROMPTS_PLAYSTATION] = "PlayStation",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD] = "Teclado",
-    [UI_MENU_PAD_PROMPTS_KEYBOARD_SETUP] = "As indicações de teclado exigem executar a instalação de novo (ou tools/dkb_ps_prompts.py --keyboard)",
+                                    "na hora.",
     [UI_MENU_STICK_DEADZONE] = "Zona morta do analógico",
     [UI_MENU_STICK_DEADZONE_DESC] = "Define quanto um analógico precisa se mover para ser registrado. Aumente se o personagem ou a câmera andar sozinho.",
     [UI_MENU_TRIGGER_THRESHOLD] = "Limiar dos gatilhos",

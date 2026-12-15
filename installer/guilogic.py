@@ -26,8 +26,8 @@ from .events import render
 TEXT = Path(__file__).resolve().parent / 'text'
 UI_LANGUAGES = ('en', 'ru', 'zh')
 NUP_SEP = '|'   # between the files of the .nup field: not a character a Windows file name can hold
-STEP_ORDER = ('check', 'dkb_data', 'dkb_aoc_folder', 'lift', 'compile', 'dkb_wide', 'dkb_prompts',
-              'dkb_renhdrum', 'dkb_verify', 'cleanup')
+STEP_ORDER = ('check', 'dkb_data', 'dkb_aoc_folder', 'lift', 'compile', 'dkb_renhdrum',
+              'dkb_verify', 'cleanup')
 # message parameter -> catalog id prefix of the names that replace its raw values
 PARAM_NAMES = {'lang': 'lang.', 'known': 'lang.', 'step': 'step.', 'input': 'param.input.'}
 LANG_RU = 0x19   # primary language id of Russian in a Windows LANGID
@@ -129,7 +129,6 @@ class Form:
     nup: str = ''
     romfs_in_place: bool = False   # Bananza: --romfs-in-place, the game reads the RomFS folder where it is
     renhdrum: str = ''   # Bananza: 'off' when the RenHDrum box is cleared, '' otherwise (on is the default)
-    wide_layouts: bool = True   # Bananza: build the optional UltraWide and 16:10 RomFS overlays
 
     def installed_state(self):
         """The recorded state of the install folder (galaxy-install.json), or None. Never raises."""
@@ -191,7 +190,6 @@ class Form:
             cmd.append('--romfs-in-place')
         if self.renhdrum:
             cmd += ['--renhdrum', self.renhdrum]
-        cmd += ['--wide-layouts', 'on' if self.wide_layouts else 'off']
         for flag, value in (tools or {}).items():
             if value is not None:
                 cmd += ['--' + flag.replace('_', '-'), str(value)]

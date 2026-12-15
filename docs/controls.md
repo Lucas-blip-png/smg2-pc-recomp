@@ -38,9 +38,8 @@ button mappings and button-layout setting.
 - `nintendo`: by position, as on a Switch (the table below).
 - `xbox`: south A, east B, west X, north Y, as an Xbox pad labels them; on a PlayStation pad cross is A, circle B, square X, triangle Y.
 - `auto` (default): `nintendo` for a pad whose east button SDL reports labelled A (Switch Pro Controller, Nintendo-layout pads), `xbox` for the others.
-- `xbox_prompts`: the buttons as `nintendo`, and the game's prompts name the Xbox labels (see Xbox button prompts below).
 
-The log names the layout in effect (`input: gamepad layout ...`); the menu shows it under *Automatic*. With `nintendo`, `xbox` and `auto` the game's button prompts stay Switch letters; `xbox_prompts` changes them.
+The log names the layout in effect (`input: gamepad layout ...`); the menu shows it under *Automatic*. The game's button prompts stay Switch letters.
 
 | Switch | Gamepad (by position, Nintendo layout) | Keyboard and mouse | Action in the world |
 |---|---|---|---|
@@ -91,64 +90,6 @@ saved for it. Under Steam Input her motion comes from the real controller behind
 If Steam keeps that controller from SDL entirely (the log has no `player 2 motion from` line) and her motion does
 nothing, turn Steam Input off for that controller. `coop = 0` (`DKB_COOP=0`) keeps one controller. Without a gamepad on player 1 (keyboard only) there is no
 player 2. GameShare is not supported.
-
-## Xbox button prompts
-
-`pad_layout = xbox_prompts` (*Switch layout + swapped letters* in Tears of the Kingdom) is the older combined setting. It keeps the original Switch button positions and swaps the letters in button prompts. In Bananza, choose **Switch layout** under **Button Layout** and **Xbox** under **Button Prompt Style** for the same combination.
-
-The swapped letters are part of the game's textures, fonts and messages, so they follow the layout and not the bindings. A button remapped with a `bind_` line or on the Controls tab keeps the letter the game draws for it, and the prompt then names the wrong button. Use `xbox_prompts` with the default bindings.
-
-Bananza is the exception: there the Switch letters follow the bindings too. Its button font holds the letters as glyphs, and the setup makes three more font overlays from the game's own glyphs (`tools/dkb_ps_prompts.py --keys`): `romfs-patches-keys-ABYX` (X and Y swapped), `-BAXY` (A and B swapped) and `-BAYX` (both). When PlayStation prompts are not on, the game loads the one whose letters match the labels printed on the buttons now doing each Switch button (`runtime/romfs.c`, `keys_prompts_init`): the Xbox labels for `xbox`, `xbox_prompts` and `auto`, the Nintendo ones for `nintendo`. So `pad_layout = xbox_prompts` shows B and A, Y and X, and `bind_X`/`bind_Y` swapped on an Xbox pad shows the swapped letters. The prompts change at the next start. A setup from before this has no such folders: the log says to run the setup again and the Switch letters stay. Combinations of binds that none of the three covers keep the Switch letters, and the log says so. `auto` assumes an Xbox-labelled pad, since a Nintendo pad is known only after the game has read its fonts.
-
-The buttons change at once, but the game reads its UI archive and fonts once at boot, so the prompts change at the next start (the menu says *prompts change after restart*). `xbox_prompts` loads `romfs-patches-xbox` next to `romfs-index.bin` in place of `romfs-patches` (`runtime/romfs.c`, `overlay_init`): the same 60 fps patches, with the swap made from the game's own files by `tools/make_romfs_patches.py --xbox-prompts`, which the setup runs next to the plain one:
-
-- the action prompt (`DoCommand_00`) draws the letter images `Nt_KeyTexA/B/X/Y_00`, whose image data is swapped, in a diamond that names the other face buttons. The diamond's letters are text the game takes from `LayoutMsg/DoCommand_00.msbt` of each language's `Mals` archive (and the layout's own text panes behind it); both are swapped. The diamond's shape shows the button's position and stays.
-- every other prompt is text in the button font (`scft/External.bfotf` in each `Font/Font*.Nin_NX_NVN.bfarc.zs`, glyphs U+E040 to U+E043); the A and B, X and Y glyphs are swapped.
-
-Without the folder (an install made by an older setup, or one where the setup could not prepare it and showed a warning) the menu says the files are missing, the log has `RomFS overlay: pad_layout = xbox_prompts, but ...`, and the Switch prompts stay; running the setup again on the install folder writes it. In a source build, `.venv-py314\Scripts\python tools\make_romfs_patches.py --version <ver> --xbox-prompts` writes `build\<ver>\romfs-patches-xbox`.
-
-## PlayStation button prompts (Bananza)
-
-In F1 > Controls > Controller, choose **Switch layout** or **Swap A/B and X/Y** under **Button Layout**. Physical button changes apply immediately. The game reloads prompts for the new button positions on restart. An existing automatic layout continues to follow the controller until you choose a layout.
-
-**Button Prompt Style** selects the icons shown in Bananza. **Automatic** detects PlayStation controllers at startup and otherwise uses the existing layout-based letters. **Nintendo** and **Xbox** use the respective controller's letters at the configured button positions. **PlayStation** uses symbols at those positions. The choices save as `auto`, `nintendo`, `xbox`, and `playstation` in `galaxy.ini`, and apply on restart. The older `switch` value keeps its layout-based letter behavior.
-
-**Xbox** also shows LB, RB, LT, and RT, plus the Menu and View icons in place of + and −. Setup generates the Xbox fonts from the installed game files. Older installs keep the Xbox face letters until setup prepares the new fonts.
-
-PlayStation prompts show a cross, circle, square and triangle for the face buttons, L1, R1, L2 and R2 for the shoulder buttons and triggers, and the Options and Create marks for + and -. The log says `RomFS overlay: PlayStation button prompts` when they are on.
-
-Each face-button symbol names the button that does it, so it follows `pad_layout` and the `bind_` lines, as the buttons do:
-
-- `auto` (a Sony pad counts as `xbox`) and `xbox`: Switch A is the bottom button, so A shows the cross, B the circle, X the square and Y the triangle. The face-button diamonds that point at one button point at the bottom one for A, and so on.
-- `nintendo` and `xbox_prompts`: Switch A is the right button, so A shows the circle, B the cross, X the triangle and Y the square.
-
-- `bind_` lines that swap one pair of face buttons: with `bind_X = pad:north` and `bind_Y = pad:west` over the Xbox layout (A cross, B circle, X triangle, Y square), or `bind_A = pad:south` and `bind_B = pad:east` over the Nintendo one (the same four), and the opposite mix (A circle, B cross, X square, Y triangle), the symbols follow. A setup from before this change has no folder for these; the log then says to run the setup again and the symbols stay those of `pad_layout`. Other face-button remaps, and the other buttons, keep the symbol of the Switch button they were.
-
-`auto` looks at every pad connected at start, not at the one `pad_device` chooses (the choice is made later, when input starts): with a PlayStation pad connected next to the one you play with, set `pad_prompts = switch`.
-
-Every prompt is a glyph of one font, `scft/NinDev-HardKey.bfotf`, the same in each `Font/Font*.Nin_Ounce_NVN2.bfarc.zs`: an irregular plate with the button's letter cut out of it (`tools/dkb_prompt_survey.py` found it). The setup runs `tools/dkb_ps_prompts.py`, which keeps each plate of the user's own font and cuts the PlayStation symbol into it instead of the letter: the symbols, the 1 and the 2 are drawn by the tool, and the L and R are the game's, from its ZL and ZR glyphs. It writes `romfs-patches-ps` and `romfs-patches-ps-nintendo`, and `romfs-patches-ps-senw` and `romfs-patches-ps-eswn` for the two mixes (the positions of A, B, X and Y: south, east, west, north), next to `romfs-index.bin`; `runtime/romfs.c` (`ps_prompts_init`) loads the one for the face buttons in effect next to the other overlays, which replace no Font archive. The D-pad, the sticks, Home and the controller pictures stay as the game draws them.
-
-## Keyboard prompts (Bananza)
-
-`pad_prompts = keyboard` (**Keyboard** in F1 > Controls > Button Prompt Style) makes every A, B, X, Y, L, R, ZL, ZR, + and - prompt show the first key bound to that button in F1 > Controls > Mouse & Keyboard, so a player on mouse and keyboard reads `E` where the game says A. The game loads the overlay at startup if it matches the current bindings.
-
-The overlay is made for the bindings of the moment, and the runtime builds nothing. Setup makes it from the `bind_` lines of the install's `galaxy.ini` (`romfs-patches-keyboard` next to `romfs-index.bin`) and makes it again when they change. After rebinding in F1, the Button Prompt Style row says the keyboard prompts need the setup run again: its manifest records a hash of the `bind_` lines it was made from (`binds=` on the first line). To make it without setup, run `.venv-py314\Scripts\python tools\dkb_ps_prompts.py --romfs <install>\romfs --out <install>\romfs-patches-keyboard --keyboard galaxy.ini` (a few seconds). Without the folder the log says `pad_prompts = keyboard, but ... has no manifest.tsv` and the Switch prompts stay. `--keyboard` with no file uses the default keys.
-
-Labels are drawn by the tool in a 5x7 pixel font, one to three characters per plate, from the first `key:` entry of the button's `bind_` line (`key:default` stands for the default keys; a line with no `key:` entry leaves the button its Switch glyph):
-
-| Key | Label | Key | Label |
-|---|---|---|---|
-| a-z, 0-9 | the character | space | SP |
-| tab | TB | enter, backspace | EN, BS |
-| lshift, rshift | hollow up arrow | lctrl, rctrl | CT |
-| lalt, capslock | AL, CL | up, down, left, right | arrows |
-| mouse_l, mouse_r, mouse_m | M1, M2, M3 | mouse_x1, mouse_x2 | M4, M5 |
-| wheel_up, wheel_down | WU, WD | | |
-| f2 to f7, f9, f12 | F2 to F7, F9, F12 | num0 to num9 | N0 to N9 |
-| num_add, num_sub, num_mul, num_div, num_decimal | N+, N-, N*, N/, N. | insert, delete, home, end | IN, DL, HM, ED |
-| pageup, pagedown | PU, PD | minus, equals, brackets, semicolon, apostrophe, comma, period, slash, backslash, grave | - = [ ] ; ' , . / \ ` |
-
-The D-pad, stick clicks, diamonds and controller pictures stay as the game draws them.
 
 ## Window keys
 

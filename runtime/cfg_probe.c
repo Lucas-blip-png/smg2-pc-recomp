@@ -324,9 +324,6 @@ int probe_cfg(void) {
           "pad layout: automatic is Nintendo for an east button labelled A, Xbox otherwise");
     CHECK(input_pad_layout_pick("Xbox", 1) == PAD_LAYOUT_XBOX && input_pad_layout_pick("nintendo", 0) == PAD_LAYOUT_NINTENDO,
           "pad layout: a set layout wins over the labels");
-    CHECK(input_pad_layout_pick("xbox_prompts", 0) == PAD_LAYOUT_NINTENDO &&
-              input_pad_layout_pick("Xbox_Prompts", 1) == PAD_LAYOUT_NINTENDO,
-          "pad layout: Xbox prompts keep the Nintendo positions (only the prompts change, romfs.c overlay_init)");
     uint8_t pd[PAD_COUNT] = {0};
     pd[PAD_SOUTH] = pd[PAD_NORTH] = 1;
     CHECK(input_map_pad_buttons(pd, PAD_LAYOUT_NINTENDO) == (1ull << B_B | 1ull << B_X) &&
@@ -340,48 +337,6 @@ int probe_cfg(void) {
           "pad layout: a bind line adds its physical button in every layout");
     CHECK(input_map_pad_buttons((uint8_t[PAD_COUNT]){[PAD_SOUTH] = 1}, PAD_LAYOUT_XBOX) == 0,
           "pad layout: a bind line replaces the layout's own button");
-    input_map_reset();
-    // The face buttons as positions, which pick the PlayStation prompt overlay (romfs.c ps_prompts_init): each glyph
-    // names the button that does its Switch button (tools/dkb_ps_prompts.py: s cross, e circle, w square, n triangle).
-    char face[5];
-    input_map_face_spec(&input_map, input_pad_layout_pick("auto", 0), face);
-    CHECK(!strcmp(face, "sewn"), "face spec: auto with a Sony pad is A south, B east, X west, Y north (romfs-patches-ps)");
-    input_map_face_spec(&input_map, input_pad_layout_pick("xbox", 1), face);
-    CHECK(!strcmp(face, "sewn"), "face spec: xbox is the Xbox table");
-    input_map_face_spec(&input_map, input_pad_layout_pick("nintendo", 0), face);
-    CHECK(!strcmp(face, "esnw"), "face spec: nintendo is A east, B south, X north, Y west (romfs-patches-ps-nintendo)");
-    input_map_face_spec(&input_map, input_pad_layout_pick("xbox_prompts", 0), face);
-    CHECK(!strcmp(face, "esnw"), "face spec: xbox_prompts maps as nintendo");
-    CHECK(input_map_bind("X", "key:default, pad:north") && input_map_bind("Y", "key:default, pad:west"),
-          "face spec: bind_X = pad:north, bind_Y = pad:west (issue 416)");
-    input_map_face_spec(&input_map, PAD_LAYOUT_XBOX, face);
-    CHECK(!strcmp(face, "senw"), "face spec: X and Y bound over the Xbox table give senw (romfs-patches-ps-senw)");
-    input_map_face_spec(&input_map, PAD_LAYOUT_NINTENDO, face);
-    CHECK(!strcmp(face, "esnw"), "face spec: X north and Y west are the Nintendo table's own");
-    CHECK(input_map_bind("A", "pad:south") && input_map_bind("B", "pad:east"), "face spec: bind_A = south, bind_B = east");
-    input_map_face_spec(&input_map, PAD_LAYOUT_NINTENDO, face);
-    CHECK(!strcmp(face, "senw"), "face spec: all four bound give the same letters in every layout");
-    CHECK(input_map_bind("B", "none"), "face spec: B unbound");
-    input_map_face_spec(&input_map, PAD_LAYOUT_XBOX, face);
-    CHECK(!strcmp(face, "s?nw"), "face spec: an unbound face button reads '?' (the layout's folder loads)");
-    input_map_reset();
-    // The Switch-letter overlay (romfs.c keys_prompts_init): the letter each glyph must show, from the labels printed
-    // on the pad (Xbox: s A, e B, w X, n Y; Nintendo: s B, e A, w Y, n X).
-    char keys[5];
-    input_map_face_keys("sewn", 0, keys);
-    CHECK(!strcmp(keys, "ABXY"), "face keys: the Xbox table on an Xbox-labelled pad is the game's own letters");
-    input_map_face_keys("esnw", 1, keys);
-    CHECK(!strcmp(keys, "ABXY"), "face keys: the Nintendo table on a Nintendo-labelled pad is the game's own letters");
-    input_map_face_keys("esnw", 0, keys);
-    CHECK(!strcmp(keys, "BAYX"), "face keys: xbox_prompts (Nintendo table, Xbox labels) swaps A with B and X with Y");
-    input_map_face_keys("senw", 0, keys);
-    CHECK(!strcmp(keys, "ABYX"), "face keys: X and Y swapped on an Xbox pad give ABYX (romfs-patches-keys-ABYX)");
-    CHECK(input_map_bind("X", "pad:west") && input_map_bind("Y", "pad:north"), "face keys: Nintendo X and Y swapped");
-    input_map_face_spec(&input_map, PAD_LAYOUT_NINTENDO, face);
-    input_map_face_keys(face, 1, keys);
-    CHECK(!strcmp(keys, "ABYX"), "face keys: bind lines read through the spec");
-    input_map_face_keys("s?nw", 0, keys);
-    CHECK(!strcmp(keys, "A?YX"), "face keys: an unbound button reads '?' (no folder covers it)");
     input_map_reset();
     CHECK(input_map_pad_buttons((uint8_t[PAD_COUNT]){[PAD_RPADDLE1] = 1}, PAD_LAYOUT_XBOX) == 0,
           "pad layout: a back paddle is unbound by default");

@@ -16,12 +16,6 @@ cmd = ["{python}", "tests/fnprof_diff_test.py"]
 paths = ["tools/fnprof_diff.py", "tests/fnprof_diff_test.py"]
 
 [[test]]
-name = "dkb-ps-prompts"
-tier = 0
-area = "tools"
-cmd = ["{python}", "tests/dkb_ps_prompts_test.py"]
-
-[[test]]
 name = "nup-extract"
 tier = 0
 area = "tools"
@@ -82,12 +76,6 @@ name = "installer-amiibo"
 tier = 0
 area = "installer"
 cmd = ["{python314}", "tests/installer_amiibo_test.py"]
-
-[[test]]
-name = "dkb-wide-layout"
-tier = 0
-area = "gfx"
-cmd = ["{python}", "tests/dkb_wide_layout_test.py"]
 
 [[test]]
 name = "layout-neutral-runtime"

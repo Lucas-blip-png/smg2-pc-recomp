@@ -54,12 +54,11 @@ of them.
    folder at `build\extracted\smg2v131\exefs`; the RomFS folder can stay where it is (`--romfs`). `build_game.py`
    checks both against `tools\data\expected-smg2v131.json`.
 
-4. Lift the modules to C, write the RomFS overlay (the frame-rate fix), then compile and link
+4. Lift the modules to C, then compile and link
    `build\<ver>\galaxy.exe`:
 
    ```powershell
    .venv\Scripts\python recomp\gen.py --exefs build\extracted\<ver>\exefs --out generated\<ver> --patches recomp\patches-<ver>.txt
-   .venv-py314\Scripts\python tools\make_romfs_patches.py --version <ver>
    .venv\Scripts\python tools\build_game.py --version <ver>
    ```
 
@@ -74,9 +73,6 @@ of them.
    ```
    `--patches` builds in the frame-rate, resolution and other patch sets, switchable at run time. The link copies
    `SDL3.dll`, `libiconv-2.dll` and `libopus-0.dll` next to the exe.
-   For Xbox button prompts, run `make_romfs_patches.py` once more with `--xbox-prompts`: it writes
-   `build\<ver>\romfs-patches-xbox` ([controls.md](controls.md), "Xbox button prompts"); `build_game.py` copies it next
-   to `galaxy.exe` like `romfs-patches`.
 
 5. Run. The game keeps running when its window loses the focus (`assume_focus = 1` in `galaxy.ini`, the default; the
    Game tab switches it). With 0 it pauses, as it does on the Switch when Home is pressed.
