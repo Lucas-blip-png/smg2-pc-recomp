@@ -13,7 +13,7 @@ body:
     attributes:
       label: Existing issues
       options:
-        - label: I read the pinned issues and [searched open and closed issues](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues?q=is%3Aissue) for this bug.
+        - label: I read the pinned issues and [searched open and closed issues](https://github.com/Lucas-blip-png/smg2-pc-recomp/issues?q=is%3Aissue) for this bug.
           required: true
   - type: dropdown
     id: area
@@ -42,8 +42,8 @@ body:
     attributes:
       label: Game version
       options:
-        - "1.0.0 (base)"
-        - "3.2.0 (update 458752)"
+        - "1.3.1 (update)"
+        - "Other (say which below)"
     validations:
       required: true
   - type: input
