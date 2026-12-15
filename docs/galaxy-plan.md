@@ -76,8 +76,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       validation layer checks each one, 0 errors through the title screen after the SPIR-V fixes in
       `runtime/vk_guest.c` (`spirv_fix_layout`, `spirv_fix_dual_src`).
 - [ ] Pipeline cache: the game's NVIDIA caches are not passed to the host; our own cache lives in the install.
-      Seen meanwhile: about 1 run in 5 right after a rebuild stops after the swapchain is made (no logo by 30 s);
-      20 later runs of the same exe all reached the logo. Suspect a cold driver shader cache; check here.
+      Seen meanwhile: 4 runs (out of about 40) stopped after the swapchain was made, with no logo by 30 s, most of
+      them right after a rebuild. Not the driver's shader cache: 5 runs with `__GL_SHADER_DISK_CACHE=0` and 9 more
+      (one right after a rebuild) with the stall watchdog at 20 s all reached the logo. When it comes back, the
+      watchdog (`DKB_STALL_DUMP`, armed by the guest presents since #9) logs who holds each core.
 
 ## F4 — Playable
 
@@ -90,7 +92,8 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 ## F5+ — Finish
 
 - [ ] Stability (crash-free first galaxy, several runs).
-- [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay.
+- [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
+      `DKB_TRACE=perf`, muted): 59.0-60.7 fps per 60 frames, 16.7 ms average, single frames up to 27-40 ms.
 - [ ] Picture: resolution scale, widescreen.
 - [ ] Linux build.
 - [ ] Installer and RecompLauncher entry.
