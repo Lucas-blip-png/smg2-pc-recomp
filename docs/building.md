@@ -17,7 +17,6 @@ Versions are the ones the build was verified with; newer patch releases are fine
 | .NET SDK | 10.0 | winget `Microsoft.DotNet.SDK.10` | the shader translator (`dkb_xlate.exe`) |
 | Vulkan SDK | 1.4.363 | winget `KhronosGroup.VulkanSDK` | validation layers, `vulkaninfo` |
 | uv | 0.13 | standalone installer from astral.sh | the two Python environments |
-| hactool | 1.4.0 @ `1d64a83` | `.venv\Scripts\python tools\build_hactool.py`, see below | NCA and update extraction |
 
 MSYS2 packages, after `pacman -Syuu` (run it twice; the first pass updates the core and exits):
 
@@ -35,19 +34,6 @@ PATH:
 - Another `cmake` or `ninja` earlier on PATH (a 32-bit winlibs MinGW, for example) is picked up by accident. The build
   scripts call Ninja from `C:\msys64\ucrt64\bin` themselves; from a shell, put `C:\msys64\ucrt64\bin` first.
 
-### hactool
-
-`tools/build_hactool.py` fetches SciresM/hactool at `1d64a83` into `toolchain\src\hactool`, applies the three patches in
-`tools/hactool/` and builds a static `toolchain\hactool\hactool.exe` with MSYS2 UCRT64 gcc (a few seconds):
-
-- `portable.patch`: the parts of MacNativeGames' `build_hactool()` that run on Windows, the `MNG_TITLE_KEYS` variable and
-  the two BKTR fixes in `nca.c` for the subsection table padding and the subsection layout of newer cumulative updates;
-- `unicode.patch`: a manifest with `<activeCodePage>UTF-8</activeCodePage>`, so paths under a non-ASCII user profile
-  reach it intact;
-- `mbedtls-asm-clobbers.patch`: the `memory` and `cc` clobbers the bundled mbedtls 2.6.1's x86-64 multiply asm lacks.
-  Without them a clang build (the Linux release) fails every RSA signature check and the update merge stops.
-
-hactool reads `-k <prod.keys>`; MSYS2 shells set `HOME`, which hides its default key location, so pass `-k` there.
 
 ## Build
 
@@ -68,12 +54,9 @@ of them.
 2. Copy `config.example.toml` to `config.local.toml` and set the paths to your base game, the update and your console's
    keys file. `config.local.toml` is ignored by git. The tools read the keys file themselves.
 
-3. Extract and verify. This writes `build\extracted\v0` (1.0.0) and `build\extracted\<ver>` for each update in
-   `updates`, identified by its hash; a hash mismatch stops the run:
-
-   ```powershell
-   .venv-py314\Scripts\python tools\extract.py
-   ```
+3. Dump the game's ExeFS and RomFS from your console (update 1.3.1 applied) with your own tools and put the ExeFS
+   folder at `build\extracted\smg2v131\exefs`; the RomFS folder can stay where it is (`--romfs`). `build_game.py`
+   checks both against `tools\data\expected-smg2v131.json`.
 
 4. Shader translator (once; no game files). This publishes `build\xlate\dkb_xlate.exe`:
 
@@ -179,8 +162,7 @@ Requirements:
 
 The steps are the Windows ones with POSIX paths: `.venv/bin/python` in place of `.venv\Scripts\python`, and `dkb` in
 place of `galaxy.exe`. `build_game.py` takes clang, lld and Ninja from PATH (or the ones in `<dir>/bin` with
-`--toolchain <dir>`) and links against the system libraries, with `libstdc++` static and an `$ORIGIN` rpath;
-`build_hactool.py` builds `hactool` with make. `tools/prepare_shaders.py` reads the shader list from
+`--toolchain <dir>`) and links against the system libraries, with `libstdc++` static and an `$ORIGIN` rpath. `tools/prepare_shaders.py` reads the shader list from
 `refs/MacNativeGames` at `origin/HEAD`, which must be the pinned commit with its history (the list format changed later).
 
 The probes open a window, so from an SSH session they need the desktop session's display, or they stop at `gpu 0

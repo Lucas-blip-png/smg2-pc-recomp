@@ -33,8 +33,8 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 
 - [x] Repo `repo/` (branch `galaxy`) from DKB Recomp `bananza` 2c63badc, history kept; GPL-3.0-or-later.
 - [x] Game pinning (#1): `tools/data/expected-smg2v0.json` and `expected-smg2v131.json` (title id, ExeFS hashes,
-      base RomFS file count 6,751), written by `tools/game_expected.py`. `tools/extract.py` still knows only DKB's titles
-      (installer item, F5).
+      base RomFS file count 6,751), written by `tools/game_expected.py`. DKB's NSP extractor
+      `tools/extract.py` went with the TotK setup path (#20); the installer reads ExeFS/RomFS folders.
 - [x] Lift `main` + `sdk` + `subsdk2` of 1.3.1 (not subsdk0/1/3/4): 46,564 + 39,761 + 58 functions, 248 MB of C in
       38 s, **0 unsupported instructions**.
 - [x] Support whatever the census finds: nothing to add, the DKB lifter covers SMG2's code.

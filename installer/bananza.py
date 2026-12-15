@@ -492,7 +492,7 @@ def matches_owner(path, expected):
 
 
 def preflight(layout, options, dest, temp, rep):
-    if options.base or options.update or options.keys:
+    if options.update:   # cli.py moves a --update .nup to options.addons, so this is only a stray value
         raise InstallError('dkb.update_unsupported')
     if options.jobs < 1:
         raise InstallError('dkb.jobs')

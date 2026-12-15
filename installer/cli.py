@@ -1,30 +1,20 @@
 """Command line: python -m installer --nup FILE --dest DIR [--package DIR] (Bananza 1.0.0 or 3.2.0)
               or python -m installer --exefs DIR --romfs DIR --dest DIR [--package DIR]
 
-Legacy TotK: --base FILE --update FILE --keys FILE --lang CODE --dest DIR [--root DIR]
-                                     [--temp DIR] [--verify]
-
-A first install needs every option. On a folder with totk-install.json (resume after a cancel or failure, or update
+A first install needs the game files. On a folder with galaxy-install.json (resume after a cancel or failure, or update
 with a newer release) only --dest is needed: --lang defaults to the recorded language, and the game files are needed
 only when the extraction has to run again. Prints JSON events on stdout (events.py), or with --prepare the `progress`
 lines RecompLauncher reads. Exit code: 0 done, 1 failed, 2 bad command line, 3 cancelled (Ctrl+C or Ctrl+Break).
 """
 import argparse
-import hashlib
 import os
 import re
-import signal
 import sys
-import time
 from pathlib import Path
 
 from . import layout as layouts
-from . import state as statefile
 from . import update
 from .events import Reporter, ensure_utf8_stdio, load_catalog, render
-from .runner import Context, run_steps
-
-EXIT = {'ok': 0, 'failed': 1, 'cancelled': 3}
 
 
 class Parser(argparse.ArgumentParser):
@@ -41,21 +31,6 @@ class Parser(argparse.ArgumentParser):
         else:
             Reporter().error('cli.usage', {'detail': message})
         sys.exit(2)
-
-
-# The temp folder inside the install folder when the layout names none (the Linux release); the check step does not
-# count it when it requires an empty install folder
-TEMP_IN_DEST = '.setup-temp'
-
-
-def temp_folder(base, dest):
-    """One temp folder per install folder, so two installs never share generated files."""
-    tag = hashlib.sha256(str(dest).lower().encode()).hexdigest()[:8]
-    return base / f'{dest.name or "root"}-{tag}'
-
-
-def cancel(signum, frame):
-    raise KeyboardInterrupt
 
 
 def child_dir(folder, name):
@@ -131,16 +106,13 @@ def main(argv=None):
     ap.prepare = '--prepare' in (sys.argv[1:] if argv is None else argv)
     if ap.prepare:
         forget_prepared(sys.argv[1:] if argv is None else list(argv))
-    ap.add_argument('--base', type=Path, help='base game, XCI or NSP')
     ap.add_argument('--update', type=Path,
-                    help='Bananza: a separately dumped 3.2.0 update .nup for the game given with --source, or with no '
-                         '--source the one already built in --dest. TotK (with --base or --keys): the update NSP, '
-                         '1.1.1, 1.2.1 or 1.4.3')
+                    help='a separately dumped 3.2.0 update .nup for the game given with --source, or with no '
+                         '--source the one already built in --dest')
     ap.add_argument('--dlc', type=Path,
                     help='Bananza: a separately dumped add-on content .nup, like --update, or the add-on content extracted '
                          'to a folder (its romfs/ folder, or the files themselves); it works beside a game .nup and '
                          'beside exefs/ and romfs/ folders')
-    ap.add_argument('--keys', type=Path, help='prod.keys')
     ap.add_argument('--lang', help='game language, a Switch language code (en-US, en-GB, ja, de, ru, ...)')
     ap.add_argument('--dest', type=Path, required=True, help='install folder')
     ap.add_argument('--root', type=Path, help='release folder or repository (default: the folder above installer/)')
@@ -152,7 +124,7 @@ def main(argv=None):
     ap.add_argument('--uninstall', action='store_true',
                     help='Bananza: remove the install in --dest and its build files; keeps profile/ and galaxy.ini')
     ap.add_argument('--delete-saves', action='store_true', help='with --uninstall: also delete profile/ and galaxy.ini')
-    ap.add_argument('--game', choices=('bananza', 'totk'), help='game profile (.nup and folder inputs select Bananza)')
+    ap.add_argument('--game', choices=('bananza',), help='game profile (.nup and folder inputs select Bananza)')
     ap.add_argument('--nup', type=Path, action='append',
                     help='Bananza .nup container (base 1.0.0, with or without update 3.2.0). Repeat it to give the base, '
                          'the update and the add-on content as separate files')
@@ -191,16 +163,12 @@ def main(argv=None):
                     help='do not ask GitHub for a newer release (also DKB_NO_UPDATE_CHECK=1)')
     args = ap.parse_args(argv)
     # Bananza's separately dumped update and add-on content, each its own option so a failure can name the file the
-    # player picked (recomplauncher.json passes --update={input:update} and --dlc={input:dlc}). --update with --base or
-    # --keys, for TotK or on a TotK install folder stays TotK's update NSP.
-    totk = args.game == 'totk' or args.base or args.keys or (args.dest / statefile.NAME).is_file()
+    # player picked (recomplauncher.json passes --update={input:update} and --dlc={input:dlc}).
     args.addons, args.dlc_dirs = [], []
-    if args.update and not totk:
+    if args.update:
         args.addons.append(('update', args.update))
         args.update = None
     if args.dlc:
-        if totk:
-            ap.error('--dlc is for Bananza')
         if args.dlc.is_dir():   # a folder is packed by its own step; a .nup goes with the game's
             try:
                 args.dlc_dirs.append(dlc_folder(args.dlc))
@@ -251,40 +219,5 @@ def main(argv=None):
         if found:
             Reporter().warning('warn.update_available', tag=found[0], url=found[1])
 
-    # --prepare is RecompLauncher's step, which only Bananza's recomplauncher.json declares: a run without the copy
-    # (prepare.keeps_copy) on a folder that has no finished state yet is the Bananza setup asking for the copy too
-    if (args.game == 'bananza' or args.nup or args.addons or args.dlc_dirs or args.nup_package or args.exefs or args.romfs or
-            (args.game is None and (args.dest / 'galaxy-install.json').is_file()) or (args.prepare and not totk)):
-        if args.game == 'totk':
-            ap.error('--nup/--exefs/--romfs require --game bananza')
-        from .bananza import main as bananza_main
-        return bananza_main(args)
-
-    from .steps import all_steps   # legacy extraction needs Python 3.14; folder installs do not import it
-
-    # The window cancels with Ctrl+Break to the installer's process group (CREATE_NEW_PROCESS_GROUP), which also reaches
-    # the tools it runs; Python's default for it ends the process without recording anything.
-    for name in ('SIGBREAK', 'SIGTERM'):
-        if hasattr(signal, name):
-            signal.signal(getattr(signal, name), cancel)
-    layout = layouts.find(args.root)
-    dest = args.dest.resolve()
-    base = args.temp or layout.temp
-    temp = temp_folder(base.resolve(), dest) if base else dest / TEMP_IN_DEST
-    log = temp / 'logs' / time.strftime('install-%Y%m%d-%H%M%S.log')
-    rep = Reporter(log_path=log)
-    t0 = time.monotonic()
-    try:
-        state = statefile.load(dest)
-    except statefile.StateError as e:
-        rep.error(e.id, {'path': str(e.path)})
-        rep.emit('end', result='failed', seconds=0)
-        return 1
-    ctx = Context(layout, dest, temp, rep, args, state=state, verify=args.verify)
-    steps = all_steps()
-    rep.emit('start', release=layout.release, mode=ctx.mode, dev=layout.dev, dest=str(dest), log=str(log),
-             steps=[s.id for s in steps])
-    result = run_steps(steps, ctx)
-    rep.emit('end', result=result, seconds=round(time.monotonic() - t0, 1))
-    rep.close()
-    return EXIT[result]
+    from .bananza import main as bananza_main
+    return bananza_main(args)

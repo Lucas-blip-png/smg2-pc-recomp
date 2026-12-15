@@ -85,7 +85,7 @@ def main():
 
     mr.GAME = 'dkb'
     mr.build_sources(out)   # recomp/, tools/ (+ xlate, vendor/ryujinx), data/, installer/, galaxy.ini.example, notices, VERSION
-    mr.runtime_lib(out, None)   # every runtime source, headers and galaxy.ico
+    mr.runtime_sources(out)   # every runtime source, headers and galaxy.ico
     for f in EXTRA_TOOLS:
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
     (out / 'licenses').mkdir()

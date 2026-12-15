@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from installer import ini, runner, state, steps  # noqa: E402
+from installer import ini, runner, state  # noqa: E402
 from installer.cli import main as cli_main, source_inputs  # noqa: E402
 from installer.events import LauncherReporter, Reporter  # noqa: E402
 from installer.layout import Layout  # noqa: E402
@@ -83,7 +83,7 @@ class Bed:
         layout = Layout(root=Path('.'), dev=True, release=release, python=Path('python'), tools=Path('tools'),
                         recomp=Path('recomp'), llvm=Path('llvm'),
                         deps=Path('deps'), runtime=Path('rt'), runtime_lib=Path('lib'), ninja=Path('ninja'),
-                        hactool=Path('hactool'), xlate=Path('xlate'))
+                        xlate=Path('xlate'))
         options = SimpleNamespace(inputs=inputs or {}, fail=dict(fail or {}), verify_ok=verify_ok or {}, ran=[],
                                   verified=[], forced=[])
         out = io.StringIO()
@@ -244,56 +244,6 @@ class IniTest(unittest.TestCase):
             text = path.read_text()
             self.assertIn('vk_present = fifo', text)
             self.assertEqual(ini.get_language(text), 'ja')
-
-
-class CleanupTest(unittest.TestCase):
-    """The real Cleanup step on a finished install whose romfs/ is intact, emptied or gone (#107)."""
-
-    def setUp(self):
-        self.steps = steps
-        self.tmp = tempfile.TemporaryDirectory()
-        base = Path(self.tmp.name)
-        self.dest, temp = base / 'dest', base / 'temp'
-        (self.dest / 'romfs').mkdir(parents=True)
-        temp.mkdir()
-        image = b'romfs image'
-        (self.dest / 'romfs' / 'romfs.bin').write_bytes(image)
-        digest = steps.extract.sha256(self.dest / 'romfs' / 'romfs.bin')
-        (self.dest / 'romfs' / 'index.json').write_text(json.dumps({'romfs_size': len(image), 'romfs_sha256': digest}))
-        self.expected = {'romfs': {'size': len(image), 'sha256': digest}}
-        self.ctx = SimpleNamespace(reporter=Reporter(out=io.StringIO(), log_path=base / 'x.log'), dest=self.dest,
-                                   temp=temp, lang='en-US', state={},
-                                   layout=SimpleNamespace(ini_example=ROOT / 'galaxy.ini.example'))
-        self.saved = steps.expected_update
-        steps.expected_update = lambda ctx: self.expected
-
-    def tearDown(self):
-        self.steps.expected_update = self.saved
-        self.ctx.reporter.close()
-        self.tmp.cleanup()
-
-    def run_cleanup(self):
-        try:
-            self.steps.Cleanup().run(self.ctx)
-            return 'ok'
-        except self.steps.InstallError as e:
-            return e.id
-
-    def test_intact_romfs_passes(self):
-        self.assertEqual(self.run_cleanup(), 'ok')
-
-    def test_emptied_romfs_fails(self):
-        for p in (self.dest / 'romfs').iterdir():
-            p.unlink()
-        self.assertEqual(self.run_cleanup(), 'cleanup.romfs_unreadable')
-
-    def test_missing_romfs_fails(self):
-        self.steps.remove(self.dest / 'romfs')
-        self.assertEqual(self.run_cleanup(), 'cleanup.romfs_unreadable')
-
-    def test_romfs_of_another_size_fails(self):
-        (self.dest / 'romfs' / 'romfs.bin').write_bytes(b'short')
-        self.assertEqual(self.run_cleanup(), 'cleanup.romfs_unreadable')
 
 
 class EventsTest(unittest.TestCase):
@@ -528,18 +478,10 @@ class SourceTest(unittest.TestCase):
                 self.assertEqual(cli_main(['--prepare', f'--update={gone}', '--dest', str(Path(d) / 'game')]), 0)
             self.assertEqual(setup.call_args.args[0].addons, [('update', gone)])
             # Nothing but --prepare and --dest, on a folder a stopped first build left without its state: still the
-            # Bananza setup, which then asks for the copy, not the TotK one.
+            # Bananza setup, which then asks for the copy.
             with patch('installer.bananza.main', return_value=1) as setup:
                 self.assertEqual(cli_main(['--prepare', '--dest', str(Path(d) / 'game')]), 1)
             setup.assert_called_once()
-
-    def test_update_with_totk_options_stays_the_totk_update(self):
-        with tempfile.TemporaryDirectory() as d:
-            with patch('installer.cli.run_steps', return_value='ok') as run, contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cli_main(['--base', 'b.xci', '--update', 'u.nsp', '--keys', 'p.keys', '--temp', d,
-                                           '--dest', str(Path(d) / 'x')]), 0)
-            options = run.call_args.args[1].options
-            self.assertEqual((options.update, options.addons), (Path('u.nsp'), []))
 
     def prepare_failure(self, args):
         out = io.StringIO()

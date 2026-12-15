@@ -1,10 +1,8 @@
 """Assemble the Linux release folder of docs/installer.md ("Linux release") and pack it as an AppImage.
 
-    .venv/bin/python tools/make_release_linux.py --out build/release/TotK-Setup-linux \\
-        [--appimage build/release/TotK-Setup-x86_64.AppImage]
-    .venv/bin/python tools/make_release_linux.py --out build/release/TotK-Setup-linux --prove
-    .venv/bin/python tools/make_release_linux.py --game dkb --out build/release/Galaxy-Setup-linux \\
+    .venv/bin/python tools/make_release_linux.py --out build/release/Galaxy-Setup-linux \\
         [--appimage build/release/Galaxy-Setup-x86_64.AppImage]
+    .venv/bin/python tools/make_release_linux.py --out build/release/Galaxy-Setup-linux --prove
 
 The same model as the Windows release (tools/make_release.py, whose download cache, unpacking and checks this reuses): the
 folder carries the setup and a toolchain, never game code; the player's machine builds the game. Everything that runs on
@@ -17,18 +15,18 @@ the .NET 10 SDK and Python 3.12+ with Pillow (.venv). The folder holds:
     llvm/      LLVM 23 (clang, lld, llvm-ar, the clang resource headers) and llvm/sysroot: the files of the sniper SDK
                sysroot the game's compile and link read, nothing else (recorded while building the runtime library)
     runtime/   libgalaxyrt.a (build_game.py --make-runtime-lib --sysroot), the runtime headers, romfs.c, patches.c and
-               ov_zstd.c (compiled per install), totk.png (the window icon), deps/ (Vulkan headers 1.4.363, VMA, zstd
+               ov_zstd.c (compiled per install), dkb.png (the window icon), deps/ (Vulkan headers 1.4.363, VMA, zstd
                built static; SDL3, Opus and libvpx come from the sysroot)
-    bin/       dkb_xlate (+ .id), hactool, ninja, libSDL3.so.0 (the sysroot's; the game finds it beside itself);
+    bin/       dkb_xlate (+ .id), ninja, libSDL3.so.0 (the sysroot's; the game finds it beside itself);
     recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, galaxy.ini.example, VERSION
-    AppRun, totk-setup.desktop, totk-setup.png   the AppImage entry: python/bin/python3 -m installer.gui
+    AppRun, dkb-setup.desktop, dkb-setup.png     the AppImage entry: python/bin/python3 -m installer.gui
     setup.sh, play.sh                             the same entry for the unpacked folder (--tarball); play.sh = --play
 
 --appimage packs the folder with appimagetool and the static type-2 runtime (no libfuse2 on the host). --tarball packs
 the same folder as a .tar.gz, for a launcher that cannot mount an AppImage (a Flatpak sandbox, #402); the release
 workflow no longer publishes it, only the AppImage. --prove compiles
 the generated C and links build/release-linux-check/dkb with the folder's tools only, then runs the probes beside it.
-Like tools/make_release.py, both need one game version extracted and lifted first (generated/v121, else v143).
+Like tools/make_release.py, it needs the game lifted first (generated/dkb100).
 
 The folder contains nothing derived from the game: check_content runs over it before the script finishes, then the
 folder's own python runs a check-only installer pass and the window's --selftest.
@@ -51,13 +49,10 @@ MAIN_ROOT = mr.MAIN_ROOT
 WORK = mr.WORK
 CHECK = MAIN_ROOT / 'build' / 'release-linux-check'
 
-# --game: two folders of the same model (python/, llvm/, the sysroot and the translator are shared); the entry and the
-# runtime library differ. mr.GAMES (tools/make_release.py) has the lifted version and the name of each game.
-GAMES = {'totk': dict(icon='totk', title='TotK Recomp Setup',
-                      comment='Builds Tears of the Kingdom for this PC from your own game files'),
-         'dkb': dict(icon='dkb', title='Galaxy Recomp Setup',
+# mr.GAMES (tools/make_release.py) has the lifted version and the name of the game.
+GAMES = {'dkb': dict(icon='dkb', title='Galaxy Recomp Setup',
                      comment='Builds Donkey Kong Bananza for this PC from your own dump')}
-GAME = 'totk'
+GAME = 'dkb'
 STUB = False
 STUB_GEN = None
 
@@ -207,11 +202,6 @@ def build_bin(out, llvm, sysroot):
     zip_dir = mr.unpack('ninja-linux')
     shutil.copy2(zip_dir / 'ninja', b / 'ninja')
     (b / 'ninja').chmod(0o755)
-    if GAME == 'totk':   # the Bananza installer extracts a .nup with its own tools, not hactool
-        hac = WORK / 'hactool-linux'
-        run([sys.executable, ROOT / 'tools' / 'build_hactool.py', '--src', WORK / 'hactool-src', '--out', hac,
-             '--cc', sysroot_cc(llvm, sysroot)])
-        shutil.copy2(hac / 'hactool', b / 'hactool')
     xl = WORK / 'xlate-linux'
     run([sys.executable, ROOT / 'tools' / 'build_xlate.py', '--out', xl, '--llvm', llvm, '--sysroot', sysroot])
     shutil.copy2(xl / 'dkb_xlate', b / 'dkb_xlate')
@@ -231,7 +221,7 @@ def runtime_lib(out, llvm, sysroot):
     else:
         version = mr.lifted_version()
         gen = MAIN_ROOT / 'generated' / version
-    expected = ['--expected', ROOT / 'tools' / 'data' / f'expected-{version}.json'] if GAME == 'dkb' else []
+    expected = ['--expected', ROOT / 'tools' / 'data' / f'expected-{version}.json']
     run([sys.executable, ROOT / 'tools' / 'build_game.py', '--make-runtime-lib', '--toolchain', llvm, '--sysroot', sysroot,
          '--deps', out / 'runtime' / 'deps', '--ninja', out / 'bin' / 'ninja', '--version', version, *expected,
          '--gen', gen, '--out', build])
@@ -400,7 +390,7 @@ def build_python(out, llvm, sysroot):
     # The release folder, tools/ and recomp/ on sys.path, as the Windows python's ._pth does: `python -m installer` and
     # the tools importing their siblings work from any directory
     (site / 'totk-release.pth').write_text('../../../..\n../../../../tools\n../../../../recomp\n', encoding='utf-8')
-    check = subprocess.run([str(exe), '-c', 'import tkinter, numpy, lz4.block, cryptography, cffi, pycparser; '
+    check = subprocess.run([str(exe), '-c', 'import tkinter, numpy, lz4.block; '
                             'print("python ok: Tcl", tkinter.Tcl().eval("info patchlevel"), "numpy", numpy.__version__)'],
                            cwd='/', capture_output=True, text=True)
     if check.returncode:
@@ -429,12 +419,8 @@ def collect_licenses(out, sysroot):
         (out / 'python' / 'lib' / f'python{sys_version(out)}' / 'LICENSE.txt', 'python-LICENSE.txt'),
         (ROOT / 'runtime' / 'shaders' / 'ffx' / 'LICENSE.txt', 'FidelityFX-FSR-LICENSE.txt'),
     ]
-    if GAME == 'totk':
-        pairs += [(WORK / 'hactool-linux' / 'LICENSE', 'hactool-LICENSE.txt'),
-                  (MAIN_ROOT / 'refs' / 'MacNativeGames' / 'LICENSE', 'MacNativeGames-LICENSE.txt')]
-    else:
-        pairs += [(ROOT / 'tools' / 'xlate' / 'LICENSE', 'dkb_xlate-LICENSE.txt'),
-                  (ROOT / 'tools' / 'vendor' / 'macnativegames' / 'LICENSE', 'MacNativeGames-LICENSE.txt')]
+    pairs += [(ROOT / 'tools' / 'xlate' / 'LICENSE', 'dkb_xlate-LICENSE.txt'),
+              (ROOT / 'tools' / 'vendor' / 'macnativegames' / 'LICENSE', 'MacNativeGames-LICENSE.txt')]
     for src, name in pairs:
         shutil.copy2(src, lic / name)
     import tarfile   # Debian's libvpx copyright carries no patent grant: the WebM PATENTS text from the pinned source tag
@@ -554,8 +540,8 @@ def write_zsync(path):
 
 # ---- checks -------------------------------------------------------------------------------------------------------------
 
-# The newest glibc any program or library in the folder may need: the official LLVM binaries and the cryptography
-# wheel are built against 2.34 (Ubuntu 22.04, Debian 12, SteamOS 3 have it); the game itself links the sysroot's 2.31.
+# The newest glibc any program or library in the folder may need: the official LLVM binaries and the Python
+# wheels are built against 2.34 (Ubuntu 22.04, Debian 12, SteamOS 3 have it); the game itself links the sysroot's 2.31.
 GLIBC_FLOOR = (2, 34)
 
 
@@ -590,21 +576,15 @@ def check_bundle(out):
     shutil.rmtree(chk, ignore_errors=True)
     py = out / 'python' / 'bin' / 'python3'
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
-    command = [str(py), '-m', 'installer', *(['--game', 'bananza'] if GAME == 'dkb' else []), '--lang', 'en-US',
+    command = [str(py), '-m', 'installer', '--game', 'bananza', '--lang', 'en-US',
                '--dest', str(chk / 'install'), '--temp', str(chk / 'temp'), '--root', str(out)]
     r = subprocess.run(command, cwd='/', env=env, capture_output=True, text=True, timeout=600)
     events = [json.loads(line) for line in r.stdout.splitlines() if line.startswith('{')]
     errors = [e['id'] for e in events if e['type'] == 'error']
-    stopped = 'dkb.need_folders' if GAME == 'dkb' else 'check.inputs_needed'
-    if errors != [stopped]:
+    if errors != ['dkb.need_folders']:
         sys.exit(f'bundle check: exit {r.returncode}, errors {errors}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
-    if GAME == 'totk':
-        started = any(e['type'] == 'start' and e.get('release') == (out / 'VERSION').read_text().strip() for e in events)
-        steps = [e['phase'] for e in events if e['type'] == 'progress']
-        if not started or 'inputs' not in steps:
-            sys.exit(f'bundle check: release read {started}, steps {steps}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
-    print(f'bundle check: the installer ran the {"Bananza tool" if GAME == "dkb" else "host"} check from the folder and '
-          f'stopped at the game files (exit {r.returncode})')
+    print(f'bundle check: the installer ran the Bananza tool check from the folder and stopped at the game files '
+          f'(exit {r.returncode})')
     # The Cyrillic glyph check needs a display; under CI (no $DISPLAY) run it under Xvfb, which the Docker image ships.
     tk_cmd = [py, '-c', 'import tkinter as tk; from tkinter import font; '
                'root = tk.Tk(); root.withdraw(); '
@@ -632,7 +612,7 @@ def prove(out):
     version = mr.lifted_version()
     gen = MAIN_ROOT / 'generated' / version
     ext = MAIN_ROOT / 'build' / 'extracted' / version
-    chk = CHECK / ('game' if GAME == 'totk' else 'game-dkb')
+    chk = CHECK / 'game-dkb'
     exe = chk / 'dkb'
     env = dict(os.environ, PATH=os.pathsep.join([str(out / 'llvm' / 'bin'), str(out / 'bin'), '/usr/bin', '/bin']))
     t0 = time.time()
@@ -640,8 +620,7 @@ def prove(out):
             '--sysroot', out / 'llvm' / 'sysroot', '--deps', out / 'runtime' / 'deps', '--runtime', out / 'runtime',
             '--runtime-lib', out / 'runtime' / 'libgalaxyrt.a', '--ninja', out / 'bin' / 'ninja', '--version', version,
             '--gen', gen, '--out', chk, '--exefs', ext / 'exefs', '--romfs', ext / 'romfs', '--profile', chk / 'profile']
-    if GAME == 'dkb':
-        args += ['--expected', out / 'tools' / 'data' / f'expected-{version}.json', '--modules', 'main,sdk']
+    args += ['--expected', out / 'tools' / 'data' / f'expected-{version}.json', '--modules', 'main,sdk']
     run(args, env=env)
     print(f'prove: build {time.time() - t0:.0f} s')
     shutil.copy2(out / 'bin' / 'libSDL3.so.0', chk / 'libSDL3.so.0')
@@ -652,7 +631,7 @@ def prove(out):
                    key=lambda v: tuple(map(int, v.split('.'))))
     print(f'prove: newest glibc symbol version {glibc[-1] if glibc else "none"}')
     failed = []
-    for probe in (mr.PROBES if GAME == 'dkb' else ['--selftest', *mr.PROBES]):
+    for probe in mr.PROBES:
         r = subprocess.run([str(exe), probe], cwd=chk, capture_output=True, text=True, timeout=900)
         tail = (r.stdout.strip().splitlines() or [''])[-1]
         print(f'{probe}: exit {r.returncode}: {tail}')
@@ -665,14 +644,14 @@ def prove(out):
 def main():
     global GAME, STUB, STUB_GEN
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--game', choices=('totk', 'dkb'), default='totk',
-                    help='totk (default) or dkb: generated/dkb100, the Bananza installer, Galaxy-Setup and no hactool')
+    ap.add_argument('--game', choices=('dkb',), default='dkb',
+                    help='dkb (the only game): generated/dkb100, the Bananza installer, Galaxy-Setup and no hactool')
     ap.add_argument('--out', type=Path, required=True, help='release folder (replaced)')
     ap.add_argument('--appimage', type=Path, help='also pack the folder as this AppImage')
     ap.add_argument('--tarball', type=Path, help='also pack the folder as this .tar.gz (setup.sh and play.sh at the top)')
     ap.add_argument('--prove', action='store_true', help='only run the compile-and-probe check on an existing folder')
     ap.add_argument('--stub', action='store_true',
-                    help='dkb only: build the runtime library against tools/ci/stub/dkb100 instead of a real game, so the '
+                    help='build the runtime library against tools/ci/stub/dkb100 instead of a real game, so the '
                          'image builds in CI without a dump')
     ap.add_argument('--fetch-toolchain', action='store_true',
                     help='download the pinned LLVM and sniper sysroot, build runtime/deps into --out, then stop (CI cache)')
@@ -684,8 +663,6 @@ def main():
     GAME = args.game
     mr.GAME = GAME   # mr.build_sources and mr.lifted_version read the game from there
     if args.stub:
-        if GAME != 'dkb':
-            ap.error('--stub is only supported with --game dkb')
         STUB = True
         STUB_GEN = ROOT / 'tools' / 'ci' / 'stub' / 'dkb100'
     out = args.out.resolve()

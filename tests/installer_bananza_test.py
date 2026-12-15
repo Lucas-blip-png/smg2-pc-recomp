@@ -143,7 +143,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.layout = Layout(root=self.root, dev=True, release='test', python=Path(sys.executable),
                              tools=self.root/'tools', recomp=self.root/'recomp', llvm=self.root/'llvm',
                              deps=self.root/'deps', runtime=self.root/'runtime', runtime_lib=self.root/'unused.a',
-                             ninja=self.root/'bin'/('ninja'+b.EXE), hactool=self.root/'unused', xlate=translator,
+                             ninja=self.root/'bin'/('ninja'+b.EXE), xlate=translator,
                              dlls=tuple(dlls), temp=self.temp)
         self.options = SimpleNamespace(base=None, update=None, keys=None, jobs=2, lang='en-US', exefs=self.exefs,
                                        romfs=self.romfs, dest=self.dest, temp=self.temp, root=self.root, verify=False,
@@ -731,7 +731,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual((self.dest/'exefs/main').read_bytes(), (self.exefs/'main').read_bytes())
         self.assertTrue((self.dest/('galaxy' + b.EXE)).is_file())
         self.assertFalse((self.dest/'build.ninja').exists())
-        self.assertFalse((self.dest/'totk-install.json').exists())
         self.calls.clear()
         code, events = self.run_install()
         self.assertEqual(code, 0, events)
@@ -2398,33 +2397,33 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
 
     def test_form_takes_several_nup_files(self):
         path = self.write_nup()
-        form = Form(game='bananza', dest=str(self.dest), nup=f'{path}|{path}')
+        form = Form(dest=str(self.dest), nup=f'{path}|{path}')
         self.assertEqual(form.problems(), [])
         command = form.command('python')
         self.assertEqual([command[i + 1] for i, c in enumerate(command) if c == '--nup'], [str(path)] * 2)
-        self.assertEqual(Form(game='bananza', dest=str(self.dest), nup=f'{path}|{path}.missing').problems(),
+        self.assertEqual(Form(dest=str(self.dest), nup=f'{path}|{path}.missing').problems(),
                          ['dkb.need_nup'])
 
     def test_form_takes_a_nup_instead_of_folders(self):
         path = self.write_nup()
-        form = Form(game='bananza', dest=str(self.dest), nup=str(path))
+        form = Form(dest=str(self.dest), nup=str(path))
         self.assertEqual(form.problems(), [])
         command = form.command('python')
         self.assertEqual(command[command.index('--nup') + 1], str(path))
         self.assertNotIn('--exefs', command)
-        self.assertEqual(Form(game='bananza', dest=str(self.dest), nup=str(path), exefs=str(self.exefs)).problems(),
+        self.assertEqual(Form(dest=str(self.dest), nup=str(path), exefs=str(self.exefs)).problems(),
                          ['dkb.nup_and_folders'])
-        self.assertEqual(Form(game='bananza', dest=str(self.dest), nup=str(path) + '.missing').problems(),
+        self.assertEqual(Form(dest=str(self.dest), nup=str(path) + '.missing').problems(),
                          ['dkb.need_nup'])
-        self.assertEqual(Form(game='bananza', dest=str(self.dest)).problems(), ['dkb.need_exefs', 'dkb.need_romfs'])
+        self.assertEqual(Form(dest=str(self.dest)).problems(), ['dkb.need_exefs', 'dkb.need_romfs'])
 
     def test_form_reads_a_nup_in_place(self):
         # The window's in-place box reaches setup with .nup input too (#545); an .nx keeps its files in blocks
         path = self.write_nup()
-        self.assertIn('--romfs-in-place', Form(game='bananza', dest=str(self.dest), nup=str(path),
+        self.assertIn('--romfs-in-place', Form(dest=str(self.dest), nup=str(path),
                                                romfs_in_place=True).command('python'))
-        self.assertNotIn('--romfs-in-place', Form(game='bananza', dest=str(self.dest), nup=str(path)).command('python'))
-        self.assertNotIn('--romfs-in-place', Form(game='bananza', dest=str(self.dest), nup='game.nx',
+        self.assertNotIn('--romfs-in-place', Form(dest=str(self.dest), nup=str(path)).command('python'))
+        self.assertNotIn('--romfs-in-place', Form(dest=str(self.dest), nup='game.nx',
                                                   romfs_in_place=True).command('python'))
 
     def stale_tools(self):
@@ -2509,30 +2508,28 @@ a=sys.argv; out=pathlib.Path(a[a.index('--out')+1]); out.mkdir(parents=True)
         self.assertFalse(self.temp.exists())
 
     def test_bananza_form_and_catalog(self):
-        form = Form(game='bananza', exefs=str(self.exefs), romfs=str(self.romfs), dest=str(self.dest))
+        form = Form(exefs=str(self.exefs), romfs=str(self.romfs), dest=str(self.dest))
         self.assertEqual(form.problems(), [])
         command = form.command(sys.executable, tools={'jobs':2,'translator':self.options.translator})
         self.assertIn('--exefs', command)
-        self.assertNotIn('--keys', command)
         self.assertNotIn('--update', command)
-        self.assertIn('galaxy.exe' if os.name=='nt' else 'galaxy', Catalog('en','bananza')('ui.done_text', dest='here'))
-        self.assertEqual(Catalog('en','totk')('ui.title'), 'TotK Setup')
+        self.assertIn('galaxy.exe' if os.name=='nt' else 'galaxy', Catalog('en')('ui.done_text', dest='here'))
 
     def test_native_gui_finish_fixtures_cover_all_real_steps(self):
-        from installer.gui import samples, SAMPLE_OK, SAMPLE_RUN
-        from installer.guilogic import Model, DKB_STEP_ORDER, DONE
+        from installer.gui import SAMPLE_OK, SAMPLE_RUN
+        from installer.guilogic import Model, STEP_ORDER, DONE
         model = Model()
-        for event in samples(SAMPLE_OK, 'bananza'):
+        for event in SAMPLE_OK:
             model.apply(event)
         model.finish(0)
-        self.assertEqual(tuple(model.steps), DKB_STEP_ORDER)
+        self.assertEqual(tuple(model.steps), STEP_ORDER)
         self.assertEqual(set(model.states.values()), {DONE})
         self.assertEqual(model.dest, 'Z:/selftest/Bananza')
         cancelled = Model()
-        for event in samples(SAMPLE_RUN[:3], 'bananza'):
+        for event in SAMPLE_RUN[:3]:
             cancelled.apply(event)
         cancelled.finish(3)
-        self.assertEqual(tuple(cancelled.steps), DKB_STEP_ORDER)
+        self.assertEqual(tuple(cancelled.steps), STEP_ORDER)
         self.assertEqual(cancelled.dest, 'Z:/selftest/Bananza')
 
     def test_python312_cli_does_not_import_container_extractor(self):
