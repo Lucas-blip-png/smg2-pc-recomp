@@ -55,11 +55,18 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 
 ## F2 — Vulkan by forwarding
 
-- [ ] Each of the 99 `vk*` imports becomes a thunk into the host Vulkan loader. ARM64 and x86-64 are both LP64, so
-      structs share their layout; only pointers (if guest != host), callbacks (allocators, debug) and handles of
-      dispatchable objects need care.
-- [ ] WSI: `vkCreateViSurfaceNN` becomes a host surface (SDL3/Win32); swapchain and present follow the host window.
-- [ ] Device features and extensions: ask the host only for what the game enables; drop NVIDIA-only ones.
+- [x] Each of the 99 `vk*` imports becomes a thunk into the host Vulkan loader (#3, `runtime/vk_guest.c`). Guest
+      pointers are host pointers and structs share their layout, so most calls pass their ten integer arguments
+      through; allocators are dropped and `vkGetInstanceProcAddr` returns our thunks. `vkCmdPipelineBarrier` widens
+      stage masks that miss their access masks (the game pairs HOST with TRANSFER_WRITE).
+- [x] WSI (#3): `vkCreateViSurfaceNN` becomes the host window's surface. The game gets a virtual swapchain of its own
+      size and format (1920x1080, R8G8B8A8, 2 images); each present blits it, letterboxed, into the window's FIFO
+      swapchain. Title screen at about 52 presents a second (2100 by 40 s, muted).
+- [x] Device features and extensions (#3): extensions the host lacks are dropped; the RTX 5060 Ti takes the rest.
+- Also needed on the way (#3): AudioOut HLE (`runtime/ov_audio_out.c`, PCM16 48 kHz 6 ch), `movie::MediaData`
+  stubs, and 42 spin-wait gates (`recomp/patches-smg2v131.txt`, the DSPInit wait at main+0x53fa44 hung without one).
+- [ ] 0 validation errors: 83 in a 30 s run (game SPIR-V, query/copy/barrier inside render passes, render pass
+      layouts, one-time command buffers submitted twice); with validation on, the NVIDIA driver crashes after ~30 s.
 - **Milestone:** first picture (Nintendo logo or title screen) with 0 validation errors.
 
 ## F3 — Shaders
