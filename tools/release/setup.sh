@@ -1,7 +1,7 @@
 #!/bin/sh
 # Setup for the Galaxy Recomp source package (Linux: setup.sh, macOS: setup.command; the same file under two names).
 #   --check            list the missing prerequisites with the command that installs them; exit 0 when all are present
-#   anything else      create .venv with uv (Python 3.12), then run: python -m installer --game bananza "$@"
+#   anything else      create .venv with uv (Python 3.12), then run: python -m installer "$@"
 # It never uses sudo and never installs a system package. The package lists are those of docs/building.md in the repository.
 set -eu
 
@@ -115,4 +115,4 @@ fi
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$here/build/uv-cache}"
 [ -d .venv ] || uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r tools/requirements-installer.txt
-exec .venv/bin/python -m installer --game bananza "$@"
+exec .venv/bin/python -m installer "$@"

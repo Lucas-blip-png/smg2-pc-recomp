@@ -26,7 +26,7 @@ and Python 3.12+ with Pillow (.venv). The folder holds:
 the same folder as a .tar.gz, for a launcher that cannot mount an AppImage (a Flatpak sandbox, #402); the release
 workflow no longer publishes it, only the AppImage. --prove compiles
 the generated C and links build/release-linux-check/dkb with the folder's tools only, then runs the probes beside it.
-Like tools/make_release.py, it needs the game lifted first (generated/dkb100).
+Like tools/make_release.py, it needs the game lifted first (generated/smg2v131).
 
 The folder contains nothing derived from the game: check_content runs over it before the script finishes, then the
 folder's own python runs a check-only installer pass and the window's --selftest.
@@ -212,7 +212,7 @@ def runtime_lib(out, llvm, sysroot):
     build = CHECK / f'rtlib-{GAME}'
     shutil.rmtree(build, ignore_errors=True)
     if STUB:
-        version = 'dkb100'
+        version = 'smg2v131'
         gen = STUB_GEN
     else:
         version = mr.lifted_version()
@@ -571,7 +571,7 @@ def check_bundle(out):
     shutil.rmtree(chk, ignore_errors=True)
     py = out / 'python' / 'bin' / 'python3'
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
-    command = [str(py), '-m', 'installer', '--game', 'bananza', '--lang', 'en-US',
+    command = [str(py), '-m', 'installer', '--lang', 'en-US',
                '--dest', str(chk / 'install'), '--temp', str(chk / 'temp'), '--root', str(out)]
     r = subprocess.run(command, cwd='/', env=env, capture_output=True, text=True, timeout=600)
     events = [json.loads(line) for line in r.stdout.splitlines() if line.startswith('{')]
@@ -602,7 +602,7 @@ def check_bundle(out):
 def prove(out):
     """Compile the generated C and link the game with the folder's tools only, then run the probes beside it."""
     if STUB:
-        sys.exit('--prove needs a real game (generated/dkb100); not available with --stub')
+        sys.exit('--prove needs a real game (generated/smg2v131); not available with --stub')
     out = out.resolve()
     version = mr.lifted_version()
     gen = MAIN_ROOT / 'generated' / version
@@ -640,7 +640,7 @@ def main():
     global GAME, STUB, STUB_GEN
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--game', choices=('dkb',), default='dkb',
-                    help='dkb (the only game): generated/dkb100, the Bananza installer, Galaxy-Setup and no hactool')
+                    help='dkb (the only game): generated/smg2v131, the Galaxy installer, Galaxy-Setup and no hactool')
     ap.add_argument('--out', type=Path, required=True, help='release folder (replaced)')
     ap.add_argument('--appimage', type=Path, help='also pack the folder as this AppImage')
     ap.add_argument('--tarball', type=Path, help='also pack the folder as this .tar.gz (setup.sh and play.sh at the top)')

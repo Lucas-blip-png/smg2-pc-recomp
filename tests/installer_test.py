@@ -329,20 +329,13 @@ class LauncherReporterTest(unittest.TestCase):
         self.assertEqual(self.lines(rep)[-1], self.lines(rep)[0].split(' ', 2)[2])
         self.assertFalse(any(line.startswith('wrong-input') for line in self.lines(rep)))
 
-    def test_a_wrong_file_names_the_input_it_came_from(self):
+    def test_a_wrong_copy_names_the_game_input(self):
         rep = LauncherReporter(out=io.StringIO())
-        rep.inputs = {'/d/update.nup': 'update', '/d/dlc.nup': 'dlc', '/d/extra.nup': None}
-        for path, expected in (('/d/base.nup', 'wrong-input game '), ('/d/dlc.nup', 'wrong-input dlc '),
-                               ('/d/update.nup (exefs/main)', 'wrong-input update '), ('/d/extra.nup', None)):
-            with self.subTest(path=path):
-                rep.out = io.StringIO()
-                rep.error('dkb.nup_invalid', {'path': path, 'detail': 'not a container'})
-                wrong = [line for line in self.lines(rep) if line.startswith('wrong-input')]
-                self.assertEqual([w[:len(expected)] for w in wrong], [expected] if expected else [])
-                self.assertIn('not a container', self.lines(rep)[-1])
-        rep.out = io.StringIO()
-        rep.error('dkb.addon_needs_copy', {})
+        rep.error('dkb.exefs_invalid', {'path': '/d/exefs/main'})
         self.assertTrue(self.lines(rep)[1].startswith('wrong-input game '))
+        rep.out = io.StringIO()
+        rep.error('dkb.space', {'path': '/games', 'need': 40, 'free': 3})
+        self.assertFalse(any(line.startswith('wrong-input') for line in self.lines(rep)))
 
     def test_a_finished_install_ends_at_one(self):
         rep = LauncherReporter(out=io.StringIO())
@@ -398,17 +391,11 @@ class LauncherReporterTest(unittest.TestCase):
 class SourceTest(unittest.TestCase):
     """--source: the player's copy as one path, the way RecompLauncher hands it over."""
 
-    def test_a_file_is_the_nup(self):
-        with tempfile.TemporaryDirectory() as d:
-            nup = Path(d) / 'Donkey Kong Bananza.nup'
-            nup.write_bytes(b'')
-            self.assertEqual(source_inputs(nup), (nup, None, None))
-
     def test_a_folder_gives_its_exefs_and_romfs_in_any_case(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / 'ExeFS').mkdir()
             (Path(d) / 'romfs').mkdir()
-            self.assertEqual(source_inputs(Path(d)), (None, Path(d) / 'ExeFS', Path(d) / 'romfs'))
+            self.assertEqual(source_inputs(Path(d)), (Path(d) / 'ExeFS', Path(d) / 'romfs'))
 
     def test_a_folder_without_romfs_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
@@ -417,36 +404,22 @@ class SourceTest(unittest.TestCase):
 
     def test_a_missing_path_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertIsNone(source_inputs(Path(d) / 'gone.nup'))
+            self.assertIsNone(source_inputs(Path(d) / 'gone'))
 
-    def test_launcher_prepare_with_separately_selected_files(self):
+    def test_launcher_prepare_takes_the_game_folder(self):
         profile = json.loads((ROOT / 'tools/release/recomplauncher.json').read_text(encoding='utf-8'))
-        slots = {i['id']: i for i in profile['inputs']}
-        self.assertFalse(slots['game'].get('optional', False))
-        for name in ('update', 'dlc'):
-            self.assertTrue(slots[name]['optional'])
-            self.assertEqual(slots[name]['role'], name)
+        self.assertEqual([i['id'] for i in profile['inputs']], ['game'])
+        self.assertIn('0100FD8022DAA000', profile['inputs'][0]['check']['ids'])
         with tempfile.TemporaryDirectory() as d:
-            base, update, dlc = (Path(d) / name for name in ('Base game.nup', 'Title update.nup', 'DLC file.nup'))
-            for path in (base, update, dlc):
-                path.touch()
-            for extras in ({}, {'update': update}, {'dlc': dlc}, {'update': update, 'dlc': dlc}):
-                with self.subTest(extras=list(extras)):
-                    paths = {'install': d, 'input:game': base, **{'input:' + k: v for k, v in extras.items()}}
-                    args = []
-                    for arg in profile['prepare']['args']:
-                        for key, path in paths.items():
-                            arg = arg.replace('{' + key + '}', str(path))
-                        if '{input:' not in arg:  # RecompLauncher omits the whole argument for an unpicked input.
-                            args.append(arg)
-                    with patch('installer.bananza.main', return_value=0) as setup:
-                        self.assertEqual(cli_main(args), 0)
-                    options = setup.call_args.args[0]
-                    self.assertTrue(options.prepare)
-                    self.assertEqual(options.dest, Path(d) / 'game')
-                    self.assertEqual(options.nup, [base, *extras.values()])
-                    # Each picked file is known by its launcher input, for `wrong-input update|dlc` lines
-                    self.assertEqual(options.input_files, {str(v.resolve()): k for k, v in extras.items()})
+            (Path(d) / 'exefs').mkdir()
+            (Path(d) / 'romfs').mkdir()
+            args = [a.replace('{input:game}', d).replace('{install}', d) for a in profile['prepare']['args']]
+            with patch('installer.bananza.main', return_value=0) as setup:
+                self.assertEqual(cli_main(args), 0)
+            options = setup.call_args.args[0]
+            self.assertTrue(options.prepare)
+            self.assertEqual(options.dest, Path(d) / 'game')
+            self.assertEqual((options.exefs, options.romfs), (Path(d) / 'exefs', Path(d) / 'romfs'))
 
     def test_launcher_profile_rebuilds_from_the_kept_install(self):
         # prepare.keeps_copy: the copy is one argument (left out without it), the build folder is the first
@@ -459,25 +432,10 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(profile['folders']['game'][0]['path'], '{install}/game')
         self.assertEqual(prepare['done'], ['{install}/game/' + PREPARE_DONE])
 
-    def test_launcher_rerun_without_the_copy_keeps_the_add_ons_apart(self):
-        # prepare.keeps_copy: the launcher leaves --source={input:game} out and still passes a picked update or DLC.
+    def test_launcher_rerun_without_the_copy_still_runs_the_setup(self):
+        # prepare.keeps_copy: the launcher leaves --source={input:game} out. Nothing but --prepare and --dest, on a
+        # folder a stopped first build left without its state: still the setup, which then asks for the copy.
         with tempfile.TemporaryDirectory() as d:
-            update = Path(d) / 'update.nup'
-            update.touch()
-            with patch('installer.bananza.main', return_value=0) as setup:
-                self.assertEqual(cli_main(['--prepare', f'--update={update}', '--dest', str(Path(d) / 'game')]), 0)
-            options = setup.call_args.args[0]
-            self.assertIsNone(options.nup)
-            self.assertEqual(options.addons, [('update', update)])
-            self.assertIsNone(options.update)
-            # The player deleted the update along with the copy after the first build, and the launcher still passes
-            # its path: the setup decides from what the install kept (bananza.py preflight), not the command line.
-            gone = Path(d) / 'deleted update.nup'
-            with patch('installer.bananza.main', return_value=0) as setup:
-                self.assertEqual(cli_main(['--prepare', f'--update={gone}', '--dest', str(Path(d) / 'game')]), 0)
-            self.assertEqual(setup.call_args.args[0].addons, [('update', gone)])
-            # Nothing but --prepare and --dest, on a folder a stopped first build left without its state: still the
-            # Bananza setup, which then asks for the copy.
             with patch('installer.bananza.main', return_value=1) as setup:
                 self.assertEqual(cli_main(['--prepare', '--dest', str(Path(d) / 'game')]), 1)
             setup.assert_called_once()
@@ -494,11 +452,6 @@ class SourceTest(unittest.TestCase):
             lines = self.prepare_failure([f'--source={d}', '--dest', str(Path(d) / 'game')])
             self.assertTrue(lines[0].startswith('wrong-input game Invalid command line: --source '), lines)
             self.assertEqual(lines[-1], lines[0][len('wrong-input game '):])
-            copy = Path(d) / 'game.nup'
-            copy.touch()
-            lines = self.prepare_failure([f'--source={copy}', '--dlc', str(Path(d) / 'gone.nup'), '--dest',
-                                          str(Path(d) / 'game')])
-            self.assertTrue(lines[0].startswith('wrong-input dlc '), lines)
             lines = self.prepare_failure(['--jobs', 'x', '--dest', d])
             self.assertEqual(len(lines), 1)
             self.assertFalse(lines[0].startswith(('wrong-input', 'progress', '{')), lines)

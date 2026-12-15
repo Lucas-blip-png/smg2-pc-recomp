@@ -38,7 +38,7 @@ from . import ini
 from . import layout as layouts
 from . import update
 from .runner import InstallError
-from .guilogic import (STEP_ORDER, NUP_SEP, DONE, FAILED, GAME_EXE, PENDING, RUNNING, SKIPPED, UI_LANGUAGES, Catalog, Form, Launcher, Model,
+from .guilogic import (STEP_ORDER, DONE, FAILED, GAME_EXE, PENDING, RUNNING, SKIPPED, UI_LANGUAGES, Catalog, Form, Launcher, Model,
                        Process, Settings, amount, default_dest, default_game_language, describe_event, install_state,
                        parse_line, play_command, play_env, previous_version, release_page,
                        update_status, windows_ui_language)
@@ -51,7 +51,7 @@ GLYPH = {PENDING: '\u25cb', RUNNING: '\u25b6', DONE: '\u2714', SKIPPED: '\u2013'
 BARK, FRAME, BORDER, FIELD, HOVER = '#2a1a0e', '#3b2614', '#6b4a2a', '#1d1109', '#4d331b'
 BANANA, CREAM, MUTED = '#f6c52b', '#f3e9d2', '#b8a888'
 RED, RED_TEXT, GREEN, GREEN_TEXT = '#c8281e', '#ff8a7a', '#3f8f3a', '#6fcf68'
-BRAND = 'DONKEY KONG BANANZA  ·  PC RECOMP'
+BRAND = 'SUPER MARIO GALAXY 2  ·  PC RECOMP'
 COLOR = {PENDING: MUTED, RUNNING: BANANA, DONE: GREEN_TEXT, SKIPPED: MUTED, FAILED: RED_TEXT}
 PAD = 14
 
@@ -178,7 +178,7 @@ class App:
         self.run_args = run_args or {}   # extra CLI options for tests: temp, verify
         self.log_entries = []            # events and raw lines of the run, rendered by render_log
         self.bound = []                  # (widget, option, id, params) retranslated on a language switch
-        self.vars = {n: tk.StringVar() for n in ('nup', 'exefs', 'romfs', 'package', 'dest')}
+        self.vars = {n: tk.StringVar() for n in ('exefs', 'romfs', 'package', 'dest')}
         self.vars['lang'] = tk.StringVar()
         self.renhdrum_var = tk.BooleanVar(value=True)   # Bananza: RenHDrum wanted (the default)
         self.renhdrum_touched = False                # ticked or cleared here: the install's record no longer sets it
@@ -369,7 +369,7 @@ class App:
         grid = ttk.Frame(f)
         grid.pack(fill='x')
         grid.columnconfigure(1, weight=1)
-        rows = (('nup', 'dkb.ui.nup', 'dkb.ui.pick_nup'), ('exefs', 'dkb.ui.exefs', 'dkb.ui.pick_exefs'),
+        rows = (('exefs', 'dkb.ui.exefs', 'dkb.ui.pick_exefs'),
                 ('romfs', 'dkb.ui.romfs', 'dkb.ui.pick_romfs'), ('package', 'dkb.ui.package', 'dkb.ui.pick_package'))
         self.form_rows = {}
         for i, (name, label_id, pick_id) in enumerate(rows):
@@ -801,7 +801,7 @@ class App:
     def form(self):
         return Form(lang=self.selected_lang(), dest=self.vars['dest'].get(),
                     exefs=self.vars['exefs'].get(), romfs=self.vars['romfs'].get(), package=self.vars['package'].get(),
-                    nup=self.vars['nup'].get(), renhdrum=self.renhdrum_choice(),
+                    renhdrum=self.renhdrum_choice(),
                     romfs_in_place=self.in_place_var.get())
 
     def renhdrum_choice(self):
@@ -832,12 +832,6 @@ class App:
         self.fit()
 
     def pick_file(self, name, pick_id):
-        if name == 'nup':
-            types = [(self.cat('dkb.ui.type_nup'), '*.nup *.nx'), (self.cat('ui.type_all'), '*.*')]
-            paths = filedialog.askopenfilenames(title=self.cat(pick_id), filetypes=types)
-            if paths:   # the base, the update and the add-on content may be separate files
-                self.vars[name].set(NUP_SEP.join(os.path.normpath(p) for p in paths))
-            return
         path = filedialog.askdirectory(title=self.cat(pick_id), mustexist=True)
         if path:
             self.vars[name].set(os.path.normpath(path))
@@ -1113,7 +1107,7 @@ class App:
 
 # ---- self test ---------------------------------------------------------------------------------------------------
 
-SAMPLE_DEST = 'Z:/selftest/Bananza'
+SAMPLE_DEST = 'Z:/selftest/Galaxy'
 SAMPLE_START = {'type': 'start', 'release': 'selftest', 'mode': 'install', 'dest': SAMPLE_DEST, 'log': 'D:\\log.txt',
                 'steps': list(STEP_ORDER)}
 SAMPLE_RUN = [
@@ -1154,7 +1148,7 @@ def selftest(layout, shots=None):
     root.geometry('+60+40')
     work = tempfile.TemporaryDirectory()   # the launcher's base and a finished-looking install folder, no network
     launcher = Launcher(base=Path(work.name) / 'Galaxy-Recomp')
-    built = Path(work.name) / 'DKB-Bananza'
+    built = Path(work.name) / 'Galaxy-Recomp'
     built.mkdir()
     (built / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
     (built / play_command(built)[0]).write_bytes(b'')
@@ -1201,8 +1195,8 @@ def selftest(layout, shots=None):
             app.switch_language()
             tag = lang
             app.vars['dest'].set(destination)
-            app.vars['exefs'].set('Z:/selftest/Bananza/exefs')
-            app.vars['romfs'].set('Z:/selftest/Bananza/romfs')
+            app.vars['exefs'].set('Z:/selftest/Galaxy/exefs')
+            app.vars['romfs'].set('Z:/selftest/Galaxy/romfs')
             app.show('form')
             app.start()   # missing files: shows the problems
             steps.append(app.form_error.cget('text'))
@@ -1302,7 +1296,7 @@ def play_now(dest, layout=None):
 # Options only the command-line setup takes. Galaxy-Setup.exe and the Linux AppImage start this window with their own
 # arguments, so a frontend that passes one of these gets `python -m installer` (cli.py) with the whole command line
 # instead of a window that rejects it (#402).
-CLI_OPTIONS = ('--dest', '--source', '--prepare', '--nup', '--exefs', '--romfs', '--update', '--dlc', '--verify', '--clean',
+CLI_OPTIONS = ('--dest', '--source', '--prepare', '--exefs', '--romfs', '--verify', '--clean',
                '--uninstall')
 
 
@@ -1311,8 +1305,8 @@ def prefill_form(app, args):
         app.vars['dest'].set(os.path.normpath(args.dest))
     if args.source:
         from . import cli
-        found = cli.source_inputs(args.source)   # None: neither a file nor a folder with exefs/ and romfs/; leave blank
-        for name, path in zip(('nup', 'exefs', 'romfs'), found or ()):
+        found = cli.source_inputs(args.source)   # None: not a folder with exefs/ and romfs/; leave blank
+        for name, path in zip(('exefs', 'romfs'), found or ()):
             if path:
                 app.vars[name].set(os.path.normpath(path))
 
@@ -1332,11 +1326,10 @@ def main(argv=None):
     ap.add_argument('--shots', type=Path)
     ap.add_argument('--lang', choices=UI_LANGUAGES)
     ap.add_argument('--root', type=Path)
-    ap.add_argument('--game', choices=('bananza',), default='bananza')   # RecompLauncher and the release scripts may pass it
     for name in ('package', 'toolchain', 'deps', 'ninja', 'dll-dir'):
         ap.add_argument('--' + name, type=Path)
     ap.add_argument('--jobs', type=int, default=6)
-    ap.add_argument('--source', type=Path, help='prefill the game field: a .nup file, or a folder with exefs/ and romfs/')
+    ap.add_argument('--source', type=Path, help='prefill the game fields: a folder with exefs/ and romfs/')
     ap.add_argument('--dest', type=Path, help='prefill the install folder')
     ap.add_argument('--no-update-check', action='store_true', help='do not look for a newer release (or DKB_NO_UPDATE_CHECK=1)')
     ap.add_argument('--base', type=Path, help='the launcher folder (Galaxy-Recomp; launcher.c passes it)')

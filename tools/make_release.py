@@ -2,7 +2,7 @@
 
     .venv-py314\\Scripts\\python tools\\make_release.py [--out build/release/Galaxy-Setup] [--zip]
 
-Needs generated/dkb100 (--game dkb, the only game, is the default): --out defaults to
+Needs generated/smg2v131 (--game dkb, the only game, is the default): --out defaults to
 build/release/Galaxy-Setup and a bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it
 Galaxy-Launcher.exe and galaxy-release.txt, the manifest the launcher updates from (write_launcher_release). The folder
 carries every runtime source instead of libgalaxyrt.a and has no hactool.
@@ -112,8 +112,8 @@ RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 # Bananza builds the whole runtime from source at install time (installer/bananza.py, build_game.py --full-build), so
 # the folder carries every runtime source instead of libgalaxyrt.a.
 GAME = 'dkb'
-GAMES = {'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
-DKB_TOOLS_FILES = ['dkb_pack_romfs.py', 'extract_nup.py', 'extract_nx.py']   # extract_nup, extract_nx: .nup and .nx input
+GAMES = {'dkb': dict(lifted=('smg2v131',), name='Galaxy-Setup')}
+DKB_TOOLS_FILES = ['dkb_pack_romfs.py']
 
 PROBES = ['--probe-kernel', '--probe-vkexec', '--probe-nvn-tex', '--probe-shader']
 
@@ -417,7 +417,7 @@ def collect_licenses(out):
 # ---- runtime/, recomp/, tools/, data/ ---------------------------------------------------------------------------------
 
 def lifted_version():
-    """The game version whose generated C the Linux runtime library and its --prove build against (dkb100)."""
+    """The game version whose generated C the Linux runtime library and its --prove build against (smg2v131)."""
     for version in GAMES[GAME]['lifted']:
         if (MAIN_ROOT / 'generated' / version / 'layout.json').is_file():
             return version
@@ -651,7 +651,7 @@ def write_zip(out, path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--game', choices=sorted(GAMES), default='dkb',
-                    help='dkb: generated/dkb100, Galaxy-Setup.exe, runtime built from source at install')
+                    help='dkb: generated/smg2v131, Galaxy-Setup.exe, runtime built from source at install')
     ap.add_argument('--out', type=Path, help='release folder (replaced); default build/release/Galaxy-Setup')
     ap.add_argument('--zip', type=Path, nargs='?', const=True,
                     help='also write the folder as this zip; a bare --zip means Galaxy-Setup-<version>-windows.zip beside it ')

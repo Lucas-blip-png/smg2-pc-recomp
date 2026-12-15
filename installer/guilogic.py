@@ -25,8 +25,7 @@ from .events import render
 
 TEXT = Path(__file__).resolve().parent / 'text'
 UI_LANGUAGES = ('en', 'ru', 'zh')
-NUP_SEP = '|'   # between the files of the .nup field: not a character a Windows file name can hold
-STEP_ORDER = ('check', 'dkb_data', 'dkb_aoc_folder', 'lift', 'compile', 'dkb_renhdrum',
+STEP_ORDER = ('check', 'dkb_data', 'lift', 'compile', 'dkb_renhdrum',
               'dkb_verify', 'cleanup')
 # message parameter -> catalog id prefix of the names that replace its raw values
 PARAM_NAMES = {'lang': 'lang.', 'known': 'lang.', 'step': 'step.', 'input': 'param.input.'}
@@ -126,9 +125,8 @@ class Form:
     exefs: str = ''
     romfs: str = ''
     package: str = ''
-    nup: str = ''
-    romfs_in_place: bool = False   # Bananza: --romfs-in-place, the game reads the RomFS folder where it is
-    renhdrum: str = ''   # Bananza: 'off' when the RenHDrum box is cleared, '' otherwise (on is the default)
+    romfs_in_place: bool = False   # --romfs-in-place, the game reads the RomFS folder where it is
+    renhdrum: str = ''   # 'off' when the RenHDrum box is cleared, '' otherwise (on is the default)
 
     def installed_state(self):
         """The recorded state of the install folder (galaxy-install.json), or None. Never raises."""
@@ -138,10 +136,6 @@ class Form:
             return statefile.load(Path(self.dest.strip()), 'galaxy-install.json')
         except statefile.StateError:
             return None
-
-    def nup_files(self):
-        """The .nup field as paths: one, or the base, update and add-on files joined with NUP_SEP."""
-        return [f.strip() for f in self.nup.split(NUP_SEP) if f.strip()]
 
     def update_mode(self):
         return self.installed_state() is not None
@@ -153,15 +147,9 @@ class Form:
         update = self.update_mode()
         if not self.dest.strip():
             found.append('ui.need_dest')
-        nup = self.nup.strip()
-        if nup:   # a .nup replaces both folders
-            if not all(Path(f).is_file() for f in self.nup_files()):
-                found.append('dkb.need_nup')
-            if self.exefs.strip() or self.romfs.strip():
-                found.append('dkb.nup_and_folders')
         for name in ('exefs', 'romfs'):
             value = getattr(self, name).strip()
-            if not value and not update and not nup:
+            if not value and not update:
                 found.append('dkb.need_' + name)
             elif value and not Path(value).is_dir():
                 found.append('dkb.need_' + name)
@@ -170,8 +158,8 @@ class Form:
         return found
 
     def command(self, python, root=None, temp=None, verify=False, tools=None):
-        cmd = [str(python), '-m', 'installer', '--game', 'bananza']
-        fields = (*(('--nup', f) for f in self.nup_files()), ('--exefs', self.exefs), ('--romfs', self.romfs),
+        cmd = [str(python), '-m', 'installer']
+        fields = (('--exefs', self.exefs), ('--romfs', self.romfs),
                   ('--package', self.package), ('--lang', self.lang), ('--dest', self.dest))
         for flag, value in fields:
             if value.strip():
@@ -182,11 +170,7 @@ class Form:
             cmd += ['--temp', str(temp)]
         if verify:
             cmd.append('--verify')
-        # With a RomFS folder the game reads it in place; with .nup files (not .nx, which keep files in blocks) it reads
-        # them in place through the map setup writes (runtime/romfs.c .nup mode).
-        nups = self.nup_files()
-        if self.romfs_in_place and (
-                self.romfs.strip() or (nups and not any(f.strip().lower().endswith('.nx') for f in nups))):
+        if self.romfs_in_place and self.romfs.strip():
             cmd.append('--romfs-in-place')
         if self.renhdrum:
             cmd += ['--renhdrum', self.renhdrum]
@@ -262,7 +246,7 @@ class Settings:
 def default_dest(base):
     """The install folder the form proposes on a first start: beside the launcher's folder, never inside it, so that
     deleting the launcher's tools never deletes the saves."""
-    return str(Path(base).parent / 'DKB-Bananza')
+    return str(Path(base).parent / 'Galaxy')
 
 
 VERIFY_INPUTS = ('compile',)   # the steps whose keys make up dkb_verify's (installer/bananza.py Prepare.key)
