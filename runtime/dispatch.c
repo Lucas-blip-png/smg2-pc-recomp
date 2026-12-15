@@ -20,7 +20,11 @@
 #include <string.h>
 
 
-#define TABLE_SPAN_LIMIT (1ull << 30)   // guest bytes covered by the table, and its size in bytes
+// Guest bytes covered by the table, and its size in bytes. 4 GiB: Super Mario Galaxy 2's main carries a 2.8 GB bss
+// between its code and sdk's, so the span is about 2.8 GB although only ~13 MB of it holds code.
+// ponytail: the whole span is committed (commit charge, not RAM: the gaps are never written); reserve it and commit
+// only each module's code slice if commit charge matters on low-memory machines.
+#define TABLE_SPAN_LIMIT (1ull << 32)
 #define HOST_CAP 8192                   // host function registry, power of two
 #define MAX_MODULES 16
 

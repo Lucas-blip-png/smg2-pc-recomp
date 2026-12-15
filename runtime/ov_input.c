@@ -623,6 +623,70 @@ static void ov_touch_state1(Cpu *c) {
 // always a full controller, so the assignment mode changes nothing
 static void ov_joy_assignment(Cpu *c) { ret_x(c, 0); }
 
+// ---- hid entry points Super Mario Galaxy 2 uses that DKB's games do not. Each one reaches the hid service in the sdk,
+// which the host does not serve, so it answers from the same state as the calls above.
+
+// void GetNpadState(<State> *out, const NpadIdType &id): GetNpadStates with a count of 1
+#define NPAD_STATE_ONE(name, fn)                                                                                       \
+    static void name(Cpu *c) {                                                                                         \
+        c->x[2] = c->x[1];                                                                                             \
+        c->x[1] = 1;                                                                                                   \
+        fn(c);                                                                                                         \
+    }
+NPAD_STATE_ONE(ov_state_full_key, ov_states_full_key)
+NPAD_STATE_ONE(ov_state_handheld, ov_states_handheld)
+NPAD_STATE_ONE(ov_state_joycon, ov_states_joycon)
+#undef NPAD_STATE_ONE
+
+// int GetTouchScreenStates<16>(TouchScreenState<16> *out, int count): one state with no touch, as
+// GetTouchScreenState<1> gives. TouchScreenState<16> is 0x10 bytes of header and 16 0x28-byte TouchStates.
+static void ov_touch_states16(Cpu *c) {
+    uint8_t *out = arg_p(c, 0);
+    int count = (int)arg_x(c, 1);
+    if (count <= 0) { ret_x(c, 0); return; }
+    if (!out) rt_fatal("nn::hid::GetTouchScreenStates: null output");
+    memset(out, 0, 0x10 + 16 * 0x28);
+    c->x[0] = (uint64_t)(uintptr_t)out;
+    ov_touch_state1(c);
+    ret_x(c, 1);
+}
+
+// NpadJoyHoldType GetNpadJoyHoldType(): what the game last set, horizontal (1) before that
+static volatile int32_t joy_hold = 1;
+static void ov_set_hold_type(Cpu *c) {
+    ov_hold_type(c);
+    plat_xchg32(&joy_hold, (int32_t)arg_x(c, 0));
+}
+static void ov_get_hold_type(Cpu *c) { ret_x(c, (uint64_t)plat_cas32(&joy_hold, 0, 0)); }
+
+// bool IsSixAxisSensorAtRest(const SixAxisSensorHandle &): host motion is the gamepad's own; report it as resting
+static void ov_six_at_rest(Cpu *c) { ret_x(c, 1); }
+// GyroscopeZeroDriftMode GetGyroscopeZeroDriftMode(const SixAxisSensorHandle &): Standard (1); Set keeps nothing
+static void ov_zero_drift_get(Cpu *c) { ret_x(c, 1); }
+static void ov_zero_drift_set(Cpu *c) { (void)c; }
+
+// void BindNpadStyleSetUpdateEvent(const NpadIdType &, os::SystemEventType *, os::EventClearMode): the style set of
+// a host controller does not change while the game runs, so the event is bound and never signalled.
+static void ov_bind_style_event(Cpu *c) { kern_bind_system_event(c, arg_x(c, 1), arg_x(c, 2) == 1); }
+
+HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_16NpadFullKeyStateERKj", ov_state_full_key);
+HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_17NpadHandheldStateERKj", ov_state_handheld);
+HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_16NpadJoyDualStateERKj", ov_state_joycon);
+HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_16NpadJoyLeftStateERKj", ov_state_joycon);
+HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_17NpadJoyRightStateERKj", ov_state_joycon);
+HOST_OVERRIDE("_ZN2nn3hid21InitializeTouchScreenEii", ov_touch_init);
+HOST_OVERRIDE("_ZN2nn3hid20GetTouchScreenStatesILm16EEEiPNS0_16TouchScreenStateIXT_EEEi", ov_touch_states16);
+HOST_OVERRIDE("_ZN2nn3hid18GetNpadJoyHoldTypeEv", ov_get_hold_type);
+HOST_OVERRIDE("_ZN2nn3hid30SetNpadJoyAssignmentModeSingleERKj", ov_joy_assignment);
+HOST_OVERRIDE("_ZN2nn3hid17StopSixAxisSensorERKNS0_19SixAxisSensorHandleE", ov_six_stop);
+HOST_OVERRIDE("_ZN2nn3hid21GetSixAxisSensorStateEPNS0_18SixAxisSensorStateERKNS0_19SixAxisSensorHandleE", ov_six_state);
+HOST_OVERRIDE("_ZN2nn3hid21IsSixAxisSensorAtRestERKNS0_19SixAxisSensorHandleE", ov_six_at_rest);
+HOST_OVERRIDE("_ZN2nn3hid25GetGyroscopeZeroDriftModeERKNS0_19SixAxisSensorHandleE", ov_zero_drift_get);
+HOST_OVERRIDE("_ZN2nn3hid25SetGyroscopeZeroDriftModeERKNS0_19SixAxisSensorHandleERKNS0_22GyroscopeZeroDriftModeE",
+              ov_zero_drift_set);
+HOST_OVERRIDE("_ZN2nn3hid27BindNpadStyleSetUpdateEventERKjPNS_2os15SystemEventTypeENS3_14EventClearModeE",
+              ov_bind_style_event);
+
 HOST_OVERRIDE("_ZN2nn3hid18StartSixAxisSensorERKNS0_19SixAxisSensorHandleE", ov_six_start);
 HOST_OVERRIDE("_ZN2nn3hid22GetSixAxisSensorStatesEPNS0_18SixAxisSensorStateEiRKNS0_19SixAxisSensorHandleE",
               ov_six_states_public);
@@ -644,7 +708,7 @@ HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_16NpadJoyDualStateEiRKj", ov_state
 HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_16NpadJoyLeftStateEiRKj", ov_states_joycon);
 HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_17NpadJoyRightStateEiRKj", ov_states_joycon);
 HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_17NpadHandheldStateEiRKj", ov_states_handheld);
-HOST_OVERRIDE("_ZN2nn3hid18SetNpadJoyHoldTypeENS0_15NpadJoyHoldTypeE", ov_hold_type);
+HOST_OVERRIDE("_ZN2nn3hid18SetNpadJoyHoldTypeENS0_15NpadJoyHoldTypeE", ov_set_hold_type);
 HOST_OVERRIDE("_ZN2nn3hid14DisconnectNpadERKj", ov_disconnect);
 HOST_OVERRIDE("_ZN2nn3hid21ShowControllerSupportEPNS0_27ControllerSupportResultInfoERKNS0_20ControllerSupportArgE",
               ov_controller_support);

@@ -759,6 +759,9 @@ static uint32_t mount_cache(const char *name, int index) {
     ready();
     char p[PATH_CAP];
     cache_dir(index, p, sizeof p);
+    // Index 0 is the cache storage the system creates at launch from the NACP's cache storage size; Super Mario Galaxy
+    // 2 mounts it without ever calling CreateCacheStorage. Other indexes exist only once the game created them.
+    if (index == 0 && plat_fs_kind(p) != PLAT_FS_DIR) make_dirs(p);
     if (plat_fs_kind(p) != PLAT_FS_DIR) return FS_R_TARGET_NOT_FOUND;
     return mount_add(name, M_CACHE, p);
 }
@@ -1054,16 +1057,21 @@ static uint32_t delete_recursive(const char *path) {
 }
 
 static uint32_t open_directory(uint64_t *out, const char *path, int mode) {
-    if (romfs_owns(path)) rt_fatal("fs: OpenDirectory on the RomFS (%s) is not implemented", path);
     if (aoc_owns(path)) rt_fatal("fs: OpenDirectory on add-on content (%s) is not implemented", path);
-    char p[PATH_CAP];
-    uint32_t r = host_path(path, p, sizeof p);
-    if (r) return r;
-    if (!out || mode < 1 || mode > 3) return FS_R_INVALID_ARGUMENT;
-    if (plat_fs_kind(p) != PLAT_FS_DIR) return FS_R_PATH_NOT_FOUND;
-    Listing l;
-    int e = list_dir(p, &l);
-    if (e) return fs_result(e);
+    Listing l = {0};
+    if (romfs_owns(path)) {
+        if (!out || mode < 1 || mode > 3) return FS_R_INVALID_ARGUMENT;
+        uint32_t r = romfs_list(path, listing_add, &l);
+        if (r) return r;
+    } else {
+        char p[PATH_CAP];
+        uint32_t r = host_path(path, p, sizeof p);
+        if (r) return r;
+        if (!out || mode < 1 || mode > 3) return FS_R_INVALID_ARGUMENT;
+        if (plat_fs_kind(p) != PLAT_FS_DIR) return FS_R_PATH_NOT_FOUND;
+        int e = list_dir(p, &l);
+        if (e) return fs_result(e);
+    }
     plat_mutex_lock(&lock);
     for (int i = 0; i < NDIRS; i++)
         if (!dirs[i].used) {
@@ -1095,6 +1103,23 @@ static uint32_t read_directory(int64_t *count, DirectoryEntry *out, uint64_t h, 
     }
     *count = n;
     return 0;
+}
+
+// Result GetDirectoryEntryCount(int64_t *out, DirectoryHandle): every entry the open mode admits, read or not
+static uint32_t directory_entry_count(int64_t *out, uint64_t h) {
+    if (h < DIR_BASE || h >= DIR_BASE + NDIRS || !out) return FS_R_INVALID_ARGUMENT;
+    Dir *d = &dirs[h - DIR_BASE];
+    if (!d->used) return FS_R_INVALID_ARGUMENT;
+    int64_t n = 0;
+    for (int i = 0; i < d->n; i++) n += (d->mode & (d->e[i].kind == PLAT_FS_DIR ? 1 : 2)) != 0;
+    *out = n;
+    return 0;
+}
+
+// Result CleanDirectoryRecursively(const char *path): empties the directory and keeps it
+static uint32_t clean_recursive(const char *path) {
+    uint32_t r = delete_recursive(path);
+    return r ? r : create_directory(path);
 }
 
 static void close_directory(uint64_t h) {
@@ -1129,6 +1154,8 @@ static void ov_delete_recursive(Cpu *c) { ret_x(c, delete_recursive(arg_p(c, 0))
 static void ov_open_directory(Cpu *c) { ret_x(c, open_directory(arg_p(c, 0), arg_p(c, 1), I32(2))); }
 static void ov_read_directory(Cpu *c) { ret_x(c, read_directory(arg_p(c, 0), arg_p(c, 1), arg_x(c, 2), I64(3))); }
 static void ov_close_directory(Cpu *c) { close_directory(arg_x(c, 0)); }
+static void ov_directory_entry_count(Cpu *c) { ret_x(c, directory_entry_count(arg_p(c, 0), arg_x(c, 1))); }
+static void ov_clean_recursive(Cpu *c) { ret_x(c, clean_recursive(arg_p(c, 0))); }
 static void ov_mount_save(Cpu *c) { ret_x(c, mount_save(arg_p(c, 0), arg_p(c, 1))); }
 static void ov_mount_save_ro(Cpu *c) { ret_x(c, mount_save_ro(arg_p(c, 0), arg_x(c, 1), arg_p(c, 2))); }
 static void ov_save_exists(Cpu *c) { ret_x(c, save_exists(arg_x(c, 0), arg_p(c, 1))); }
@@ -1212,6 +1239,10 @@ HOST_OVERRIDE(S_MOUNT_SAVE, ov_mount_save);
 HOST_OVERRIDE(S_MOUNT_SAVE_RO, ov_mount_save_ro);
 HOST_OVERRIDE(S_SAVE_EXISTS, ov_save_exists);
 HOST_OVERRIDE("_ZN2nn2fs14EnsureSaveDataERKNS_7account3UidE", ov_ensure_save);
+HOST_OVERRIDE("_ZN2nn2fs22GetDirectoryEntryCountEPlNS0_15DirectoryHandleE", ov_directory_entry_count);
+HOST_OVERRIDE("_ZN2nn2fs25CleanDirectoryRecursivelyEPKc", ov_clean_recursive);
+// Result RenameDirectory(const char *from, const char *to): the host rename moves a directory as it moves a file
+HOST_OVERRIDE("_ZN2nn2fs15RenameDirectoryEPKcS2_", ov_rename_file);
 HOST_OVERRIDE(S_MOUNT_TEMP, ov_mount_temp);
 // nn::Result MountAddOnContent(const char *mount, int addon_index): the packed add-on content next to the
 // executable, read-only, one at a time
@@ -1329,7 +1360,7 @@ static uint64_t probe_romfs(void) {
     uint64_t count = romfs_file_count(), cache = ~0ull;
     CHECK(!CALL(S_IS_MOUNTED, U("rom")) && !CALL(S_IS_MOUNTED, 0) &&
           !CALL(S_IS_MOUNTED, U("rom:")), "IsMounted rejects absent/invalid names");
-    CHECK(RES(S_QUERY_CACHE, U(&cache)) == 0 && cache == 0, "QueryMountRomCacheSize");
+    CHECK(RES(S_QUERY_CACHE, U(&cache)) == 0 && cache != 0, "QueryMountRomCacheSize");
     CHECK(RES(S_MOUNT_ROM, U("rom"), 0, 0) == 0, "MountRom(\"rom\")");
     CHECK(CALL(S_IS_MOUNTED, U("rom")) == 1 && !CALL(S_IS_MOUNTED, U("romx")), "IsMounted RomFS exact name");
     CHECK(RES(S_MOUNT_ROM, U("rom"), 0, 0) == 0, "MountRom(\"rom\") again");

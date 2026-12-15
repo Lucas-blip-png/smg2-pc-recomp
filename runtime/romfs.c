@@ -1323,13 +1323,47 @@ uint32_t romfs_entry_type(int *out, const char *path) {
     return FS_R_PATH_NOT_FOUND;
 }
 
+// The children of RomFS directory `path` ("<mount>:/" is the root): fn(name, PLAT_FS_FILE, size, arg) for each file
+// and fn(name, PLAT_FS_DIR, 0, arg) once for each subdirectory, in index order. The index is sorted by strcmp, so the
+// entries below one folder are one run and the entries of one subdirectory are a run inside it.
+// ponytail: files a mod adds (added[]) are not listed; merge them in when a mod needs a listed directory.
+uint32_t romfs_list(const char *path, int (*fn)(const char *name, int kind, uint64_t size, void *arg), void *arg) {
+    char root[64], prefix[4096];
+    snprintf(root, sizeof root, "%s:/", mount_name);
+    const char *p = romfs_path_relative(mount_name, path);
+    if (!p && strcmp(path, root)) return FS_R_PATH_NOT_FOUND;
+    if (snprintf(prefix, sizeof prefix, p ? "%s/" : "", p) >= (int)sizeof prefix) return FS_R_INVALID;
+    size_t n = strlen(prefix);
+    if (n && !folder_exists(prefix)) return FS_R_PATH_NOT_FOUND;
+    char last[4096] = "";
+    for (uint64_t i = lower(prefix); i < file_count; i++) {
+        Entry e = entry(i);
+        const char *name = entry_name(e);
+        if (strncmp(name, prefix, n)) break;
+        const char *child = name + n, *slash = strchr(child, '/');
+        if (!slash) {
+            fn(child, PLAT_FS_FILE, e.size, arg);
+            continue;
+        }
+        size_t k = (size_t)(slash - child);
+        if (k >= sizeof last || (!strncmp(last, child, k) && !last[k])) continue;
+        memcpy(last, child, k);
+        last[k] = 0;
+        fn(last, PLAT_FS_DIR, 0, arg);
+    }
+    return 0;
+}
+
 // ---- overrides
 // nn::Result nn::fs::MountRom(const char *name, void *cache, size_t cache_size)
 static void ov_mount_rom(Cpu *c) { ret_x(c, romfs_mount(arg_p(c, 0))); }
-// nn::Result nn::fs::QueryMountRomCacheSize(size_t *out): no cache needed, the host reads the image directly
+// nn::Result nn::fs::QueryMountRomCacheSize(size_t *out): the host reads the image directly and ignores the cache,
+// but the size is never 0: Super Mario Galaxy 2 allocates the cache with its own allocator, which returns NULL for 0
+// bytes, and then fails the mount with out-of-memory.
+#define ROM_CACHE_SIZE 0x1000
 static void ov_query_cache(Cpu *c) {
     uint64_t *out = arg_p(c, 0);
-    if (out) *out = 0;
+    if (out) *out = ROM_CACHE_SIZE;
     ret_x(c, out ? 0 : FS_R_INVALID);
 }
 // void nn::fs::InitializeForApplication(): SDK-internal; opens the index instead of the fs service session

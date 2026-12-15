@@ -447,10 +447,8 @@ static void ov_account_initialize(Cpu *c) {
     account_uid(uid);
 }
 
-// bool TryOpenPreselectedUser(UserHandle *out)
-static void ov_open_user(Cpu *c) {
-    UserHandle *out = arg_p(c, 0);
-    if (!out) rt_fatal("nn::account::TryOpenPreselectedUser: null handle");
+// Opens the local user: 1 and a fresh handle in *out, or 0 when 64 handles are open.
+static int open_local_user(UserHandle *out) {
     plat_mutex_lock(&account_lock);
     load_uid();
     int ok = 0;
@@ -461,7 +459,42 @@ static void ov_open_user(Cpu *c) {
             ok = 1;
         }
     plat_mutex_unlock(&account_lock);
-    ret_x(c, (uint64_t)ok);
+    return ok;
+}
+
+// bool TryOpenPreselectedUser(UserHandle *out)
+static void ov_open_user(Cpu *c) {
+    UserHandle *out = arg_p(c, 0);
+    if (!out) rt_fatal("nn::account::TryOpenPreselectedUser: null handle");
+    ret_x(c, (uint64_t)open_local_user(out));
+}
+
+// Result PopOpenUsers(int *count, UserHandle *out, int max): the users a launcher opened for the application. On the
+// host that is the local user, opened here, as Super Mario Galaxy 2 reads it at start-up.
+static void ov_pop_open_users(Cpu *c) {
+    int32_t *count = arg_p(c, 0);
+    UserHandle *out = arg_p(c, 1);
+    int32_t max = (int32_t)arg_x(c, 2);
+    if (!count) rt_fatal("nn::account::PopOpenUsers: null count");
+    *count = max > 0 && out && open_local_user(out) ? 1 : 0;
+    ret_x(c, 0);
+}
+
+// Result PushOpenUsers(): hands the open users to the next program; there is none on the host
+static void ov_push_open_users(Cpu *c) { ret_x(c, 0); }
+
+// Result ListAllUsers(int *count, Uid *out, int max): the host has one user
+static void ov_list_all_users(Cpu *c) {
+    int32_t *count = arg_p(c, 0);
+    Uid *out = arg_p(c, 1);
+    int32_t max = (int32_t)arg_x(c, 2);
+    if (!count) rt_fatal("nn::account::ListAllUsers: null count");
+    plat_mutex_lock(&account_lock);
+    load_uid();
+    if (max > 0 && out) out[0] = local;
+    plat_mutex_unlock(&account_lock);
+    *count = max > 0 && out ? 1 : 0;
+    ret_x(c, 0);
 }
 
 // void CloseUser(const UserHandle &)
@@ -846,6 +879,11 @@ HOST_OVERRIDE("_ZN2nn2oe42SetGraphicsScaleChangedNotificationEnabledEb", ov_grap
 HOST_OVERRIDE("_ZN2nn2oe24SetAlbumImageOrientationENS_5album16ImageOrientationE", ov_album_orientation);
 HOST_OVERRIDE("_ZN2nn2oe31EnterExitRequestHandlingSectionEv", ov_exit_section);
 HOST_OVERRIDE("_ZN2nn2oe31LeaveExitRequestHandlingSectionEv", ov_exit_section);
+// void nn::oe::{Enable,Disable}Recording(): there is no game-play recording on the host. The sdk versions use the
+// applet session that the host's nn::oe::Initialize never opens.
+static void ov_recording(Cpu *c) { (void)c; }
+HOST_OVERRIDE("_ZN2nn2oe15EnableRecordingEv", ov_recording);
+HOST_OVERRIDE("_ZN2nn2oe16DisableRecordingEv", ov_recording);
 
 HOST_OVERRIDE("_ZN2nn2oe10InitializeEv", ov_oe_initialize);
 HOST_OVERRIDE("_ZN2nn2oe17GetDisplayVersionEPNS0_14DisplayVersionE", ov_display_version);
@@ -908,6 +946,9 @@ HOST_OVERRIDE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNinten
 HOST_OVERRIDE("_ZN2nn7account17GetLastOpenedUserEPNS0_3UidE", ov_last_opened_user);
 HOST_OVERRIDE("_ZN2nn7account16GetUserExistenceEPbRKNS0_3UidE", ov_user_existence);
 HOST_OVERRIDE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", ov_nickname);
+HOST_OVERRIDE("_ZN2nn7account12PopOpenUsersEPiPNS0_10UserHandleEi", ov_pop_open_users);
+HOST_OVERRIDE("_ZN2nn7account13PushOpenUsersEv", ov_push_open_users);
+HOST_OVERRIDE("_ZN2nn7account12ListAllUsersEPiPNS0_3UidEi", ov_list_all_users);
 
 HOST_OVERRIDE("_ZN2nn4time10InitializeEv", ov_time_initialize);
 HOST_OVERRIDE("_ZN2nn4time8FinalizeEv", ov_time_finalize);

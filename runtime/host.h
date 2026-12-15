@@ -110,12 +110,14 @@ void rt_sha256(const void *p, size_t n, uint8_t out[32]);   // BCrypt; fatal if 
 
 // ---- guest address map (fixed part)
 #define RT_ADDRESS_LIMIT (1ull << 39)
-#define RT_KERNEL_BASE 0x7010000000ull
+// The module window gets the first 4 GiB above 0x70_0000_0000: Super Mario Galaxy 2's main has a 2.8 GB bss (Hagi's
+// guest memory), which DKB's 256 MiB window could not hold.
+#define RT_KERNEL_BASE 0x7100000000ull
 #define RT_KERNEL_SIZE 0x10000000ull
-#define RT_HOSTFN_BASE 0x7020000000ull
-// The game's application/program id (main.npdm ACI0): Donkey Kong Bananza. GetInfo 18 returns it and save data is
+#define RT_HOSTFN_BASE 0x7110000000ull
+// The game's application/program id (main.npdm ACI0): Super Mario Galaxy 2. GetInfo 18 returns it and save data is
 // kept for it alone.
-#define RT_APPLICATION_ID 0x040074a01bf12000ull
+#define RT_APPLICATION_ID 0x0100fd8022daa000ull
 #define RT_HOSTFN_SIZE 0x100000ull
 
 // ---- AAPCS64 argument access for host functions (section 2.2)
@@ -171,7 +173,7 @@ uint64_t rt_call(Cpu *c, uint64_t fn, int n, ...);         // host -> guest, sec
                                                            // as uint64_t: cast every argument. Seals the dispatch
                                                            // table on first use. Sets x30 = RT_RET_HOST, restores
                                                            // x30 and pc, returns x0. Does not touch sp
-#define RT_RET_HOST 0x70200ff000ull                        // x30 sentinel inside the host-function window; a jump to
+#define RT_RET_HOST (RT_HOSTFN_BASE + 0xff000ull)          // x30 sentinel inside the host-function window; a jump to
                                                            // it is a named fatal
 
 // ---- guest memory (memory.c)
