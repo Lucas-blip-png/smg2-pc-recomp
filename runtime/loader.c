@@ -578,29 +578,17 @@ uint64_t ldr_plt_stub(const char *module, const char *name) {
 }
 
 // ---- --probe-loader
-// Expected values, measured on the 1.1.1, 1.2.1 and 1.4.3 modules; the 1.4.3 relocation totals match the ones
-// MacNativeGames' port notes give for that version. 1.1.1 shares subsdk0 and sdk with 1.2.1 down to every count.
+// Expected values, measured on Super Mario Galaxy 2 1.3.1 (main, subsdk2, sdk).
 typedef struct {
     const char *name;
     uint64_t kinds[K_COUNT], total, sym_import, sym_own;
     uint32_t imports, to[MOD_COUNT], weak, init_off, init_array;
 } Expect;
-static const Expect expect_121[] = {
-    {"main", {508816, 1415, 32, 641}, 510904, 2088, 0, 675, {0, 16, 647}, 12, 0x30, 10673},
-    {"subsdk0", {1623, 12820, 1030, 3924}, 19397, 6576, 11198, 667, {9, 0, 654}, 4, 0x30, 45},
-    {"sdk", {10917, 13976, 1207, 8932}, 35032, 16, 24099, 13, {8, 0, 0}, 5, 0x30, 116},
+static const Expect expect[] = {
+    {"main", {137957, 280, 17, 443}, 138697, 740, 0, 471, {0, 0, 357}, 0, 0x81740, 114},
+    {"subsdk2", {47, 0, 0, 24}, 71, 23, 1, 23, {1, 0, 22}, 0, 0x10, 2},
+    {"sdk", {14519, 10377, 1086, 7679}, 33661, 10, 19132, 8, {8, 0, 0}, 0, 0x10, 94},
 };
-static const Expect expect_111[] = {
-    {"main", {508604, 1412, 32, 639}, 510687, 2083, 0, 673, {0, 16, 645}, 12, 0x30, 10668},
-    {"subsdk0", {1623, 12820, 1030, 3924}, 19397, 6576, 11198, 667, {9, 0, 654}, 4, 0x30, 45},
-    {"sdk", {10917, 13976, 1207, 8932}, 35032, 16, 24099, 13, {8, 0, 0}, 5, 0x30, 116},
-};
-static const Expect expect_143[] = {
-    {"main", {499078, 1393, 28, 650}, 501149, 2071, 0, 680, {0, 16, 656}, 8, 0x10b4f10, 10717},
-    {"subsdk0", {3424, 10927, 905, 3817}, 19073, 6557, 9092, 663, {9, 0, 654}, 0, 0x20, 45},
-    {"sdk", {15013, 10135, 1079, 7832}, 34059, 10, 19036, 8, {8, 0, 0}, 0, 0x400, 83},
-};
-#define expect (RT_V143 ? expect_143 : RT_V111 ? expect_111 : expect_121)
 
 static int failures;
 #define CHECK(cond, ...) do { if (!(cond)) { failures++; printf("  FAIL: " __VA_ARGS__); putchar('\n'); } } while (0)
@@ -691,7 +679,7 @@ int probe_loader(void) {
     const RtConfig *cfg = rt_config();
     hostfn_add_override(PROBE_SYMBOL, probe_override);
     ldr_load(cfg->exefs);
-    if (nmods != (int)(sizeof expect_121 / sizeof *expect_121)) {
+    if (nmods != (int)(sizeof expect / sizeof *expect)) {
         printf("probe-loader: FAILED (%d modules, expected 3)\n", nmods);
         return 1;
     }
@@ -709,10 +697,10 @@ int probe_loader(void) {
                m->imports, to, m->weak_unresolved);
         CHECK(!strcmp(m->pub.name, expect[i].name), "module %d is %s", i, m->pub.name);
         CHECK(m->imports == expect[i].imports && m->weak_unresolved == expect[i].weak &&
-              !memcmp(m->import_to, expect[i].to, sizeof m->import_to), "%s import table differs from section 0.1",
+              !memcmp(m->import_to, expect[i].to, sizeof m->import_to), "%s import table differs from the measured one",
               m->pub.name);
         CHECK(m->init_off == expect[i].init_off && m->pub.init_array_size / 8 == expect[i].init_array,
-              "%s DT_INIT/init_array differ from section 0.1", m->pub.name);
+              "%s DT_INIT/init_array differ from the measured ones", m->pub.name);
     }
     printf("relocations:\n");
     for (int i = 0; i < nmods; i++) {
@@ -725,7 +713,7 @@ int probe_loader(void) {
                (unsigned long long)m->sym_import, (unsigned long long)m->sym_own);
         CHECK(!memcmp(m->kinds, expect[i].kinds, sizeof m->kinds) && total == expect[i].total &&
               m->sym_import == expect[i].sym_import && m->sym_own == expect[i].sym_own,
-              "%s relocations differ from section 0.2", m->pub.name);
+              "%s relocations differ from the measured ones", m->pub.name);
     }
     printf("constructors:\n");
     for (int i = 0; i < nmods; i++) {

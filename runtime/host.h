@@ -298,13 +298,10 @@ typedef struct { const char *module; uint32_t offset, size; const uint8_t *data;
 extern const RtModPatch rt_mod_patches[];
 extern const int rt_mod_patch_count;
 extern const char rt_default_exefs[], rt_default_romfs[], rt_default_profile[];
-extern const int rt_game_version;                          // the game build: 111 (1.1.1), 121 (1.2.1) or 143 (1.4.3)
 extern const char rt_game_target[];                        // build target, including dkb100 and dkb458752
 extern const char rt_game_display[];                       // the same version as a release name: 1.4.3, 1.0.0+458752
 const char *rt_stale_tools(void);                          // main.c: the setup tools' version when it differs from rt_port_version's release, else NULL
 extern const char rt_port_version[];                       // VERSION at the build's root: 0.1.0, 0.1.0+973c626 in a release
-#define RT_V111 (rt_game_version == 111)                    // 1.1.1: its own boot constants and data slots
-#define RT_V143 (rt_game_version >= 143)
 
 // ---- kernel (kernel.c)
 typedef struct RtThread RtThread;
@@ -406,12 +403,11 @@ int rt_knob(const char *name, const char *def);
 #define RT_KNOB_ON(mode) ((mode) == 2 ? rt_ab() : (mode))
 void frame_step_present(uint64_t display_ns, uint64_t phase_ns, int interval); // display time, pacer phase, 60 Hz ticks
 // ---- boot (boot.c, main.c)
-typedef struct { const char *exefs, *romfs, *profile; int boot; double seconds; } RtConfig;
+typedef struct { const char *exefs, *romfs, *profile; double seconds; } RtConfig;
                                                            // romfs: directory with romfs.bin and index.json
 const RtConfig *rt_config(void);
 // 8-bit RGBA PNG with stored deflate blocks (boot.c); logs and skips the picture when the file cannot be written.
 void rt_write_png(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h);
-void rt_boot_event(const char *what, Cpu *c, const char *detail);   // checkpoint log; "nvn" ends --boot
 void rt_boot(void);                                        // boot.c
 // Modes of galaxy.exe. main.c has run mem_init and parsed the paths; each mode calls ldr_load itself if it needs the
 // modules, registers its host functions, then seals (hostfn_seal, or implicitly at the first rt_call). Return the

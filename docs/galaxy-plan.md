@@ -39,6 +39,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       38 s, **0 unsupported instructions**.
 - [x] Support whatever the census finds: nothing to add, the DKB lifter covers SMG2's code.
 - [x] Imports of the skipped modules resolve at load time: unresolved ones become stubs that stop with their name.
+- [ ] The lifter checks on Galaxy (tier 3, now pointed at smg2v131): `diff-func` finds 0 failing cases in Unicorn but
+      its harness cannot map 0x7000000000; `jumptables_check.py` stops on an instruction it cannot decode
+      (`reaching.values`, NoneType). Both had only ever run on TotK's dump.
 - **Milestone reached (15/12/2026):** 251 objects compile in 75.9 s and link in 0.4 s into a 91.6 MiB exe.
 
 ## F1 — OS: Horizon
@@ -121,7 +124,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         (tools/xlate), the shader census and cache scripts and fsr4fi feed the Bananza installer and go with it below.
   - [x] Menu texts (ui_text) and cfg keys left without a reader: 248 cfg keys and the preset table out, 257 text ids
         (1027 entries) out, galaxy.ini.example 276 lines shorter. File select at 26 s, 0 validation errors, F1 tabs draw.
-  - [ ] The TotK targets and patches, and boot.c's TotK checkpoints.
+  - [x] The TotK targets and patches, and boot.c's TotK checkpoints: `rt_game_version`, `RT_V111`/`RT_V143` and every
+        branch on them, the TotK init/checkpoint checks, the TotK SDK audio client probe, the player-position probe,
+        patches-v111/v121/v143 and the TotK expected hashes. `--probe-loader` now checks Galaxy's own counts (11
+        failures to 1: the 7 `movie::` imports still unresolved); `--probe-ipc` passes. The TotK installer, extractor
+        and release tooling leave with the installer item.
   - [ ] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_`.
   - [ ] Rewrite what still says Bananza or DKB in comments and docs.
 

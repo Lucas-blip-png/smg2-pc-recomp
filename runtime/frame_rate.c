@@ -1,8 +1,7 @@
 // Adapted from MacNativeGames games/totk/runtime/game_patches.c @ ebe621d (MIT, Copyright (c) 2026 MacNativeGames
-// contributors): runtime_frame_step_update (2338bb0: no 1/120 s floor) and the speed survey's player chain
-// (world_survey.c player_actor).
+// contributors): runtime_frame_step_update (2338bb0: no 1/120 s floor).
 // Frame rate: the frame limit and the real-time frame step, the host half of the patch sets fps60, realtime and cloth
-// (build tables patches-v121.txt, patches-v143.txt).
+// (build tables recomp/patches-<target>.txt).
 //
 // TotK's adaptive present-interval controller (main+0x8f26c8) turns the main thread's measured work into a number of
 // 60 Hz ticks clamped to [minimum, maximum]; shipping data sets the minimum to 2 (30 fps), the set fps60 lowers it to
@@ -57,7 +56,7 @@ static _Atomic uint64_t *step_word;   // patch page +0: ratio (low float), secon
 static double step_now = STEP_FIRST_S;   // the step the patch page holds: what the game steps each frame
 static float step_min;   // Bananza's configured minimum dynamic step; zero without the ceiling (not Bananza, or the fixed step)
 static double min_period_s, step_advance;   // the same period rounded to pacer ns; extra game time to repay
-static _Atomic uint32_t *step_interval;   // patch page +8: seconds * 60 (patches-v143.txt realtime)
+static _Atomic uint32_t *step_interval;   // patch page +8: seconds * 60 (patch set realtime)
 static _Atomic uint32_t *dkb_rate;   // Bananza controller: integer simulation frames per second
 static uint64_t last_ns, last_phase_ns;
 static double samples[STEP_SAMPLES];
@@ -229,7 +228,7 @@ static void spin_step(Cpu *c) {
 }
 
 void frame_step_init(void) {
-    int fps60 = rt_patch_set("fps60"), realtime = rt_patch_set("realtime"), cloth = rt_patch_set("cloth");
+    int realtime = rt_patch_set("realtime"), cloth = rt_patch_set("cloth");
     if (realtime < 0) {
         no_table = 1;
         rt_log("frame rate: no timing patch table; using the game's original frame timing");
@@ -242,12 +241,10 @@ void frame_step_init(void) {
     if (rt_patch_enabled(realtime)) {
         step_word = (_Atomic uint64_t *)rt_patch_page();
         step_interval = (_Atomic uint32_t *)((uint8_t *)rt_patch_page() + 8);
-        if (!rt_game_version) {
-            dkb_rate = (_Atomic uint32_t *)((uint8_t *)rt_patch_page() + 12);
-            rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x250, blur_frames);   // radial blur lifetimes, both versions
-            rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x260, damped_sum);    // damped velocity, both versions
-            rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x280, spin_step);     // stick spin ring cadence, 3.2.0
-        }
+        dkb_rate = (_Atomic uint32_t *)((uint8_t *)rt_patch_page() + 12);
+        rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x250, blur_frames);   // radial blur lifetimes, both versions
+        rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x260, damped_sum);    // damped velocity, both versions
+        rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x280, spin_step);     // stick spin ring cadence, 3.2.0
         step_store((float)STEP_FIRST_S);
     }
     const char *fx = cfg_get("DKB_FIXED_STEP");
@@ -257,13 +254,8 @@ void frame_step_init(void) {
                : "DKB_FIXED_STEP=1 needs the real-time step (DKB_REALTIME=1); the game keeps its own timing");
     }
     frame_limit_live();   // DKB_FPS_LIMIT decides the set fps60 from the start
-    if (!rt_game_version) {
-        rt_log("frame rate: Bananza %s", step_word ? "experimental dynamic step; host-paced frames" :
-               "original game timing (DKB_REALTIME=1 opts into experimental dynamic timing)");
-        return;
-    }
-    rt_log("frame rate: present interval %s, %s", rt_patch_enabled(fps60) ? "1..3 (above 30 fps)" : "2..3 (shipping 30 fps)",
-           step_word ? "real-time step (5-frame average of display intervals, at most 1/15 s)" : "whole-vsync steps");
+    rt_log("frame rate: Bananza %s", step_word ? "experimental dynamic step; host-paced frames" :
+           "original game timing (DKB_REALTIME=1 opts into experimental dynamic timing)");
 }
 
 int frame_step_realtime(void) { return step_word != NULL; }
@@ -319,7 +311,7 @@ static void frame_limit_live(void) {
     int asked = mx && *mx ? atoi(mx) : 120, max_hz = asked;
     if (asked <= 0 || asked > REALTIME_MAX_HZ) max_hz = REALTIME_MAX_HZ;
     else if (asked < LIMIT_MIN_HZ) max_hz = LIMIT_MIN_HZ;
-    if (!step_word || rt_game_version) max_hz = 0;   // not Bananza with the real-time step: no ceiling to hold
+    if (!step_word) max_hz = 0;   // without the real-time step: no ceiling to hold
     int hz = limit_parse();
     if (hz == limit_hz && max_hz == rt_max_hz) return;
     if (max_hz != rt_max_hz) {
@@ -345,9 +337,9 @@ static void frame_limit_live(void) {
                     "; DKB_VK_PRESENT=fifo still caps it at the monitor's rate, use mailbox or immediate");
     } else if ((hz > 60 || hz == 0 || hz == LIMIT_MATCH) && !step_word)
         rt_log("frame rate: limits above 60 need the real-time step (DKB_REALTIME=1); 60 fps");
-    else if (hz && hz < 60 && no_table && !rt_game_version)
+    else if (hz && hz < 60 && no_table)
         rt_log("frame rate: this game version has no real-time frame-rate support in this build; limit %d fps cannot be held", hz);
-    else if (hz && hz < 60 && !step_word && !rt_game_version)
+    else if (hz && hz < 60 && !step_word)
         // Bananza's own controller picks the present interval and the pacer follows it, so a lower limit is not held
         // without the real-time step (issue #118: a 30 fps limit still ran at 60).
         rt_log("frame rate: limit %d fps needs the real-time step (DKB_REALTIME=1, 'Allow higher frame rates'); the game keeps its own timing", hz);
@@ -393,44 +385,6 @@ static uint64_t win_t0, win_frames, win_hist[4];   // win_hist: frames by presen
 static uint64_t win_ab;                             // DKB_AB: frames of the window in B blocks (rt_ab), for A/B runs
                                                     // without DKB_TRACE=perf
 static double win_game;
-static int probe = -1;
-static float last_pos[3];
-static uint64_t last_pos_ns;
-
-static int read_guest(uint64_t a, void *out, size_t n) { return a && plat_mem_read(a, out, n); }
-static uint64_t read_ptr(uint64_t a) {
-    uint64_t p = 0;
-    return read_guest(a, &p, 8) ? p : 0;
-}
-// Where main sits in this process, from rt_layout and not from layout.h: the layout is the one modules.c generated
-// for this install (tools/build_game.py), while the runtime library is compiled ahead of it.
-static uint64_t main_base(void) {
-    for (int i = 0; i < rt_layout_count; i++)
-        if (!strcmp(rt_layout[i].name, "main")) return rt_layout[i].base;
-    return 0;
-}
-// 1.2.1: [main+0x4728538] (1.1.1: [main+0x4630a68], 1.4.3: [main+0x3add238]) +0x1e8 scene, its component 13 lists the
-// resident actors; the one named "Player" has its position at +0x2b4 (MacNativeGames world_survey.c, game_version.h
-// DKB_GAME_V121/V143). The 1.1.1 slot was measured from its own dereference chain: 181 scene accesses in that build
-// read it, and one of them reproduces this walk (the 14-component check, component 13, the 0x70 stride and the name
-// compare) instruction for instruction.
-static int player_pos(float xyz[3]) {
-    uint64_t module = read_ptr(main_base() + (RT_V143 ? 0x3add238 : RT_V111 ? 0x4630a68 : 0x4728538)),
-             scene = module ? read_ptr(module + 0x1e8) : 0;
-    int32_t count = 0;
-    if (!scene || !read_guest(scene + 0x50, &count, 4) || count < 14 || count > 256) return 0;
-    uint64_t comps = read_ptr(scene + 0x58), resident = comps ? read_ptr(comps + 13 * 8) : 0;
-    if (!resident || !read_guest(resident + 0x20, &count, 4) || count < 1 || count > 64) return 0;
-    uint64_t links = read_ptr(resident + 0x28);
-    for (int i = 0; links && i < count; i++) {
-        uint64_t data = read_ptr(links + (uint64_t)i * 0x70 + 8), actor = data ? read_ptr(data + 0x40) : 0;
-        uint64_t name = actor ? read_ptr(actor + 0x218) : 0;
-        char text[7];
-        if (name && read_guest(name, text, 7) && !memcmp(text, "Player", 7))
-            return read_guest(actor + 0x2b4, xyz, 12) && isfinite(xyz[0]) && isfinite(xyz[2]);
-    }
-    return 0;
-}
 
 static void speed_report(uint64_t now, double step, int interval) {
     if (!win_t0) {
@@ -442,21 +396,8 @@ static void speed_report(uint64_t now, double step, int interval) {
     win_hist[interval < 1 ? 1 : interval > 3 ? 3 : interval]++;
     win_ab += (uint64_t)rt_ab();
     if (win_frames < 120) return;
-    if (probe < 0) {
-        const char *e = cfg_get("DKB_SPEED_PROBE");
-        probe = e && !strcmp(e, "1");
-    }
     double wall = (double)(now - win_t0) * 1e-9;
     char pos[200] = "";
-    float p[3];
-    if (probe && player_pos(p)) {
-        double d = last_pos_ns ? hypot(p[0] - last_pos[0], p[2] - last_pos[2]) : 0,
-               s = last_pos_ns ? (double)(now - last_pos_ns) * 1e-9 : 0;
-        snprintf(pos, sizeof pos, "; player %.1f %.1f %.1f, %.2f m in %.3f s = %.2f m/s", p[0], p[1], p[2], d, s,
-                 s > 0 ? d / s : 0);
-        memcpy(last_pos, p, sizeof p);
-        last_pos_ns = now;
-    }
     if (cfg_get("DKB_AB")) {
         size_t o = strlen(pos);
         snprintf(pos + o, sizeof pos - o, "; ab %llu/%llu; world %.1f s", (unsigned long long)win_ab,
@@ -491,14 +432,9 @@ static void world_clock(double game) {
     presents++;
     int64_t w = atomic_load_explicit(&world_us, memory_order_relaxed);
     if (w < 0) {
-        float p[3];
-        // TotK: a few guest reads, until the load ends. Another game (Bananza) has no known player position: the clock
-        // starts at the first present.
-        p[0] = p[1] = p[2] = 0;
-        if (rt_game_version && (!player_pos(p) || fabsf(p[0]) + fabsf(p[2]) < 1.0f)) return;
-        rt_log("frame step: world clock starts at present %llu, %.2f s after the guest started (the player at %.1f %.1f %.1f)",
-               (unsigned long long)presents, rt_guest_start_ns ? (kern_now_ns() - rt_guest_start_ns) / 1e9 : 0.0, p[0],
-               p[1], p[2]);
+        // The clock starts at the first present.
+        rt_log("frame step: world clock starts at present %llu, %.2f s after the guest started",
+               (unsigned long long)presents, rt_guest_start_ns ? (kern_now_ns() - rt_guest_start_ns) / 1e9 : 0.0);
         atomic_store_explicit(&world_us, 0, memory_order_relaxed);
         return;
     }

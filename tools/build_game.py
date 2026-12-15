@@ -8,15 +8,15 @@ runtime's *_sdl.* and platform/linux.c take the place of its *_win.*, platform/w
 the system's (Vulkan, SDL3, Opus, libvpx, zstd; libstdc++ static), and the executable finds a libSDL3.so.0 beside it
 first (rpath $ORIGIN). docs/building.md lists the packages.
 
-    .venv\\Scripts\\python tools\\build_game.py                     # generated/v121 -> build/v121/galaxy.exe
+    .venv\\Scripts\\python tools\\build_game.py                     # generated/smg2v131 -> build/smg2v131/galaxy.exe
     .venv\\Scripts\\python tools\\build_game.py --modules subsdk0   # one module (links if it has no calls into others)
     .venv\\Scripts\\python tools\\build_game.py --jobs 8
-    .venv\\Scripts\\python tools\\build_game.py --out build/v121-t2   # a separate build directory
+    .venv\\Scripts\\python tools\\build_game.py --out build/smg2-t2    # a separate build directory
     .venv\\Scripts\\python tools\\build_game.py --toolchain toolchain/llvm-mingw-<version>/llvm-mingw-<version>-ucrt-x86_64 \\
-        --out build/v121-llvmmingw                                    # llvm-mingw instead of MSYS2 UCRT64
+        --out build/smg2-llvmmingw                                    # llvm-mingw instead of MSYS2 UCRT64
 
 Every runtime/*.c is compiled. build/<version>/modules.c carries the layout, the linked function tables, the
-expected SHA-256 of each ExeFS file (tools/data/expected-<display version>.json) and the default game paths
+expected SHA-256 of each ExeFS file (tools/data/expected-<version>.json) and the default game paths
 (--exefs, --romfs, --profile), which galaxy.exe uses unless its own command line names others. tools/romfs_index.py
 writes build/<version>/romfs-index.bin and romfs_config.h from the RomFS directory's index.json (runtime/romfs.c reads
 the index next to galaxy.exe).
@@ -186,19 +186,11 @@ if DARWIN and not AR.is_file() and (HOMEBREW_LLVM / 'llvm-ar').is_file():
 WINDRES = UCRT / 'windres.exe'   # runtime/galaxy.rc: the manifest of galaxy.exe
 TOOLCHAIN_BIN = None   # llvm-mingw bin directory, set by main() for --toolchain
 DEPS = None            # the deps directory of an llvm-mingw build
-# tools/data/expected-<display version>.json for each build version name.
-DISPLAY_VERSIONS = {'v0': '1.0.0', 'v111': '1.1.1', 'v112': '1.1.2', 'v121': '1.2.1', 'v143': '1.4.3'}
 
 
 def display_version(version, expected):
-    """The game version the settings menu and --version name, from the identity the build was validated against.
-
-    TotK versions carry their display name in DISPLAY_VERSIONS. Donkey Kong Bananza's come from the display_version
-    of tools/data/expected-<target>.json (1.0.0, and 3.2.0 for title version 458752). With no metadata at all the
-    target name is the only true thing left to say: never 0.0.0, which is what the TotK numeric version decays to for
-    this game."""
-    if version in DISPLAY_VERSIONS:
-        return DISPLAY_VERSIONS[version]
+    """The game version the settings menu and --version name: the display_version of tools/data/expected-<target>.json
+    (1.3.1), or the target name when it has none."""
     return (expected or {}).get('display_version') or version
 
 GiB = 1 << 30
@@ -375,8 +367,7 @@ def module_glue(layout, linked, hashes, paths, version, expected=None, mod_patch
     out += ['    {0, 0, 0, 0}   // keeps the array non-empty', '};', f'const int rt_mod_patch_count = {len(mod_patches)};', '']
     for name in ('exefs', 'romfs', 'profile'):
         out.append(f'const char rt_default_{name}[] = {c_string(paths[name].as_posix())};')
-    number = int(DISPLAY_VERSIONS[version].replace('.', '')) if version in DISPLAY_VERSIONS else 0   # 1.4.3 -> 143
-    out += [f'const int rt_game_version = {number};', f'const char rt_game_target[] = {c_string(version)};',
+    out += [f'const char rt_game_target[] = {c_string(version)};',
             f'const char rt_game_display[] = {c_string(display_version(version, expected))};',
             f'const char rt_port_version[] = {c_string(port_version())};', '']
     return '\n'.join(out)
@@ -849,7 +840,7 @@ def mib(n):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--version', default='v121', help='game version (default v121)')
+    ap.add_argument('--version', default='smg2v131', help='game version (default smg2v131)')
     ap.add_argument('--gen', type=Path, help='generated C directory (default generated/<version>)')
     ap.add_argument('--out', type=Path, help='build directory (default build/<version>)')
     ap.add_argument('--modules', help='comma-separated subset of the layout modules (default all)')
@@ -865,9 +856,7 @@ def main():
                     help="galaxy.exe's default ExeFS directory (default build/extracted/<version>/exefs)")
     ap.add_argument('--romfs', type=Path, help="galaxy.exe's default RomFS directory with romfs.bin and index.json "
                                                '(default build/extracted/<version>/romfs)')
-    ap.add_argument('--profile', type=Path, help="galaxy.exe's default profile directory (default build/profile for v121, "
-                                                 "build/profile-<version> otherwise, so trying another version leaves "
-                                                 "the main profile alone; saves load on 1.2.1 and 1.4.3 alike)")
+    ap.add_argument('--profile', type=Path, help="galaxy.exe's default profile directory (default build/profile-<version>)")
     ap.add_argument('--toolchain', type=Path, help='llvm-mingw directory (with bin/clang.exe) to build with instead of '
                                                    'MSYS2 UCRT64 clang; on Linux an LLVM directory (bin/clang, '
                                                    'bin/llvm-ar) instead of the clang on PATH')
@@ -885,7 +874,7 @@ def main():
                     help='x86-64 level of the generated code and the runtime: v3 needs AVX2/FMA/BMI2, v2 only SSE4.2 '
                          '(default auto: v3 when this CPU has it)')
     ap.add_argument('--expected', type=Path,
-                    help='expected hashes (default tools/data/expected-<display version>.json)')
+                    help='expected hashes (default tools/data/expected-<version>.json)')
     args = ap.parse_args()
 
     gen = (args.gen or ROOT / 'generated' / args.version).resolve()
@@ -893,13 +882,10 @@ def main():
     extracted = ROOT / 'build' / 'extracted' / args.version
     paths = {'exefs': (args.exefs or extracted / 'exefs').resolve(),
              'romfs': (args.romfs or extracted / 'romfs').resolve(),
-             'profile': (args.profile or ROOT / 'build' / ('profile' if args.version == 'v121'
-                                                           else f'profile-{args.version}')).resolve()}
-    expected = args.expected
-    if not expected:
-        if args.version not in DISPLAY_VERSIONS:
-            sys.exit(f'no expected hashes known for {args.version}; pass --expected')
-        expected = ROOT / 'tools' / 'data' / f'expected-v{DISPLAY_VERSIONS[args.version]}.json'
+             'profile': (args.profile or ROOT / 'build' / f'profile-{args.version}').resolve()}
+    expected = args.expected or ROOT / 'tools' / 'data' / f'expected-{args.version}.json'
+    if not Path(expected).is_file():
+        sys.exit(f'no expected hashes known for {args.version}; pass --expected')
     expected_data = json.loads(Path(expected).read_text())
     hashes = expected_data['exefs_sha256']
     global CLANG, AR, WINDRES, NINJA, TOOLCHAIN_BIN, DEPS

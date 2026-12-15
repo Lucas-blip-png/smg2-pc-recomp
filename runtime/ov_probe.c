@@ -793,9 +793,9 @@ static void probe_media_gfx(void) {
 // ---- software keyboard (swkbd.c): ShowKeyboardArg built by the SDK's own setters, as the horse naming does
 enum { KB_TYPE = 0x00, KB_DISABLED = 0x1c, KB_HEADER = 0x24, KB_GUIDE = 0x1a8, KB_MAX_LEN = 0x3ac, KB_MIN_LEN = 0x3b0,
        KB_UTF8 = 0x3bd, KB_INIT_LEN = 0x3c4, STRING_SIZE = 0x7d4, SWKBD_CANCELED = 0x29f };
-#define ARG_WORK (RT_V143 ? 0x518 : 0x4d0)   // SDK 20.5 grew KeyboardConfig (swkbd.c)
+#define ARG_WORK 0x4d0   // the KeyboardConfig size before SDK 20.5 (swkbd.c)
 #define ARG_WORK_SIZE (ARG_WORK + 8)
-#define ARG_SIZE (RT_V143 ? 0x548 : 0x500)
+#define ARG_SIZE 0x500
 
 static uint64_t sdk(const char *name) {
     uint64_t a = ldr_symbol(name);
@@ -1159,9 +1159,8 @@ int probe_services(void) {
         for (int k = 0; k < NOBS; k++)
             if (!strcmp(observers[k], n)) obs_bound++;
     }
-    for (int k = 0; k < NOV; k++)   // 1.2.1 lists no add-on content
-        CHECK(ovs[k].bound || (!RT_V143 && !strcmp(ovs[k].key, "aoc.ListAddOnContent")), "override %s matches no relocation",
-              ovs[k].name);
+    for (int k = 0; k < NOV; k++)
+        CHECK(ovs[k].bound || !strcmp(ovs[k].key, "aoc.ListAddOnContent"), "override %s matches no relocation", ovs[k].name);
     for (int k = 0; k < NOBS; k++) CHECK(hostfn_observer(observers[k]), "observer %s is not linked", observers[k]);
     CHECK(obs_bound == NOBS, "%d of %d observers match a JUMP_SLOT", obs_bound, NOBS);
 

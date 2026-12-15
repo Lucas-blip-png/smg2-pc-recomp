@@ -120,7 +120,7 @@ static const CfgMeta metas[] = {
     {"DEVICE_PROFILE", "auto", "auto|desktop|deck|ally|legiongo|claw", RESTART},
     // Game
     {"FPS_LIMIT", "60", "30|40|45|60|90|120|144|display|match|unlimited", LIVE}, {"FPS60", "1", "0|1", LIVE},
-    {"REALTIME", "1", "0|1", RESTART}, {"CLOTH_REALTIME", "1", "0|1", RESTART},
+    {"REALTIME", "0", "0|1", RESTART}, {"CLOTH_REALTIME", "1", "0|1", RESTART},
     {"HIGHFPS_FIX", "1", "0|1", RESTART},
     {"LANG", "", "ja|en-US|fr|de|it|es|zh-CN|ko|nl|pt|ru|zh-TW|en-GB|fr-CA|es-419|zh-Hans|zh-Hant|pt-BR|pl|th", RESTART},
     {"OPERATION_MODE", "docked", "docked|handheld", RESTART},
@@ -456,9 +456,6 @@ void cfg_each_active(void (*cb)(const char *key, const char *value, int from_env
 
 const CfgMeta *cfg_meta_at(int i) {
     if (i < 0 || (size_t)i >= sizeof metas / sizeof *metas) return NULL;
-    // Bananza timing is experimental; TotK retains its established default.
-    static const CfgMeta dkb_realtime = {"REALTIME", "0", "0|1", RESTART};
-    if (!rt_game_version && !strcmp(metas[i].key, "REALTIME")) return &dkb_realtime;
     return &metas[i];
 }
 

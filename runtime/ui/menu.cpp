@@ -56,13 +56,10 @@ double frame_step_limit_hz(void);
 double frame_step_match_hz(void);
 int frame_step_realtime(void);
 int rt_patch_set(const char *name);
-extern const int rt_game_version;
 extern const char rt_game_target[];   // build target: dkb100, dkb458752 or a TotK one
 int hdr_native_on(void);       // ov_gfx.c: the game's own HDR picture is in effect (3.2.0, hdr and hdr_native)
 int gfx_window_hdr10(void);    // gfx.h: the swapchain is HDR10 now (the CRT row's bypass note)
 // fs.h (romfs.c): romfs-patches-xbox was next to romfs-index.bin at start, and was loaded.
-int romfs_xbox_prompts_ready(void);
-int romfs_xbox_prompts_active(void);
 int romfs_prompt_layout(void);
 const char *romfs_prompt_style(void);
 int romfs_keyboard_prompts_state(void);   // 0 made for the bindings now, 1 folder missing, 2 other bind_ lines
@@ -626,31 +623,6 @@ static void row_game_lang(void) {
     opt_choice_list("DKB_LANG", UI_MENU_GAME_LANG, vals, names, n, UI_MENU_GAME_LANG_DESC, cur);
 }
 
-// The frame limit (frame_rate.c): unset, the older fps60 = 0 still means 30. The monitor choice shows the rate it gives.
-static void row_fps_limit() {
-    // 40 and 45: the Steam Deck's screen runs at 40 to 60 Hz (the OLED to 90); 40 divides 40 and 120 Hz evenly
-    static const char *const vals[] = {"30", "40", "45", "60", "90", "120", "144", "display", "match", "unlimited"};
-    static const UiTextId ids[] = {UI_MENU_FPS_30, UI_MENU_FPS_40,  UI_MENU_FPS_45,  UI_MENU_FPS_60,
-                                   UI_MENU_FPS_90, UI_MENU_FPS_120, UI_MENU_FPS_144, UI_MENU_FPS_DISPLAY,
-                                   UI_MENU_FPS_MATCH, UI_MENU_FPS_UNLIMITED};
-    enum { N = sizeof vals / sizeof *vals };
-    const char *names[N];
-    for (int i = 0; i < N; i++) names[i] = menu_text(ids[i]);
-    static char display[64], match[64];
-    double hz = gfx_window_refresh_hz();
-    if (hz > 0) {
-        snprintf(display, sizeof display, menu_text(UI_MENU_FPS_DISPLAY_HZ), hz);
-        names[N - 3] = display;
-        snprintf(match, sizeof match, menu_text(UI_MENU_FPS_MATCH_HZ), frame_step_match_hz());
-        names[N - 2] = match;
-    }
-    if (!rt_game_version && !frame_step_realtime()) opt_disable_next(UI_MENU_FPS_NEEDS_REALTIME);   // Bananza follows the game's own timing
-    const char *set = cfg_get("DKB_FPS_LIMIT"), *old = cfg_get("DKB_FPS60");
-    int cur = (!set || !*set) && old && !strcmp(old, "0") ? 0 : -1;
-    opt_choice_list("DKB_FPS_LIMIT", UI_MENU_FPS_LIMIT, vals, names, N,
-                    rt_game_version ? UI_MENU_FPS_LIMIT_DESC : UI_MENU_DKB_FPS_LIMIT_DESC, cur);
-}
-
 // The menu's name of a DKB_VK_PRESENT mode (gfx_window_present_mode); NULL for another.
 static const char *present_name(const char *mode) {
     static const struct { const char *mode; UiTextId name; } names[] = {
@@ -759,12 +731,6 @@ static void tab_amiibo(float scale) {
 
 static void tab_game(float scale) {
     opt_begin("##game", scale);
-    if (rt_game_version) {
-        row_fps_limit();
-        opt_toggle("DKB_REALTIME", UI_MENU_REALTIME, UI_MENU_REALTIME_DESC);
-        opt_toggle("DKB_CLOTH_REALTIME", UI_MENU_CLOTH_REALTIME, UI_MENU_CLOTH_REALTIME_DESC);
-        opt_toggle("DKB_HIGHFPS_FIX", UI_MENU_HIGHFPS_FIX, UI_MENU_HIGHFPS_FIX_DESC);
-    }
     row_game_lang();
     static const UiTextId mode[] = {UI_MENU_MODE_DOCKED, UI_MENU_MODE_HANDHELD};
     opt_choice("DKB_OPERATION_MODE", UI_MENU_OPERATION_MODE, mode, 2, UI_MENU_OPERATION_MODE_DESC);
@@ -783,15 +749,12 @@ static void tab_sound(float scale) {
 
 static bool pad_layout_prompts_pending(void) {
     const int boot_layout = romfs_prompt_layout();
-    return !rt_game_version && boot_layout >= 0 &&
+    return boot_layout >= 0 &&
            boot_layout != input_pad_layout_pick(cfg_value("DKB_PAD_LAYOUT"), 0);
 }
 
-// Automatic shows the active mapping. In Tears of the Kingdom the combined Xbox option also reports its overlay state.
+// Automatic shows the active mapping.
 static const char *pad_layout_note(void) {
-    bool want = !strcasecmp(cfg_value("DKB_PAD_LAYOUT"), "xbox_prompts");
-    if (rt_game_version && want && !romfs_xbox_prompts_ready()) return menu_text(UI_MENU_PAD_LAYOUT_PROMPTS_MISSING);
-    if (rt_game_version && want != (romfs_xbox_prompts_active() != 0)) return menu_text(UI_MENU_PAD_LAYOUT_PROMPTS_RESTART);
     int got = input_pad_layout();
     if (got < 0 || strcmp(cfg_value("DKB_PAD_LAYOUT"), "auto")) return nullptr;
     static char note[96];
@@ -873,12 +836,6 @@ static void row_controller_device(bool player2) {
 }
 
 static void rows_controller_layout(void) {
-    static const UiTextId layout[] = {UI_MENU_PAD_LAYOUT_AUTO, UI_MENU_PAD_LAYOUT_NINTENDO, UI_MENU_PAD_LAYOUT_XBOX,
-                                      UI_MENU_PAD_LAYOUT_XBOX_PROMPTS};
-    if (rt_game_version) {
-        opt_choice("DKB_PAD_LAYOUT", UI_MENU_PAD_LAYOUT, layout, 4, UI_MENU_PAD_LAYOUT_DESC, pad_layout_note());
-        return;
-    }
     const bool legacy = !strcasecmp(cfg_value("DKB_PAD_LAYOUT"), "xbox_prompts");
     const char *style = cfg_value("DKB_PAD_PROMPTS");
     static const char *const layouts[] = {"nintendo", "xbox"};
@@ -909,10 +866,8 @@ static void rows_controller_layout(void) {
 
 static void rows_controller(void) {
     row_controller_device(false);
-    if (!rt_game_version) {
-        opt_toggle("DKB_COOP", UI_MENU_COOP, UI_MENU_COOP_DESC);
-        row_controller_device(true);
-    }
+    opt_toggle("DKB_COOP", UI_MENU_COOP, UI_MENU_COOP_DESC);
+    row_controller_device(true);
     rows_controller_layout();
     opt_toggle("DKB_MOTION", UI_MENU_MOTION, UI_MENU_MOTION_DESC);
     // Gyro bias calibration, from TotK Recomp's menu.cpp at 889da4e (pull request #1197, MIT)
@@ -973,7 +928,7 @@ static void tab_controls(float scale) {
         }
         if (ImGui::BeginTabItem(mouse_keys)) {
             opt_begin("##mouse_keyboard_settings", scale);
-            if (!rt_game_version) opt_toggle("DKB_MOUSE_CAMERA", UI_MENU_MOUSE_CAMERA, UI_MENU_MOUSE_CAMERA_DESC);
+            opt_toggle("DKB_MOUSE_CAMERA", UI_MENU_MOUSE_CAMERA, UI_MENU_MOUSE_CAMERA_DESC);
             opt_slider("DKB_MOUSE_SENS", UI_MENU_MOUSE_SENS, 0, 10, UI_MENU_MOUSE_SENS_DESC, 0.1f, "%.1f");
             binds_rows(scale, false);
             opt_end();
@@ -1624,7 +1579,7 @@ static void perf_picture(const MenuTarget *t, const ImVec4 &c) {
     snprintf(v[1], sizeof v[1], menu_text(UI_MENU_OV_FMT_SIZE), (unsigned)t->image_w, (unsigned)t->image_h);
     snprintf(v[2], sizeof v[2], "%s", menu_text(UI_MENU_OV_NO_UPSCALER));   // the game renders at its own size
     snprintf(v[3], sizeof v[3], "%s", menu_text(t->scaler ? UI_MENU_OV_SCALE_BILINEAR : UI_MENU_OV_SCALE_NONE));
-    if (!rt_game_version && !frame_step_realtime()) {
+    if (!frame_step_realtime()) {
         snprintf(v[4], sizeof v[4], "%s", menu_text(UI_MENU_OV_GAME_TIMING));
     } else {
         double hz = frame_step_limit_hz();

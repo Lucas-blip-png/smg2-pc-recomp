@@ -1011,7 +1011,7 @@ static void start(void) {
     if (state == 1) {   // before the first scan, so the pad found there is attached
         if (!strcmp(cfg_value("DKB_RENHDRUM"), "off")) rt_log("input: RenHDrum off (renhdrum = off)");
         else {
-            rh_set_switch_gen(rt_game_version ? 1 : 2);   // Switch 2 mode for Bananza
+            rh_set_switch_gen(2);   // Switch 2 mode
             rh_set_speaker_volume(hd_speaker_cfg());
             plat_xchg32(&hd_speaker_ver, (int32_t)cfg_version());
             plat_xchg32(&hd_loaded, rh_load());
