@@ -275,7 +275,9 @@ void rt_udf(Cpu *c, uint64_t pc) {
 // long and paced itself at 20 FPS. The scale is set before main, so no thread reads it half written.
 static PlatScale tick_scale;
 
-uint32_t rt_tick_hz(void) { return rt_game_version ? 19200000u : 31250000u; }
+// Galaxy is a Switch 1 game: 19.2 MHz, the CNTFRQ_EL0 the lifter returns (recomp/lifter.py). At 31.25 MHz its SDK saw
+// time pass 1.63 times too fast. Only Bananza's targets (dkb*) run on the Switch 2 counter.
+uint32_t rt_tick_hz(void) { return rt_game_version || strncmp(rt_game_target, "dkb", 3) ? 19200000u : 31250000u; }
 
 __attribute__((constructor)) static void tick_scale_init(void) { tick_scale = plat_scale(rt_tick_hz(), plat_counter_hz()); }
 
