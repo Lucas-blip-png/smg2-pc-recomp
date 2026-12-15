@@ -152,7 +152,7 @@ static void log_open(int game) {
     plat_append_write(g_log_file, g_log_early, n);
     g_log_bytes = n;
     __atomic_store_n(&g_log_state, LOG_FILE, __ATOMIC_RELEASE);
-    rt_log("version: %s (%s %s)", rt_port_version, rt_game_version ? "TotK" : "Bananza", rt_game_display);
+    rt_log("version: %s (%s %s)", rt_port_version, rt_game_version ? "TotK" : "Super Mario Galaxy 2", rt_game_display);
     rt_log("log: %s", g_log_path);
 }
 
@@ -367,7 +367,7 @@ static void crash_handler(const PlatCrash *x) {
     else rt_logf("  not on a guest thread\n");
     // Launchers may show only the end of the log, after the register dump and the frame chain.
     rt_logf("Crash summary: %s %s (%s), %s (%#x) at %s+%#llx",
-            rt_game_version ? "TotK" : "Bananza", rt_game_display, rt_port_version,
+            rt_game_version ? "TotK" : "Super Mario Galaxy 2", rt_game_display, rt_port_version,
             x->what, x->code, x->module ? x->module : "galaxy", (unsigned long long)x->offset);
     if (f) rt_logf(", %s", ldr_describe(f, d, sizeof d));
     rt_log_raw("\n", 1);

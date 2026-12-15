@@ -84,6 +84,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 ## F4 — Playable
 
 - [ ] Controls: Wii pointer from gyro or mouse (`docs/controls.md`), Joy-Con/Pro layouts.
+      Buttons reach the game (#11): the style-set update event is signalled at its bind, without which Galaxy never
+      called GetNpadState; A on the title opens the file select ("Press R" for the pointer). DKB_INPUT_SCRIPT runs on
+      the forwarded path (its clock steps on each present). Next: the pointer (R, gyro or mouse).
 - [ ] Audio: Hagi's DSP HLE output into the audio renderer (`runtime/audren.c`).
 - [ ] Saves.
 - [ ] Movies: `movie::` HLE with a host H.264 decoder, as `runtime/ov_codec.c` does for `nn::codec`.
