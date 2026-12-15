@@ -238,31 +238,6 @@ paths = ["runtime/audren.c", "runtime/audren.h", "runtime/audio_mixer.c", "tests
 cmd = ["{python}", "tests/audio_wave_loop_test.py", "--cc", "{cc}", "--out", "{out}"]
 
 [[test]]
-name = "nvn-mode-trace"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn_mode_trace_test.py", "--cc", "{cc}"]
-platform = "windows"
-
-[[test]]
-name = "nvn-push-constants"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn_push_constants_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "nvn-submit-ticks"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn_submit_ticks_test.py", "--cc", "{cc}", "--vulkan-include", "{vulkan_include}"]
-
-[[test]]
-name = "nvn-wait-sync"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn_wait_sync_test.py", "--cc", "{cc}"]
-
-[[test]]
 name = "plat-cond"
 tier = 1
 area = "os"
@@ -278,166 +253,12 @@ platform = "linux"
 paths = ["runtime/third_party/renhdrum/renhdrum_posix.h", "tests/renhdrum_posix.c", "tests/renhdrum_posix_test.py"]
 
 [[test]]
-name = "nvn2-compute-c0"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn2_compute_c0_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "nvn2-indirect-c0"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn2_indirect_c0_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "nvn2-shader-control"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn2_shader_control_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "indirect-reset"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/indirect_reset_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "reset-fast"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/reset_fast_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "stencil-clear"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/stencil_clear_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "vk-memory-inspect"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/vk_memory_inspect_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "shadow-blocked-union"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/shadow_blocked_union_test.py", "--cc", "{cc}", "--out", "{out}"]
-needs = ["cc"]
-paths = ["runtime/vk_memory.c", "tests/shadow_blocked_union_test.py"]
-
-[[test]]
-name = "staged-blocked"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/staged_blocked_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "staged-mirror-opt"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/staged_mirror_opt_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "mirror-wb-diff"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/mirror_wb_diff_test.py", "--cc", "{cc}", "--deps", "{deps}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "shadow-writeback"
-tier = 1
-area = "gfx"
-paths = ["runtime/vk_memory.c", "runtime/nvn_pool_index.h", "tests/shadow_writeback_test.py"]
-cmd = ["{python}", "tests/shadow_writeback_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
 name = "commit-later-lock"
 tier = 1
 area = "os"
 platform = "windows"
 paths = ["runtime/memory.c"]
 cmd = ["{python}", "tests/commit_later_lock_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "rec-capture-alone"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/rec_capture_alone_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "vk-prefix-read"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/vk_prefix_read_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "vk-resource-frontier"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/vk_resource_frontier_test.py", "--cc", "{cc}", "--vulkan-include", "{vulkan_include}", "--out", "{out}"]
-platform = "windows"   # the fixture uses Win32 locks and threads
-
-[[test]]
-name = "descriptor-empty-set"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/descriptor_empty_set_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "descriptor-pool-cache"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/descriptor_pool_cache_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "descriptor-pool-registry"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/descriptor_pool_registry_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "storage-candidates-runtime"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/storage_candidates_runtime_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "geometry-context-log"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_context_log_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "geometry-ordering-probe"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_ordering_probe_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-program-control"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_program_control_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-replay"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_replay_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "native-exit-capture"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_exit_capture_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "spirv-interface"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/spirv_interface_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
 
 [[test]]
 name = "xlate-smoke"
@@ -451,12 +272,6 @@ name = "float-minmax"
 tier = 1
 area = "shaders"
 cmd = ["{python}", "tests/float_minmax_test.py", "--translator", "{xlate_defined_minmax}", "--spirv-val", "{spirv_val}"]
-
-[[test]]
-name = "shader-failure-replay"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/shader_failure_replay_test.py", "--cc", "{cc}", "--translator", "{xlate}"]
 
 [[test]]
 name = "xlate-geometry"
@@ -477,54 +292,6 @@ area = "geometry"
 cmd = ["{python}", "tests/geometry_passthrough_test.py", "--xlate", "{xlate}", "--baseline", "{xlate_baseline}", "--dotnet", "{dotnet}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
 
 [[test]]
-name = "geometry-passthrough-body"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_passthrough_body_test.py", "--xlate", "{xlate}", "--spirv-val", "{spirv_val}", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-passthrough-cache"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_passthrough_cache_test.py", "--cc", "{cc}", "--translator", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-pipeline"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_pipeline_test.py", "--cc", "{cc}", "--deps", "{deps}", "--translator", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-shader-cache"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_shader_cache_test.py", "--cc", "{cc}", "--translator", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-subgroup"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_subgroup_test.py", "--cc", "{cc}", "--deps", "{deps}", "--spirv-val", "{spirv_val}", "--out", "{out}", "--validate"]
-
-[[test]]
-name = "vk-geometry-probe"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/vk_geometry_probe_test.py", "--cc", "{cc}", "--xlate", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "vk-geometry-passthrough-probe"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/vk_geometry_passthrough_probe_test.py", "--cc", "{cc}", "--xlate", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "vk-pool-probe"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/vk_pool_probe_test.py", "--xlate", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
 name = "installer-dotnet"
 tier = 1
 area = "installer"
@@ -536,57 +303,6 @@ tier = 1
 area = "installer"
 platform = "windows"
 cmd = ["{python}", "tests/launcher_e2e.py", "--cc", "{cc}"]
-
-[[test]]
-name = "alpha-ref-step"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/alpha_ref_step_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "vk-fsr-teardown"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/vk_fsr_teardown_test.py", "--cc", "{cc}"]
-needs = ["cc"]
-paths = ["runtime/vk_fsr.c", "runtime/vk_device.c"]
-
-[[test]]
-name = "fsr3-sharp-failed"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fsr3_sharp_failed_test.py", "--cc", "{cc}"]
-needs = ["cc"]
-paths = ["runtime/vk_fsr3.c"]
-
-[[test]]
-name = "fsr3-shading-change"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fsr3_shading_change_test.py", "--cc", "{cc}"]
-needs = ["cc"]
-paths = ["runtime/vk_fsr3.c", "runtime/cfg.c"]
-
-[[test]]
-name = "fsr-rcas-clamp"
-tier = 0
-area = "shaders"
-cmd = ["{python}", "tests/fsr_rcas_clamp_test.py"]
-paths = ["runtime/shaders/fsr_rcas.comp", "runtime/fsr_rcas_spv.h"]
-
-[[test]]
-name = "alpha-test-spirv"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/alpha_test_spirv_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "dkb-wide"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/dkb_wide_test.py", "--cc", "{cc}", "--out", "{out}"]
-needs = ["cc"]
-paths = ["runtime/dkb_wide.c", "runtime/resolution.c", "runtime/draw_distance.c"]
 
 [[test]]
 name = "aoc-romfs"
@@ -656,28 +372,10 @@ area = "audio"
 cmd = ["{python}", "tests/codec_abi_test.py", "--cc", "{cc}", "--deps", "{deps}"]
 
 [[test]]
-name = "descriptor-memo-knobs"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/descriptor_memo_knobs_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
 name = "dkb-frame-rate"
 tier = 1
 area = "cpu"
 cmd = ["{python}", "tests/dkb_frame_rate_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "dkb-wide-projection"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/dkb_wide_projection_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "dkb-wide-projection-3.2.0"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/dkb_wide_projection_test.py", "--cc", "{cc}", "--out", "{out}", "--table", "recomp/patches-dkb458752.txt"]
 
 [[test]]
 name = "f2i-byte-fp64"
@@ -690,56 +388,6 @@ name = "f2i-byte"
 tier = 1
 area = "shaders"
 cmd = ["{python}", "tests/f2i_byte_test.py", "--translator", "{xlate}", "--spirv-val", "{spirv_val}"]
-
-[[test]]
-name = "fg-pace"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fg_pace_test.py", "--cc", "{cc}"]
-paths = ["runtime/fg_pace.h", "tests/fg_pace_test.c", "tests/fg_pace_test.py"]
-
-[[test]]
-name = "fg-hudless"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fg_hudless_test.py", "--cc", "{cc}"]
-paths = ["runtime/fg_hudless.h", "runtime/shaders/fg_hudless.comp", "tests/fg_hudless_test.c",
-         "tests/fg_hudless_test.py"]
-
-[[test]]
-name = "fi-sequence"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fi_sequence_test.py", "--cc", "{cc}"]
-paths = ["runtime/fi_sequence.h", "tests/fi_sequence_test.c", "tests/fi_sequence_test.py"]
-
-[[test]]
-name = "fsr4fi-consts"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fsr4fi_consts_test.py", "--cc", "{cc}"]
-paths = ["runtime/fsr4fi_consts.h", "tests/fsr4fi_consts_test.c", "tests/fsr4fi_consts_test.py"]
-
-[[test]]
-name = "fsr4fi-plan"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fsr4fi_plan_test.py", "--cc", "{cc}"]
-paths = ["runtime/fsr4fi_plan.h", "runtime/vk_fsr4fi.c", "tests/fsr4fi_plan_test.c", "tests/fsr4fi_plan_test.py",
-         "tests/fsr4fi_pack_test.py", "tests/fsr4fi_describe_test.py", "tools/fsr4fi/*"]
-
-[[test]]
-name = "fsr3fi-bindings"
-tier = 0
-area = "shaders"
-cmd = ["{python}", "tests/fsr3fi_bindings_test.py"]
-
-[[test]]
-name = "fsr4fi-pack"
-tier = 0
-area = "shaders"
-cmd = ["{python}", "tests/fsr4fi_pack_test.py"]
-paths = ["tools/fsr4fi/*", "tests/fsr4fi_pack_test.py", "tests/fsr4fi_rewrite_test.py"]
 
 [[test]]
 name = "fsr4fi-rewrite"
@@ -765,77 +413,16 @@ paths = ["tools/fsr4fi/*", "tests/fsr4fi_static_test.py", "tests/fsr4fi_describe
          "tests/fsr4fi_rewrite_test.py"]
 
 [[test]]
-name = "ngx-vtable"
-tier = 0
-area = "gfx"
-cmd = ["{python}", "tests/ngx_vtable_test.py"]
-
-[[test]]
-name = "shader-async-disk"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/shader_async_disk_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "temporal-idle"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/temporal_idle_test.py", "--cc", "{cc}"]
-
-[[test]]
 name = "linux-pressure"
 tier = 1
 area = "gfx"
 cmd = ["{python}", "tests/linux_pressure_test.py", "--cc", "{cc}"]
 
 [[test]]
-name = "mirror-budget"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/mirror_budget_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "sampler-book"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/sampler_book_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "sampler-stage-bias"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/sampler_stage_bias_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "astc-opaque"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/astc_opaque_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "geometry-feature-flags"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_feature_flags_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}", "--opt", "2"]
-known_failure = "its fixture copies declarations from runtime/vk_exec_draw.c that moved into the per-thread draw context (efa4474); the extraction needs updating"
-
-[[test]]
-name = "geometry-native-control-cache"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_native_control_cache_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}", "--opt", "2"]
-
-[[test]]
 name = "geometry-viewport-state"
 tier = 1
 area = "geometry"
 cmd = ["{python}", "tests/geometry_viewport_state_test.py", "--xlate", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "hdr-shoulder-spirv"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/hdr_shoulder_spirv_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
 
 [[test]]
 name = "input-script"
@@ -912,243 +499,16 @@ area = "os"
 cmd = ["{python}", "tests/jcms_abi_test.py", "--cc", "{cc}", "--deps", "{deps}"]
 
 [[test]]
-name = "msort"
-tier = 1
-area = "tools"
-cmd = ["{python}", "tests/msort_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "usnap-prune"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/usnap_prune_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "draw-merge-ready"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/draw_merge_ready_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "objmv-pairing"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/objmv_pairing_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-paths = ["runtime/vk_objmv.c", "runtime/vk_objmv.h", "runtime/vk_exec.h", "runtime/vk.h", "runtime/nvn_api.h",
-         "runtime/host.h", "runtime/cfg.h", "runtime/platform/platform.h", "tests/objmv_pairing.c",
-         "tests/objmv_pairing_test.py"]
-
-[[test]]
-name = "usnap-list"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/usnap_list_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "cmd-rec-fast"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/cmd_rec_fast_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "nan-guard-spirv"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/nan_guard_spirv_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "out-components-spirv"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/out_components_spirv_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "lq-fold-spirv"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/lq_fold_spirv_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
 name = "nfp-tag"
 tier = 1
 area = "os"
 cmd = ["{python}", "tests/nfp_tag_test.py", "--cc", "{cc}"]
 
 [[test]]
-name = "note-written"
-tier = 1
-area = "descriptors"
-cmd = ["{python}", "tests/note_written_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "nvn-version"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/nvn_version_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "par-plan"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/par_plan_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "par-collect"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/par_collect_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "sync-note-merge"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/sync_note_merge_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "spirv-screen-uv"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/spirv_screen_uv_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "spirv-instance-c4"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/spirv_instance_c4_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
 name = "system-services"
 tier = 1
 area = "os"
 cmd = ["{python}", "tests/system_services_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "texture-written-late"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/texture_written_late_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "hold-takeback"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/hold_takeback_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-
-[[test]]
-name = "vk-spec-handoff"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/vk_spec_handoff_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "native-call-predicate"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_call_predicate_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-gather-array"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_gather_array_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-iadd-uniform-carry"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_iadd_uniform_carry_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-store-zero-pair"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_store_zero_pair_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-isetp-ex"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_isetp_ex_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-local-lu"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_local_lu_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-red-rz"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_red_rz_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-redux-min"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_redux_min_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-shf-imm"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_shf_imm_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-stg-strong"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_stg_strong_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-suatom"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_suatom_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-suld-dimension"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_suld_dimension_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-tld-ms"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_tld_ms_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-tld-offset"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_tld_offset_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-txd-mask"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_txd_mask_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-txd"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_txd_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-uimad"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_uimad_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-[[test]]
-name = "native-ushf-funnel"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/native_ushf_funnel_test.py", "--cxx", "{cxx}", "--out", "{out}"]
-
-# ------------------------------------------------------------------ tier 2
 
 [[test]]
 name = "float-minmax-gpu"
@@ -1161,15 +521,6 @@ name = "storage-candidates-gpu"
 tier = 2
 area = "descriptors"
 cmd = ["{python}", "tests/storage_candidates_gpu_test.py", "--translator", "{xlate}", "--spirv-val", "{spirv_val}", "--cc", "{cc}", "--vulkan-include", "{vulkan_include}", "--vulkan-library", "{vulkan_library}", "--device-name", "{gpu_name}", "--out", "{out}", "--run"]
-
-[[test]]
-name = "vk-push-sizes"
-tier = 2
-area = "descriptors"
-cmd = ["{python}", "tests/vk_push_sizes_test.py", "--cc", "{cc}"]
-platform = "darwin"   # MoltenVK's buffer size table for push sets (vk_pipeline.c push_fits)
-
-# ------------------------------------------------------------------ tier 3
 
 [[test]]
 name = "exe-selftest"
@@ -1313,24 +664,11 @@ area = "tools"
 cmd = ["{python}", "tests/nx_extract_test.py"]
 
 [[test]]
-name = "draw-vb-dynstate"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/draw_vb_dynstate_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
 name = "stick-spin"
 tier = 1
 area = "input"
 cmd = ["{python}", "tests/stick_spin_test.py", "--cc", "{cc}"]
 paths = ["runtime/frame_rate.c", "recomp/patches-dkb458752.txt"]
-
-[[test]]
-name = "dkb-step-ceiling"
-tier = 1
-area = "runtime"
-cmd = ["{python}", "tests/dkb_step_ceiling_test.py", "--cc", "{cc}"]
-paths = ["runtime/frame_rate.c", "runtime/nvn_api_obj.c"]
 
 [[test]]
 name = "window-filter"
@@ -1364,55 +702,6 @@ area = "tools"
 cmd = ["{python}", "tests/save_warp_test.py"]
 
 [[test]]
-name = "copy-shards"
-tier = 1
-area = "nvn"
-cmd = ["{python}", "tests/copy_shards_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "pcache-gate"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/pcache_gate_test.py", "--cc", "{cc}", "--out", "{out}"]
-needs = ["cc"]
-paths = ["runtime/vk_pipeline.c"]
-
-[[test]]
-name = "pcache-autosave"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/pcache_autosave_test.py", "--cc", "{cc}", "--out", "{out}"]
-needs = ["cc"]
-paths = ["runtime/vk_pipeline.c"]
-
-[[test]]
-name = "fg-present-stall"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/fg_present_stall_test.py", "--cc", "{cc}", "--out", "{out}"]
-needs = ["cc"]
-paths = ["runtime/vk.h", "runtime/vk_backend.c", "runtime/vk_framegen.c", "runtime/vk_present.c"]
-
-[[test]]
-name = "vk-present-recovery"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/vk_present_recovery_test.py", "--cc", "{cc}", "--deps", "{deps}", "--out", "{out}"]
-needs = ["cc", "deps"]
-paths = ["runtime/vk.h", "runtime/vk_present.c", "tests/vk_present_recovery_test.c", "tests/vk_present_recovery_test.py"]
-
-[[test]]
-name = "dlss-pre-tonemap-split"
-tier = 1
-area = "gfx"
-cmd = ["{python}", "tests/dlss_pre_tonemap_split_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-needs = ["cc", "deps"]
-paths = ["runtime/vk.h", "runtime/vk_sidecar.h", "runtime/vk_sidecar.c", "runtime/vk_exec.h", "runtime/vk_exec.c", "tests/dlss_pre_tonemap_split_test.c", "tests/dlss_pre_tonemap_split_test.py"]
-
-# ------------------------------------------------------------------ tier 4: scripted game runs (tools/scenario.py)
-# Each needs your build and the scenario's private save under build/saves/; without the save it is skipped (exit 77).
-
-[[test]]
 name = "scenario-tutorial-cave"
 tier = 4
 area = "scenario"
@@ -1420,9 +709,3 @@ cmd = ["{python}", "tools/scenario.py", "tutorial-cave"]
 needs = ["game_exe", "gpu"]
 timeout = 900
 
-[[test]]
-name = "spirv-inline"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/spirv_inline_test.py", "--cc", "{cc}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-paths = ["runtime/spirv_inline.c", "runtime/spirv_inline.h", "tests/spirv_inline_test.py"]

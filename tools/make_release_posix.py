@@ -28,8 +28,7 @@ SETUP = {'linux': 'setup.sh', 'macos': 'setup.command'}
 # which build_xlate.py reads for its MacNativeGames pin. hactool is not needed: the Bananza installer extracts with its own scripts.
 EXTRA_TOOLS = ['requirements-installer.txt', 'fetch_refs.sh']
 # Licence texts of third-party code that the sources carry, collected in licenses/ as in the Windows folder.
-LICENSES = {'runtime/shaders/ffx/LICENSE.txt': 'FidelityFX-FSR-LICENSE.txt',
-            'runtime/third_party/imgui/LICENSE.txt': 'imgui-LICENSE.txt',
+LICENSES = {'runtime/third_party/imgui/LICENSE.txt': 'imgui-LICENSE.txt',
             'runtime/ui/fonts/LICENSE-Roboto.txt': 'Roboto-LICENSE.txt',
             'tools/xlate/LICENSE': 'dkb_xlate-LICENSE.txt'}
 

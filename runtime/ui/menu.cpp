@@ -1,6 +1,6 @@
 // The in-game menu core: Dear ImGui state, the event queue the window adapter fills, gamepad navigation, the Vulkan back
 // end on our device and the menu's pages. Free of any window system (menu.h). ImGui runs on the present path only,
-// under vk_present.c's present lock; the event functions only queue.
+// under vk_guest.c's queue lock; the event functions only queue.
 //
 // The Vulkan set-up follows LAS Recomp's runtime/nvn/vulkan/imgui_glue.cpp (https://github.com/peiikai/LASRecomp @
 // da35b83a9611d046a9a681aae668d7085954d37f, MIT, Copyright (c) 2026 Peiikai): dynamic rendering into the swapchain
@@ -51,11 +51,7 @@ extern "C" {
 void rt_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void vk_queue_lock(void);
 void vk_queue_unlock(void);
-int vk_antilag_available(void);   // vk_antilag.c: the device can run AMD Anti-Lag 2; its row is shown only then
-int vk_reflex_available(void);    // vk_reflex.c: the device can run NVIDIA Reflex; its row is shown only then
-int vk_splash_up(void);           // vk_splash.c: the start-up screen is up
 void gfx_fit_rect(int cw, int ch, int dw, int dh, int out[4]);
-int res_sizes(unsigned out[2], unsigned scene[2]);
 double frame_step_limit_hz(void);
 double frame_step_match_hz(void);
 int frame_step_realtime(void);
@@ -103,7 +99,6 @@ static PlatMutex open_lock = PLAT_MUTEX_INIT;
 static int change_open(int want) {
     plat_mutex_lock(&open_lock);
     int open = want < 0 ? !g_open.load() : want;
-    if (open && vk_splash_up()) open = g_open.load();   // the start-up screen has no menu over it (vk_splash.c)
     if (g_open.load() != open) {
         g_open.store(open);
         if (open) g_hint_gone.store(1);   // the player found the menu: the start-up hint has done its job
@@ -346,7 +341,7 @@ static int vk_up(const MenuTarget *t) {
     ii.Queue = t->queue;
     ii.DescriptorPoolSize = 16;
     ii.MinImageCount = 2;
-    ii.ImageCount = 4;   // vertex buffers rotate per recorded frame: more than vk_present.c's 2 frames in flight
+    ii.ImageCount = 4;   // vertex buffers rotate per recorded frame: more than vk_guest.c's frames in flight
     ii.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
     ii.UseDynamicRendering = true;
     g_vk_fmt = t->format;
@@ -470,7 +465,7 @@ extern "C" void menu_vk_release(void) {
 // DKB_MENU_TEST_SET=<frame>:<key>=<value>[,<key>=<value>...][;<frame>:...]: cfg_set of each key (DKB_ prefix
 // optional) at that presented frame; changes live settings with no input, menu open or not. galaxy.ini is written only by
 // the pseudo-key SAVE=1 (cfg_save, as a row change does; a failed write shows the menu's save note).
-enum { TAB_DISPLAY, TAB_GRAPHICS, TAB_GAME, TAB_SOUND, TAB_CONTROLS, TAB_AMIIBO, TAB_MODS, TAB_MENU, TAB_ADVANCED, TAB_DEBUG, TAB_COUNT };
+enum { TAB_DISPLAY, TAB_GAME, TAB_SOUND, TAB_CONTROLS, TAB_AMIIBO, TAB_MODS, TAB_MENU, TAB_ADVANCED, TAB_DEBUG, TAB_COUNT };
 enum { TEST_PAGE_FRAMES = 30, TEST_SETS = 16 };
 struct TestSet { uint64_t frame; char key[64], value[64]; };
 static struct {
@@ -585,86 +580,6 @@ static void row_window_size(void) {
     opt_choice_list("DKB_WINDOW_SIZE", UI_MENU_WINDOW_SIZE, pv, pn, n, UI_MENU_WINDOW_SIZE_DESC);
 }
 
-// The game resolution (resolution.c): 16:9 sizes from its smallest, 1280x720 (for weak GPUs), up, the common 21:9 and
-// 32:9 monitor sizes and the 16:10 screens of the Steam Deck, handhelds and laptops (the camera and the HUD follow
-// another shape, resolution.c res_init; the installer lays the HUD out for each, installer/steps.py ASPECT_SIZES), and
-// the current value when it is another size.
-static void row_output_res(void) {
-    static const char *const vals[] = {"1280x720", "1600x900", "1920x1080", "2560x1440", "3200x1800", "3840x2160",
-                                       "2560x1080", "3440x1440", "3840x1600", "5120x2160", "3840x1080", "5120x1440",
-                                       "1280x800", "1680x1050", "1920x1200", "2560x1600"};
-    enum { N = sizeof vals / sizeof *vals };
-    char shown[N][32];
-    const char *names[N];
-    for (int i = 0; i < N; i++) {
-        int w = 0, h = 0;
-        sscanf(vals[i], "%dx%d", &w, &h);
-        snprintf(shown[i], sizeof shown[i], "%d × %d", w, h);   // U+00D7, the multiplication sign
-        names[i] = shown[i];
-    }
-    opt_choice_list("DKB_OUTPUT_RES", UI_MENU_OUTPUT_RES, vals, names, N, UI_MENU_OUTPUT_RES_DESC);
-}
-
-static const char *const *dkb_render_sizes(bool ultrawide, int &count) {
-    // The dkbwide patch grows the game's fixed render-target pool for larger sizes. The 16:10 sizes need no ultrawide:
-    // dkb_wide.c gives them Vert+ and a centred 16:9 HUD.
-    static const char *const standard[] = {"1280x720", "1600x900", "1920x1080", "2560x1440", "2880x1620", "3840x2160",
-                                           "1280x800", "1920x1200", "2560x1600"};
-    static const char *const wide[] = {"2560x1080", "3440x1440", "3840x1600", "5120x2160", "3840x1080", "5120x1440"};
-    count = ultrawide ? sizeof wide / sizeof *wide : sizeof standard / sizeof *standard;
-    return ultrawide ? wide : standard;
-}
-
-static void row_dkb_resolution(void) {
-    int count;
-    const char *const *sizes = dkb_render_sizes(cfg_bool("DKB_ULTRAWIDE"), count);
-    opt_choice_list("DKB_OUTPUT_RES", UI_MENU_WIDE_RES, sizes, sizes, count, UI_MENU_WIDE_RES_DESC);
-}
-
-// Switching aspect keeps the nearest render height, preferring the monitor's aspect when widening.
-static void row_dkb_ultrawide(void) {
-    bool changed = opt_toggle("DKB_ULTRAWIDE", UI_MENU_ENABLE_ULTRAWIDE, UI_MENU_ULTRAWIDE_DESC);
-    if (!changed || cfg_from_env("DKB_OUTPUT_RES")) return;
-    bool enabled = cfg_bool("DKB_ULTRAWIDE");
-    int count;
-    const char *const *sizes = dkb_render_sizes(enabled, count);
-    int old_w = 0, old_h = 1080, mw = 0, mh = 0, best = 0;
-    sscanf(cfg_value("DKB_OUTPUT_RES"), "%dx%d", &old_w, &old_h);
-    double aspect = 3440.0 / 1440;
-    if (gfx_window_monitor_size(&mw, &mh) && mh > 0 && mw * 9 > mh * 16) aspect = (double)mw / mh;
-    double best_score = 1e20;
-    for (int i = 0; i < count; i++) {
-        int w, h;
-        sscanf(sizes[i], "%dx%d", &w, &h);
-        double score = abs(h - old_h) + (enabled ? fabs((double)w / h - aspect) * 2000 : 0);
-        if (score < best_score) best = i, best_score = score;
-    }
-    cfg_set("DKB_OUTPUT_RES", sizes[best]);
-    opt_save_soon();
-}
-
-static void row_dkb_hud_position(void) {
-    static const char *const positions[] = {"edges", "centered"};
-    const char *names[] = {menu_text(UI_MENU_HUD_EDGES), menu_text(UI_MENU_HUD_CENTERED)};
-    if (!cfg_bool("DKB_ULTRAWIDE")) opt_disable_next(UI_MENU_WIDE_DISABLED);
-    opt_choice_list("DKB_HUD_POSITION", UI_MENU_HUD_POSITION, positions, names, 2, UI_MENU_HUD_POSITION_DESC);
-}
-
-static void row_render_scale(void) {
-    static const char *const vals[] = {"game", "50", "59", "67", "75", "77", "100", "125", "150", "200"};
-    // AMD's FSR 1 quality modes; they are brand names, so they stay untranslated
-    static const char *const fsr[] = {"", " (Performance)", " (Balanced)", " (Quality)", "", " (Ultra quality)"};
-    enum { N = sizeof vals / sizeof *vals };
-    char shown[N][40];
-    const char *names[N];
-    names[0] = menu_text(UI_MENU_RENDER_SCALE_GAME);
-    for (int i = 1; i < N; i++) {
-        snprintf(shown[i], sizeof shown[i], "%s %%%s", vals[i], i < 6 ? fsr[i] : "");
-        names[i] = shown[i];
-    }
-    opt_choice_list("DKB_RENDER_SCALE", UI_MENU_RENDER_SCALE, vals, names, N, UI_MENU_RENDER_SCALE_DESC);
-}
-
 static void row_gpu(void) {
     const char *vals[MAX_GPUS + 1], *names[MAX_GPUS + 1];
     char idx[MAX_GPUS][4];
@@ -746,85 +661,6 @@ static const char *present_name(const char *mode) {
     return nullptr;
 }
 
-// "in use: VSync" under the frame sync label when the swapchain got another mode than the setting (a driver without
-// mailbox gets fifo); NULL when they agree or before the first swapchain.
-static const char *present_note(void) {
-    const char *got = gfx_window_present_mode(), *name = present_name(got);
-    if (!*got || !strcmp(got, cfg_value("DKB_VK_PRESENT")) || !name) return nullptr;
-    static char note[96];
-    snprintf(note, sizeof note, menu_text(UI_MENU_PRESENT_IN_USE), name);
-    return note;
-}
-
-// Frame generation (vk_framegen.c, Bananza only): off, Auto (a frame for each of the display's refreshes) or a fixed
-// 2x to 8x, live; the names follow the order of cfg.c's list of values. It makes no frames in VSync (fifo) mode, which
-// the note under the value says while both are chosen. "Made by" (frame_gen_by: vk_fsr3fi.c, vk_dlssg.cpp) is shown at
-// 2x only, the one multiplier AMD's interpolation and NVIDIA's DLSS Frame Generation make frames for; its note says
-// what they need while one is chosen. NVIDIA's is offered on Windows only, where its D3D12 route exists. AMD's
-// machine-learning frame generation (fsr4, vk_fsr4fi.c) is offered off Windows only, where DKB's setup makes its pack
-// (installer/fsr4fi.py): there the row is a list of its own values, since dlss stands before fsr4 in cfg.c's. On
-// Windows fsr4 is last in cfg.c's values, so the three names still match the first three, and set in galaxy.ini the row
-// shows the raw value "fsr4", as the PRESET row does with lowspec; a step left or right from it picks Built-in.
-static void rows_frame_gen(void) {
-    static const UiTextId names[] = {UI_MENU_OFF, UI_MENU_AUTO, UI_MENU_FRAME_GEN_2X, UI_MENU_FRAME_GEN_3X,
-                                     UI_MENU_FRAME_GEN_4X, UI_MENU_FRAME_GEN_5X, UI_MENU_FRAME_GEN_6X,
-                                     UI_MENU_FRAME_GEN_7X, UI_MENU_FRAME_GEN_8X};
-    const char *mode = cfg_value("DKB_FRAME_GEN");
-    bool idle = strcmp(mode, "off") && !strcmp(gfx_window_present_mode(), "fifo");
-    opt_choice("DKB_FRAME_GEN", UI_MENU_FRAME_GEN, names, 9, UI_MENU_FRAME_GEN_DESC,
-               idle ? menu_text(UI_MENU_FRAME_GEN_VSYNC) : nullptr);
-    if (!strcmp(mode, "2x")) {
-        const char *needs =
-            strcmp(cfg_value("DKB_FRAME_GEN_BY"), "builtin") ? menu_text(UI_MENU_FRAME_GEN_BY_NEEDS) : nullptr;
-#ifdef _WIN32
-        static const UiTextId by[] = {UI_MENU_FRAME_GEN_BUILTIN, UI_MENU_FRAME_GEN_FSR3, UI_MENU_FRAME_GEN_DLSS};
-        opt_choice("DKB_FRAME_GEN_BY", UI_MENU_FRAME_GEN_BY, by, 3, UI_MENU_FRAME_GEN_BY_DESC, needs);
-#else
-        // NVIDIA's route is D3D12 (vk_dlssg.cpp), so dlss is left out; set in galaxy.ini the row shows it as "dlss".
-        // fsr4 only on Linux, the one system setup makes its pack on (installer/fsr4fi.py platform).
-        static const char *const by_values[] = {"builtin", "fsr3", "fsr4"};
-        const char *by_names[] = {menu_text(UI_MENU_FRAME_GEN_BUILTIN), menu_text(UI_MENU_FRAME_GEN_FSR3),
-                                  menu_text(UI_MENU_FRAME_GEN_FSR4)};
-#ifdef __linux__
-        const int n_by = 3;
-#else
-        const int n_by = 2;
-#endif
-        opt_choice_list("DKB_FRAME_GEN_BY", UI_MENU_FRAME_GEN_BY, by_values, by_names, n_by, UI_MENU_FRAME_GEN_BY_DESC,
-                        -1, needs);
-#endif
-    }
-}
-
-// ---- the tabs
-// Colour adjustment (vk_color.c): a profile writes the four values (STS78721's presets, issue #136); moving one of them
-// makes the profile Custom.
-static void rows_color(void) {
-    static const struct { const char *name, *b, *c, *s, *g; } presets[] = {
-        {"default", "0", "100", "100", "1"}, {"vivid", "0", "115", "135", "0.95"}, {"clarity", "2", "110", "115", "1"}};
-    static const UiTextId names[] = {UI_MENU_COLOR_DEFAULT, UI_MENU_COLOR_VIVID, UI_MENU_COLOR_CLARITY,
-                                     UI_MENU_COLOR_CUSTOM};
-    if (opt_choice("DKB_COLOR_PRESET", UI_MENU_COLOR_PRESET, names, 4, UI_MENU_COLOR_PRESET_DESC)) {
-        const char *p = cfg_value("DKB_COLOR_PRESET");
-        for (const auto &e : presets)
-            if (!strcmp(p, e.name)) {
-                cfg_set("DKB_COLOR_BRIGHTNESS", e.b), cfg_set("DKB_COLOR_CONTRAST", e.c);
-                cfg_set("DKB_COLOR_SATURATION", e.s), cfg_set("DKB_COLOR_GAMMA", e.g);
-                cfg_save();
-            }
-    }
-    bool moved = opt_slider("DKB_COLOR_BRIGHTNESS", UI_MENU_COLOR_BRIGHTNESS, -30, 30, UI_MENU_COLOR_BRIGHTNESS_DESC, 1,
-                            "%+.0f %%");
-    moved |= opt_slider("DKB_COLOR_CONTRAST", UI_MENU_COLOR_CONTRAST, 70, 150, UI_MENU_COLOR_CONTRAST_DESC, 5, "%.0f %%");
-    moved |= opt_slider("DKB_COLOR_SATURATION", UI_MENU_COLOR_SATURATION, 50, 200, UI_MENU_COLOR_SATURATION_DESC, 5,
-                        "%.0f %%");
-    moved |= opt_slider("DKB_COLOR_GAMMA", UI_MENU_COLOR_GAMMA, 0.8f, 1.2f, UI_MENU_COLOR_GAMMA_DESC, 0.02f, "%.2f");
-    if (moved && strcmp(cfg_value("DKB_COLOR_PRESET"), "custom")) {
-        cfg_set("DKB_COLOR_PRESET", "custom");
-        cfg_save();
-    }
-}
-
 // DKB_FULLSCREEN follows the row, so the older key and the profiles that set it stay true to the window.
 static void row_window_mode(void) {
     static const char *const vals[] = {"windowed", "borderless", "fullscreen"};
@@ -835,126 +671,9 @@ static void row_window_mode(void) {
         cfg_set("DKB_FULLSCREEN", gfx_cfg_window_mode() ? "1" : "0");   // the save is already scheduled
 }
 
-static void rows_render_options(const MenuTarget &target) {
-    if (rt_game_version) row_render_scale();
-    else if (rt_patch_set("dkbscene") >= 0) {
-        static const UiTextId scene[] = {UI_MENU_SCENE_RES_AUTO, UI_MENU_SCENE_RES_FULL};
-        opt_choice("DKB_SCENE_RES", UI_MENU_SCENE_RES, scene, 2, UI_MENU_SCENE_RES_DESC);
-    }
-    // DLSS (runtime/vk_dlss.c) takes effect at the next start: NGX adds its Vulkan extensions when the device is made.
-    // fsr and bilinear both mean the game's own upscaler (cfg.c UPSCALER): bilinear shows as the first choice
-    static const struct { const char *value; UiTextId label; } choices[] = {
-        {"fsr", UI_MENU_UPSCALER_GAME},
-#if CFG_HAS_DLSS
-        {"dlss", UI_MENU_UPSCALER_DLSS},
-#endif
-        {"fsr3", UI_MENU_UPSCALER_FSR3}, {"fsr4", UI_MENU_UPSCALER_FSR4},
-#ifdef _WIN32
-        {"xess", UI_MENU_UPSCALER_XESS},
-#endif
-    };
-    enum { N = sizeof choices / sizeof *choices };
-    const char *up_vals[N], *up_names[N];
-    const char *requested = cfg_value("DKB_UPSCALER");
-    bool unavailable = !CFG_HAS_DLSS && !strcmp(requested, "dlss");
-    int up_cur = unavailable ? -1 : 0;   // keep a saved DLSS value visible until the player picks a replacement
-    for (int i = 0; i < N; i++) {
-        up_vals[i] = choices[i].value;
-        up_names[i] = menu_text(choices[i].label);
-        if (!strcmp(requested, up_vals[i])) up_cur = i;
-    }
-    int fitted[4];
-    gfx_fit_rect(target.image_w, target.image_h, target.width, target.height, fitted);
-    bool no_upscale = target.image_w > 0 && target.image_h > 0 &&
-                      fitted[2] <= target.image_w && fitted[3] <= target.image_h;
-    // On Bananza DLSS, FSR 3.1 (runtime/vk_fsr3.c) and FSR 4 (runtime/vk_fsr4.c) replace the game's own upscale inside its renderer, which runs
-    // whether or not the final image fits the display, so the row stays open there: greyed out at the default
-    // 2880x1620 virtual display on a 1440p or 1080p screen, it hid DLSS from the players of issues #152 and #306.
-    if (no_upscale && rt_game_version) opt_disable_next(UI_MENU_NO_UPSCALING);
-    opt_choice_list("DKB_UPSCALER", UI_MENU_UPSCALER, up_vals, up_names, N, UI_MENU_UPSCALER_DESC, up_cur,
-                    unavailable ? menu_text(UI_MENU_DLSS_NOT_IN_BUILD) : nullptr);
-    if (!rt_game_version && rt_patch_set("dkbscene") >= 0 && up_cur > 0) {   // dkb_wide.c dkb_scene_ratio
-        static const UiTextId modes[] = {UI_MENU_AUTO, UI_MENU_DLSS_MODE_DLAA, UI_MENU_DLSS_MODE_QUALITY,
-                                         UI_MENU_DLSS_MODE_BALANCED, UI_MENU_DLSS_MODE_PERFORMANCE,
-                                         UI_MENU_DLSS_MODE_ULTRA_PERF};
-        opt_choice("DKB_DLSS_MODE", UI_MENU_DLSS_MODE, modes, 6, UI_MENU_DLSS_MODE_DESC);
-    }
-#if CFG_HAS_DLSS
-    if (!rt_game_version && !strcmp(requested, "dlss")) {
-        const char *pv[] = {"auto", "j", "k", "l", "m"}, *pn[] = {menu_text(UI_MENU_AUTO), "J", "K", "L", "M"};
-        opt_choice_list("DKB_DLSS_PRESET", UI_MENU_DLSS_PRESET, pv, pn, 5, UI_MENU_DLSS_PRESET_DESC);
-        opt_toggle("DKB_DLSS_PRE_TONEMAP", UI_MENU_DLSS_PRE_TONEMAP, UI_MENU_DLSS_PRE_TONEMAP_DESC);
-        if (cfg_bool("DKB_DLSS_PRE_TONEMAP")) {
-            static const UiTextId dof[] = {UI_MENU_DLSS_PRE_TONEMAP_DOF_PRE, UI_MENU_DLSS_PRE_TONEMAP_DOF_POST};
-            opt_choice("DKB_DLSS_PRE_TONEMAP_DOF", UI_MENU_DLSS_PRE_TONEMAP_DOF, dof, 2,
-                       UI_MENU_DLSS_PRE_TONEMAP_DOF_DESC);
-        }
-    }
-#endif
-    // The Window scaling filter (DKB_WINDOW_FILTER, live): how the finished picture is scaled to the window, with
-    // every upscaler. While the window is the picture's size the row stays open with a note that the filter only
-    // matters for Sharpness there (window_filter.h wf_plan: Linear, Catmull-Rom and Lanczos sharpen at any size, FSR 1
-    // only where it enlarges). It shows the filter in effect (window_filter.h wf_resolve: upscaler = bilinear with no
-    // filter chosen is Linear); choosing one while the upscaler is the legacy bilinear also writes upscaler = fsr, so
-    // that alias stops mattering.
-    static const char *const filter_vals[] = {"linear", "catmull_rom", "lanczos", "fsr1"};
-    const char *filter_names[] = {menu_text(UI_MENU_FILTER_LINEAR), menu_text(UI_MENU_FILTER_CATMULL_ROM),
-                                  menu_text(UI_MENU_FILTER_LANCZOS), menu_text(UI_MENU_FILTER_FSR1)};
-    const bool sized = target.image_w > 0 && target.image_h > 0;
-    const bool same_size = sized && !wf_needed(target.image_w, target.image_h, fitted[2], fitted[3]);
-    int filter = wf_resolve(cfg_value("DKB_WINDOW_FILTER"), cfg_is_set("DKB_WINDOW_FILTER"), cfg_value("DKB_UPSCALER"));
-    int filter_cur = filter == WF_BLIT ? WF_LINEAR : filter;   // the legacy plain blit is the linear filter without the pass
-    if (opt_choice_list("DKB_WINDOW_FILTER", UI_MENU_FILTER, filter_vals, filter_names, 4, UI_MENU_FILTER_DESC, filter_cur,
-                        same_size ? menu_text(UI_MENU_FILTER_SHARPNESS_ONLY) : nullptr) &&
-        !strcmp(cfg_value("DKB_UPSCALER"), "bilinear"))
-        cfg_set("DKB_UPSCALER", "fsr");
-    // Sharpness (DKB_SHARPNESS, live): FSR 1's RCAS where it scales up, or, with another filter chosen, the window
-    // pass's sharpen at any window size (vk_fsr.c, window_filter.h wf_plan). The note says when the filter in effect
-    // takes no sharpen at this size (wf_sharpens, the plan vk_fsr.c vk_fsr_record makes for a non-zero slider); the
-    // game's own HDR picture is in effect while the swapchain is HDR10, vk_present.c's native_hdr and the CRT row's test.
-    const bool native_hdr = hdr_native_on() && gfx_window_hdr10();
-    // again: the row above may have changed the filter this frame
-    filter = wf_resolve(cfg_value("DKB_WINDOW_FILTER"), cfg_is_set("DKB_WINDOW_FILTER"), cfg_value("DKB_UPSCALER"));
-    const bool no_sharpen = sized && !wf_sharpens(filter, native_hdr, target.image_w, target.image_h, fitted[2], fitted[3]);
-    opt_slider("DKB_SHARPNESS", UI_MENU_SHARPNESS, 0, 100, UI_MENU_SHARPNESS_DESC, 5, "%.0f %%",
-               no_sharpen ? menu_text(UI_MENU_SHARPNESS_NO_EFFECT) : nullptr);
-    if (!rt_game_version) {   // the mip bias of a temporal upscale (vk_texture.c make_sampler), live
-        static const UiTextId bias[] = {UI_MENU_OFF, UI_MENU_AUTO, UI_MENU_LOD_BIAS_AMD};
-        opt_choice("DKB_LOD_BIAS", UI_MENU_LOD_BIAS, bias, 3, UI_MENU_LOD_BIAS_DESC);
-    }
-    static const UiTextId smaa[] = {UI_MENU_OFF, UI_MENU_SMAA_LOW, UI_MENU_SMAA_MEDIUM, UI_MENU_SMAA_HIGH,
-                                    UI_MENU_SMAA_FXAA};
-    opt_choice("DKB_SMAA", UI_MENU_SMAA, smaa, 5, UI_MENU_SMAA_DESC);
-    static const UiTextId ao[] = {UI_MENU_OFF, UI_MENU_SMAA_MEDIUM, UI_MENU_SMAA_HIGH};
-    opt_choice("DKB_AO", UI_MENU_AO, ao, 3, UI_MENU_AO_DESC);
-    // CRT filter and CRT lines after SMAA, the order of the present chain (vk_crt.c); the game's own HDR picture
-    // bypasses them (SDR shaders), which the note says
-    static const UiTextId crt[] = {UI_MENU_OFF, UI_MENU_CRT_LOTTES_GRILLE, UI_MENU_CRT_LOTTES_TV, UI_MENU_CRT_HYLLIAN,
-                                   UI_MENU_CRT_ZFAST};
-    opt_choice("DKB_CRT_FILTER", UI_MENU_CRT, crt, 5, UI_MENU_CRT_DESC,
-               native_hdr && strcmp(cfg_value("DKB_CRT_FILTER"), "off") ? menu_text(UI_MENU_CRT_NATIVE_HDR) : nullptr);
-    if (strcmp(cfg_value("DKB_CRT_FILTER"), "off")) {
-        static const UiTextId lines[] = {UI_MENU_CRT_LINES_240, UI_MENU_CRT_LINES_480, UI_MENU_CRT_LINES_720};
-        opt_choice("DKB_CRT_LINES", UI_MENU_CRT_LINES, lines, 3, UI_MENU_CRT_LINES_DESC);
-    }
-    if (rt_patch_set("fov") >= 0 || (!rt_game_version && rt_patch_set("dkbtall") >= 0))
-        opt_slider("DKB_FOV", UI_MENU_FOV, 70, 140, UI_MENU_FOV_DESC, 5, "%.0f %%");
-}
-
-static void rows_hdr(void) {
-    opt_toggle("DKB_HDR", UI_MENU_HDR, UI_MENU_HDR_DESC);
-    // native HDR is in effect on 3.2.0 only (ov_gfx.c hdr_native_on), so the row is shown only there
-    if (!strcmp(rt_game_target, "dkb458752")) opt_toggle("DKB_HDR_NATIVE", UI_MENU_HDR_NATIVE, UI_MENU_HDR_NATIVE_DESC);
-    opt_slider("DKB_HDR_PEAK_NITS", UI_MENU_HDR_PEAK, 400, 10000, UI_MENU_HDR_PEAK_DESC, 50, "%.0f");
-    opt_slider("DKB_HDR_GAME_NITS", UI_MENU_HDR_GAME, 80, 500, UI_MENU_HDR_GAME_DESC, 5, "%.0f");
-    opt_slider("DKB_HDR_UI_NITS", UI_MENU_HDR_UI, 80, 500, UI_MENU_HDR_UI_DESC, 5, "%.0f");
-}
-
 static void rows_display_output(void) {
     static const UiTextId aspect[] = {UI_MENU_ASPECT_FIT, UI_MENU_ASPECT_STRETCH};
     opt_choice("DKB_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
-    static const UiTextId present[] = {UI_MENU_PRESENT_MAILBOX, UI_MENU_PRESENT_VSYNC, UI_MENU_PRESENT_IMMEDIATE};
-    opt_choice("DKB_VK_PRESENT", UI_MENU_PRESENT, present, 3, UI_MENU_PRESENT_DESC, present_note());
     static const UiTextId perf[] = {UI_MENU_PERF_OFF, UI_MENU_PERF_FPS, UI_MENU_PERF_FULL,
                                      UI_MENU_PERF_BREAKDOWN, UI_MENU_PERF_COUNTER};
     opt_choice("DKB_PERF_OVERLAY", UI_MENU_PERF_OVERLAY, perf, 5, UI_MENU_PERF_OVERLAY_DESC);
@@ -978,50 +697,13 @@ static bool settings_section(UiTextId title, const char *id, bool first = false)
     return open;
 }
 
-static void row_dkb_preset(void) {
-    if (strcmp(cfg_device_profile(), "desktop")) {   // any handheld profile (cfg.c PROFILES)
-        opt_disable_next(UI_MENU_PRESET_DECK_ACTIVE);
-        opt_button("DKB_PRESET", UI_MENU_PRESET, UI_MENU_PRESET_DECK_DESC);
-        return;
-    }
-    static const UiTextId presets[] = {UI_MENU_PRESET_CUSTOM, UI_MENU_PRESET_RECOMMENDED, UI_MENU_PRESET_MINIMUM,
-                                       UI_MENU_PRESET_LOW, UI_MENU_PRESET_MEDIUM, UI_MENU_PRESET_HIGH,
-                                       UI_MENU_PRESET_ULTRA};
-    opt_choice("DKB_PRESET", UI_MENU_PRESET, presets, 7, UI_MENU_PRESET_DESC);
-}
-
 static void tab_display(float scale) {
     opt_begin("##screen", scale);
     if (settings_section(UI_MENU_RESOLUTION_GROUP, "resolution", true)) {
-        if (!rt_game_version) row_dkb_preset();
         row_window_mode();
-        if (!rt_game_version) row_dkb_resolution();
-        else row_output_res();
         row_window_size();
     }
-    if (!rt_game_version && settings_section(UI_MENU_FRAME_RATE_GROUP, "frame_rate")) {
-        row_fps_limit();
-        opt_toggle("DKB_REALTIME", UI_MENU_DKB_REALTIME, UI_MENU_DKB_REALTIME_DESC);
-        if (vk_antilag_available()) opt_toggle("DKB_ANTILAG", UI_MENU_ANTILAG, UI_MENU_ANTILAG_DESC);   // vk_antilag.c
-        if (vk_reflex_available()) {   // vk_reflex.c
-            static const UiTextId reflex[] = {UI_MENU_OFF, UI_MENU_REFLEX_ON, UI_MENU_REFLEX_BOOST};
-            opt_choice("DKB_REFLEX", UI_MENU_REFLEX, reflex, 3, UI_MENU_REFLEX_DESC);
-        }
-        rows_frame_gen();
-    }
-    if (!rt_game_version && settings_section(UI_MENU_ULTRAWIDE, "ultrawide")) {
-        row_dkb_ultrawide();
-        row_dkb_hud_position();
-    }
     if (settings_section(UI_MENU_DISPLAY_OUTPUT, "display_output")) rows_display_output();
-    opt_end();
-}
-
-static void tab_graphics(float scale, const MenuTarget &target) {
-    opt_begin("##graphics", scale);
-    if (settings_section(UI_MENU_RENDER_OPTIONS, "picture", true)) rows_render_options(target);
-    if (settings_section(UI_MENU_COLOR, "color")) rows_color();
-    if (settings_section(UI_MENU_HDR_GROUP, "hdr")) rows_hdr();
     opt_end();
 }
 
@@ -1317,35 +999,10 @@ static void tab_menu(float scale) {
 // ---- Advanced: the testing and troubleshooting keys, the bug report helpers and the reset of every setting
 static bool g_modal;   // the reset confirmation is open: B and Esc close it, not the menu; L / R stay on the page
 
-// A thread count with no fixed default: Automatic (unset), then the common counts.
-static void row_threads(const char *key, UiTextId label, UiTextId desc) {
-    static const char *const vals[] = {"", "1", "2", "4", "6", "8", "12", "16", "24", "32", "48", "64"};
-    enum { N = sizeof vals / sizeof *vals };
-    const char *names[N];
-    names[0] = menu_text(UI_MENU_AUTO);
-    for (int i = 1; i < N; i++) names[i] = vals[i];
-    opt_choice_list(key, label, vals, names, N, desc);
-}
-
 // A free-text key shown as Off (unset) / On (value set): On writes on_value, any set value reads as On.
 static void row_set_or_not(const char *key, UiTextId label, UiTextId desc, const char *on_value) {
     const char *vals[] = {"", on_value}, *names[] = {menu_text(UI_MENU_OFF), menu_text(UI_MENU_ON)};
     opt_choice_list(key, label, vals, names, 2, desc, *cfg_value(key) ? 1 : 0);
-}
-
-// DKB_MIRROR_BUDGET (vk_memory.c mirror_ceiling): unset no ceiling, auto a share of the card, or a number of MiB.
-static void row_mirror_budget(void) {
-    static const char *const vals[] = {"", "auto", "512", "1024", "2048", "3072", "4096"};
-    enum { N = sizeof vals / sizeof *vals };
-    static char mib[N][32];
-    const char *names[N];
-    names[0] = menu_text(UI_MENU_MIRROR_BUDGET_NONE);
-    names[1] = menu_text(UI_MENU_AUTO);
-    for (int i = 2; i < N; i++) {
-        snprintf(mib[i], sizeof mib[i], menu_text(UI_MENU_FMT_MIB), vals[i]);
-        names[i] = mib[i];
-    }
-    opt_choice_list("DKB_MIRROR_BUDGET", UI_MENU_MIRROR_BUDGET, vals, names, N, UI_MENU_MIRROR_BUDGET_DESC);
 }
 
 static bool validation_layer_present(void) {
@@ -1390,65 +1047,14 @@ static void tab_advanced(float scale) {
     opt_group(UI_MENU_GROUP_SCHED);
     static const UiTextId preempt[] = {UI_MENU_PREEMPT_OFF, UI_MENU_PREEMPT_ON, UI_MENU_PREEMPT_INHERIT};   // 0|1|2
     opt_choice("DKB_ASYNC_PREEMPT", UI_MENU_ASYNC_PREEMPT, preempt, 3, UI_MENU_ASYNC_PREEMPT_DESC);
-    opt_toggle("DKB_REPLAY_ASYNC", UI_MENU_REPLAY_ASYNC, UI_MENU_REPLAY_ASYNC_DESC);
-    {
-        static const char *const vals[] = {"", "0", "2", "4", "5", "6", "8", "12", "16"};   // "": vk_exec.c par_threads picks
-        enum { N = sizeof vals / sizeof *vals };
-        const char *names[N];
-        names[0] = menu_text(UI_MENU_AUTO);
-        names[1] = menu_text(UI_MENU_OFF);
-        for (int i = 2; i < N; i++) names[i] = vals[i];
-        opt_choice_list("DKB_REPLAY_THREADS", UI_MENU_REPLAY_THREADS, vals, names, N, UI_MENU_REPLAY_THREADS_DESC);
-    }
     opt_toggle("DKB_TIMER_1MS", UI_MENU_TIMER_1MS, UI_MENU_TIMER_1MS_DESC);
-
-    opt_group(UI_MENU_GROUP_SHADERS);
-    static const UiTextId wait[] = {UI_MENU_PIPE_WAIT_DEFAULT, UI_MENU_PIPE_WAIT_DRAW};
-    opt_choice("DKB_PIPE_WAIT", UI_MENU_PIPE_WAIT, wait, 2, UI_MENU_PIPE_WAIT_DESC);
-    static const UiTextId skip[] = {UI_MENU_PIPE_SKIP_STRICT, UI_MENU_PIPE_SKIP_ANY, UI_MENU_PIPE_SKIP_FULLSCREEN};
-    opt_choice("DKB_PIPE_SKIP", UI_MENU_PIPE_SKIP, skip, 3, UI_MENU_PIPE_SKIP_DESC);
-    opt_toggle("DKB_LIB_PREBUILD", UI_MENU_LIB_PREBUILD, UI_MENU_LIB_PREBUILD_DESC);
-    row_threads("DKB_LIB_PREBUILD_THREADS", UI_MENU_LIB_PREBUILD_THREADS, UI_MENU_LIB_PREBUILD_THREADS_DESC);
-    opt_toggle("DKB_PIPE_PREBUILD", UI_MENU_PIPE_PREBUILD, UI_MENU_PIPE_PREBUILD_DESC);
-    row_threads("DKB_PREWARM_XLATE", UI_MENU_PREWARM_XLATE, UI_MENU_PREWARM_XLATE_DESC);
-    opt_toggle("DKB_GPL", UI_MENU_GPL, UI_MENU_GPL_DESC);
-
-    opt_group(UI_MENU_GROUP_TEXMEM);
-    static const UiTextId astc[] = {UI_MENU_ASTC_AUTO, UI_MENU_ASTC_GPU, UI_MENU_ASTC_NATIVE, UI_MENU_ASTC_CPU};
-    opt_choice("DKB_ASTC", UI_MENU_ASTC, astc, 4, UI_MENU_ASTC_DESC);
-    static const UiTextId mem[] = {UI_MENU_MEMORY_AUTO, UI_MENU_MEMORY_IMPORT, UI_MENU_MEMORY_MIRROR,
-                                   UI_MENU_MEMORY_VERIFY};
-    opt_choice("DKB_MEMORY", UI_MENU_MEMORY, mem, 4, UI_MENU_MEMORY_DESC);
-    row_mirror_budget();
-    opt_toggle("DKB_TEX_ALIAS", UI_MENU_TEX_ALIAS, UI_MENU_TEX_ALIAS_DESC);
-    opt_slider("DKB_TEX_VRAM_PRESSURE", UI_MENU_TEX_VRAM_PRESSURE, 0, 100, UI_MENU_TEX_VRAM_PRESSURE_DESC, 1, "%.0f%%");
-    opt_toggle("DKB_ASTC_BC", UI_MENU_ASTC_BC, UI_MENU_ASTC_BC_DESC);
-
-    opt_group(UI_MENU_GROUP_FIXES);
-    opt_toggle("DKB_LOD_GUARD", UI_MENU_LOD_GUARD, UI_MENU_LOD_GUARD_DESC);
-    opt_toggle("DKB_FIX_C0", UI_MENU_FIX_C0, UI_MENU_FIX_C0_DESC);
-    opt_toggle("DKB_FIX_ZERO", UI_MENU_FIX_ZERO, UI_MENU_FIX_ZERO_DESC);
-    opt_toggle("DKB_LIST_RESTART", UI_MENU_LIST_RESTART, UI_MENU_LIST_RESTART_DESC);
-    opt_toggle("DKB_BIND_SKIP", UI_MENU_BIND_SKIP, UI_MENU_BIND_SKIP_DESC);
-    opt_toggle("DKB_SHADER_MEMO", UI_MENU_SHADER_MEMO, UI_MENU_SHADER_MEMO_DESC);
-    opt_toggle("DKB_PIPE_MEMO", UI_MENU_PIPE_MEMO, UI_MENU_PIPE_MEMO_DESC);
-    opt_toggle("DKB_TEX_MEMO", UI_MENU_TEX_MEMO, UI_MENU_TEX_MEMO_DESC);
-    opt_toggle("DKB_DESC_TEMPLATE", UI_MENU_DESC_TEMPLATE, UI_MENU_DESC_TEMPLATE_DESC);
-    opt_toggle("DKB_PUSH_SKIP", UI_MENU_PUSH_SKIP, UI_MENU_PUSH_SKIP_DESC);
-    opt_slider("DKB_SPLIT_DRAWS", UI_MENU_SPLIT_DRAWS, 0, 1000, UI_MENU_SPLIT_DRAWS_DESC, 8, "%.0f");
 
     opt_group(UI_MENU_GROUP_VULKAN);
     if (!validation_layer_present() && !cfg_bool("DKB_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
     opt_toggle("DKB_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
-    static const UiTextId dyn[] = {UI_MENU_AUTO, UI_MENU_OFF, UI_MENU_ON};   // unset, 0, 1
-    opt_choice("DKB_VK_DYN_VERTEX", UI_MENU_VK_DYN_VERTEX, dyn, 3, UI_MENU_VK_DYN_VERTEX_DESC);
-    opt_choice("DKB_VK_DYN_A2C", UI_MENU_VK_DYN_A2C, dyn, 3, UI_MENU_VK_DYN_A2C_DESC);
-    opt_toggle("DKB_VK_SUBGROUP_PIN", UI_MENU_VK_SUBGROUP_PIN, UI_MENU_VK_SUBGROUP_PIN_DESC);
 
     opt_group(UI_MENU_GROUP_DIAG);
     row_set_or_not("DKB_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
-    opt_toggle("DKB_FLIGHT", UI_MENU_FLIGHT, UI_MENU_FLIGHT_DESC);
-    opt_slider("DKB_FLIGHT_SPIKE_MS", UI_MENU_FLIGHT_SPIKE_MS, 20, 1000, UI_MENU_FLIGHT_SPIKE_MS_DESC, 10, "%.0f");
     static char rec_path[600];   // the recording goes beside the log
     if (!rec_path[0]) {
         char dir[512];
@@ -1680,7 +1286,7 @@ static void tab_mods(float scale) {
     opt_end();
 }
 
-static const UiTextId kTabNames[TAB_COUNT] = {UI_MENU_TAB_DISPLAY, UI_MENU_TAB_GRAPHICS, UI_MENU_TAB_GAME, UI_MENU_TAB_SOUND,
+static const UiTextId kTabNames[TAB_COUNT] = {UI_MENU_TAB_DISPLAY, UI_MENU_TAB_GAME, UI_MENU_TAB_SOUND,
                                               UI_MENU_TAB_CONTROLS, UI_MENU_TAB_AMIIBO, UI_MENU_TAB_MODS, UI_MENU_TAB_MENU,
                                               UI_MENU_TAB_ADVANCED, UI_MENU_TAB_DEBUG};
 static void tab_debug(float scale, const MenuTarget &target);
@@ -1744,7 +1350,6 @@ static void layout_menu(const MenuTarget &target, float scale, bool had_popup) {
             opt_reserve_bottom(bottom);
             switch (k) {
             case TAB_DISPLAY: tab_display(scale); break;
-            case TAB_GRAPHICS: tab_graphics(scale, target); break;
             case TAB_GAME: tab_game(scale); break;
             case TAB_SOUND: tab_sound(scale); break;
             case TAB_CONTROLS: tab_controls(scale); break;
@@ -1841,19 +1446,6 @@ static void perf_gpu_once(const MenuTarget *t) {
                     (float)(vram >> 20));
 }
 
-extern "C" uint64_t vk_fg_made_total(void);
-
-// Made frames shown a second (vk_framegen.c), over the last half second or more; 0 while frame generation makes none.
-// The overlay then shows the frames on screen (the game's plus the made ones) with the game's own in brackets.
-static double fg_made_rate(uint64_t now) {
-    static uint64_t t0, n0;
-    static double rate;
-    uint64_t n = vk_fg_made_total();
-    if (!t0 || now - t0 > 2000000000ull) t0 = now, n0 = n, rate = 0;   // first call, or a stall: start again
-    else if (now - t0 >= 500000000ull) rate = (double)(n - n0) * 1e9 / (double)(now - t0), t0 = now, n0 = n;
-    return rate >= 1 ? rate : 0;
-}
-
 static void perf_tick(uint64_t now, const MenuTarget *t) {
     debug_perf_release(g_open.load(std::memory_order_relaxed) && g_tab == TAB_DEBUG && cfg_bool("DKB_DEBUG_MENU"));
     if (cfg_version() != g_perf_ver) {
@@ -1876,9 +1468,8 @@ static void perf_tick(uint64_t now, const MenuTarget *t) {
         g_perf_frames++;
         if (d > g_perf_max_ns) g_perf_max_ns = d;
         if (g_perf_win_ns >= 500000000ull) {
-            double fps = g_perf_frames * 1e9 / g_perf_win_ns, made = fg_made_rate(now);
-            if (g_perf_mode == 4) snprintf(g_perf_text, sizeof g_perf_text, "%.0f", fps + made);
-            else if (made > 0) snprintf(g_perf_text, sizeof g_perf_text, menu_text(UI_PERF_LINE_FPS_FG), fps + made, fps);
+            double fps = g_perf_frames * 1e9 / g_perf_win_ns;
+            if (g_perf_mode == 4) snprintf(g_perf_text, sizeof g_perf_text, "%.0f", fps);
             else snprintf(g_perf_text, sizeof g_perf_text, menu_text(UI_PERF_LINE_FPS), fps);
             g_perf_win_ns = g_perf_max_ns = 0;
             g_perf_frames = 0;
@@ -1944,8 +1535,6 @@ static void tab_debug(float scale, const MenuTarget &target) {
     opt_button("##dbg_draws", UI_MENU_DBG_DRAWS, UI_MENU_DBG_COUNTER_DESC, v);
     snprintf(v, sizeof v, "%lld", (long long)built);
     opt_button("##dbg_built", UI_MENU_DBG_PIPES_BUILT, UI_MENU_DBG_PIPES_DESC, v);
-    snprintf(v, sizeof v, "%u", (unsigned)vk_pipeline_inflight());
-    opt_button("##dbg_queued", UI_MENU_DBG_PIPES_QUEUED, UI_MENU_DBG_COUNTER_DESC, v);
     if (s.vram_used_mb >= 0 && s.vram_total_mb > 0) snprintf(v, sizeof v, "%.0f / %.0f MiB", s.vram_used_mb, s.vram_total_mb);
     else snprintf(v, sizeof v, "%s", menu_text(UI_MENU_OV_NONE));
     opt_button("##dbg_vram", UI_MENU_OV_VRAM, UI_MENU_DBG_COUNTER_DESC, v);
@@ -2030,19 +1619,13 @@ static void perf_label(UiTextId label, const ImVec4 &c) {
 
 static float perf_gb(float mb) { return mb < 0 ? -1 : mb / 1024; }
 
-// The picture lines: the window, the game image the present shows and the 3D scene it holds (resolution.c), how the
-// present scales the image to the window (vk_present.c, the last present), the frame limit and the presentation mode
-// in use.
+// The picture lines: the window, the game image the present shows, how the present scales the image to the window
+// (vk_guest.c, the last present), the frame limit and the presentation mode in use.
 static void perf_picture(const MenuTarget *t, const ImVec4 &c) {
-    unsigned out[2], scene[2];
-    int have = res_sizes(out, scene);
     char v[6][64];
     snprintf(v[0], sizeof v[0], menu_text(UI_MENU_OV_FMT_SIZE), t->width, t->height);
     snprintf(v[1], sizeof v[1], menu_text(UI_MENU_OV_FMT_SIZE), (unsigned)t->image_w, (unsigned)t->image_h);
-    if (!have) snprintf(v[2], sizeof v[2], "%s", menu_text(UI_MENU_OV_NO_UPSCALER));   // Bananza, no upscaler dispatch lately
-    else if (!rt_game_version)
-        snprintf(v[2], sizeof v[2], menu_text(UI_MENU_OV_FMT_UPSCALE), scene[0], scene[1], out[0], out[1]);
-    else snprintf(v[2], sizeof v[2], menu_text(UI_MENU_OV_FMT_SCENE), scene[0], scene[1], scene[0] * 100.0 / out[0]);
+    snprintf(v[2], sizeof v[2], "%s", menu_text(UI_MENU_OV_NO_UPSCALER));   // the game renders at its own size
     if (t->scaler >= 2) {   // FSR 1 or the scaling pass: the filter's name and the slider
         static const UiTextId filters[] = {UI_MENU_FILTER_FSR1, UI_MENU_FILTER_LINEAR, UI_MENU_FILTER_CATMULL_ROM,
                                            UI_MENU_FILTER_LANCZOS};
@@ -2138,10 +1721,7 @@ static void perf_full_draw(const MenuTarget *t, float scale) {
         static const PerfCol c2[] = {{UI_MENU_OV_FMT_TEMP, 188}, {UI_MENU_OV_FMT_GB_OF, 888.8f}, {UI_MENU_OV_MAX_MS, 8888.8f}};
         static const PerfCol c3[] = {{UI_MENU_OV_FMT_POWER, 888}, {UI_MENU_OV_FMT_MHZ, 8888}, {UI_MENU_OV_GAME_PCT, 100},
                                      {UI_MENU_OV_GAME_GB, 888.8f}};
-        char fgb[64];   // the frame row with frame generation: "888 (888) FG", two numbers, so measured here
-        snprintf(fgb, sizeof fgb, menu_text(UI_MENU_OV_FPS_FG), 888.0, 888.0);
-        const double made = fg_made_rate(plat_now_ns());
-        perf_column("##c0", c0, 1, labels, 4, made > 0 ? ImGui::CalcTextSize(fgb).x : 0);
+        perf_column("##c0", c0, 1, labels, 4, 0);
         perf_column("##c1", c1, 3);
         perf_column("##c2", c2, 3);
         perf_column("##c3", c3, 4);
@@ -2163,8 +1743,7 @@ static void perf_full_draw(const MenuTarget *t, float scale) {
         perf_cell(UI_MENU_OV_GAME_GB, perf_gb(s.ram_game_mb));
         ImGui::TableNextColumn();   // the frame row: no label, the rate in its place
         char b[64];
-        if (made > 0) snprintf(b, sizeof b, menu_text(UI_MENU_OV_FPS_FG), s.fps + made, (double)s.fps);
-        else snprintf(b, sizeof b, menu_text(UI_MENU_OV_FPS), s.fps);
+        snprintf(b, sizeof b, menu_text(UI_MENU_OV_FPS), s.fps);
         ImGui::TextColored(fps_c, "%s", b);
         perf_cell(UI_MENU_OV_FRAME_MS, s.frame_ms_avg);
         perf_cell(UI_MENU_OV_MAX_MS, s.frame_ms_max);
@@ -2236,7 +1815,7 @@ static void perf_draw(const MenuTarget *t, float scale) {
 static float hint_alpha(uint64_t now_ns) {
     static uint64_t t0;
     bool stale = rt_stale_tools() != NULL;
-    if (vk_splash_up() || (stale ? g_stale_gone.load(std::memory_order_relaxed) : (g_hint_gone.load(std::memory_order_relaxed) || !cfg_bool("DKB_MENU_HINT")))) return 0;
+    if ((stale ? g_stale_gone.load(std::memory_order_relaxed) : (g_hint_gone.load(std::memory_order_relaxed) || !cfg_bool("DKB_MENU_HINT")))) return 0;
     if (!t0) t0 = now_ns;
     double s = (now_ns - t0) / 1e9, len = stale ? 30 : 15;
     if (s >= len) {

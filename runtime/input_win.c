@@ -13,10 +13,9 @@
 #include "input_win.h"
 #include "input_map.h"
 #include "input_wsys.h"
-#include "nvn_api.h"
 #include "platform/platform.h"
 #include "ui/menu.h"
-#include "vk.h"
+#include <vulkan/vulkan.h>
 
 // Win32 virtual key of a key id (the one place that knows them), 0 for an id without a key.
 static int key_vk(int key) {
@@ -193,11 +192,6 @@ int input_window_msg(HWND h, UINT m, WPARAM w, LPARAM l, LRESULT *res) {
 }
 
 static int key_down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
-
-int input_flight_key(void) {
-    HWND w = gfx_window_handle();
-    return w && w == GetForegroundWindow() && key_down(VK_F8);
-}
 
 // ---- input_wsys.h
 int ikb_foreground(void) {

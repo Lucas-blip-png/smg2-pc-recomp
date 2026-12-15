@@ -39,7 +39,6 @@
 #include <zstd.h>
 
 #include "cfg.h"
-#include "draw_distance.h"
 #include "fs.h"
 #include "host.h"
 #include "input.h"
@@ -598,113 +597,6 @@ static void added_init(void) {
     rt_log("RomFS overlay: %zu files added to the RomFS", nadded);
 }
 
-// A RomFS file built at start from its base: an overlay that replaces it (a mod's values stay), else the original. The
-// built file is written to <profile>/<sub>/ and served in the base's place. build returns 0 when the base is not what
-// it expects; keeps ends the log line then. 1 when the built file is served.
-static int derived_overlay(const char *path, const char *sub, const char *what, const char *keeps,
-                           int (*build)(const void *in, size_t n, void **out, size_t *out_n)) {
-    const char *name = strrchr(path, '/') + 1;
-    uint64_t i = lower(path);
-    if (i >= file_count || strcmp(entry_name(entry(i)), path)) {
-        rt_log("RomFS: %s missing; %s", path, keeps);
-        return 0;
-    }
-    Overlay *base = NULL;
-    for (size_t k = 0; k < noverlay; k++)
-        if (overlays[k].index == i) base = &overlays[k];
-    uint64_t n = base ? base->size : entry(i).size, off = 0;
-    PlatFile *f = NULL;
-    uint8_t *mem = NULL;   // a zstd row of a .nup, unpacked
-    int own = 0;           // f was opened here; the image and the .nup containers are shared
-    if (base) f = open_read(base->path), own = 1;
-    else if (nup_mode && nup_rows[i].codec) mem = n && n < (16u << 20) ? nup_unpack(i) : NULL;
-    else if (nup_mode) f = nup_files[nup_rows[i].container], off = nup_rows[i].offset;
-    else if (image) f = image, off = entry(i).offset;
-    else f = open_loose(i), own = 1;
-    void *in = mem ? mem : n && n < (16u << 20) && f ? malloc((size_t)n) : NULL;
-    int ok = in && (mem || read_at(f, in, (uint32_t)n, off) == (int64_t)n);
-    if (f && own) plat_file_close(f);
-    void *out = NULL;
-    size_t out_n = 0;
-    ok = ok && build(in, (size_t)n, &out, &out_n);
-    free(in);
-    if (!ok) {
-        free(out);
-        rt_log("RomFS: %s is not what %s expects; %s", path, what, keeps);
-        return 0;
-    }
-    char dir[2100], file[2200];
-    need(snprintf(dir, sizeof dir, "%s/%s", rt_config()->profile, sub) < (int)sizeof dir, "derived file path");
-    need(snprintf(file, sizeof file, "%s/%s", dir, name) < (int)sizeof file, "derived file path");
-    plat_file_mkdir_p(dir);
-    ok = plat_file_write(file, out, out_n);
-    free(out);
-    PlatFile *r = ok ? open_read(file) : NULL;
-    if (!r) {
-        rt_log("RomFS: cannot write %s; %s", file, keeps);
-        return 0;
-    }
-    Identity id = identity_of(r);
-    plat_file_close(r);
-    char *copy = strdup(file);
-    need(copy != NULL, "overlay path copy");
-    if (base) {
-        free(base->path);
-        base->path = copy;
-        base->size = out_n;
-        base->id = id;
-    } else {
-        if (noverlay == overlay_cap) {
-            overlay_cap = overlay_cap ? overlay_cap * 2 : 16;
-            overlays = realloc(overlays, overlay_cap * sizeof *overlays);
-            need(overlays != NULL, "overlay table");
-        }
-        char *rel = strdup(path);
-        need(rel != NULL, "overlay path copy");
-        overlays[noverlay++] = (Overlay){i, out_n, copy, rel, id};
-    }
-    rt_log("RomFS overlay: %s (%zu bytes, %s) replaces %s", file, out_n, what, base ? "the mod's file" : "the original");
-    return 1;
-}
-
-// The HeapDef table a bigger game resolution needs (resolution.c): its texture heap and that heap's parent grow.
-static void heapdef_overlay(void) {
-    if (res_heap_extra_kib() &&
-        derived_overlay(res_heapdef_path(), "resolution", "grown heaps", "the game keeps its own resolution",
-                        res_heapdef_build))
-        res_heapdef_served();
-}
-
-// Bananza's decoration draw distance (draw_distance.c): draw_distance = 25..400 percent, 100 the game's own.
-// decoration_margin = 0 (the game's 50, or lowered with draw_distance below 100) or 10..200 percent past the view's edges.
-static int draw_percent, draw_margin;
-static int draw_models(const void *in, size_t n, void **out, size_t *out_n) {
-    return dd_build(in, n, draw_percent, 0, 0, out, out_n) > 0;
-}
-static int draw_system(const void *in, size_t n, void **out, size_t *out_n) {
-    return dd_build(in, n, draw_percent, 1, draw_margin, out, out_n) > 0;
-}
-
-static void draw_overlay(void) {
-    if (rt_game_version) return;
-    draw_percent = cfg_int("DKB_DRAW_DISTANCE");
-    draw_margin = cfg_int("DKB_DECORATION_MARGIN");
-    if (draw_margin && (draw_margin < 10 || draw_margin > 200)) {
-        rt_log("RomFS: decoration_margin = %d is outside 10..200; the game's own margin stays", draw_margin);
-        draw_margin = 0;
-    }
-    if (!draw_percent) draw_percent = 100;
-    if (draw_percent < 25 || draw_percent > 400) {
-        rt_log("RomFS: draw_distance = %d is outside 25..400; the game's own distance stays", draw_percent);
-        draw_percent = 100;
-    }
-    const char *keeps = "the game's own decoration distance stays";
-    int models = draw_percent == 100 ||
-                 derived_overlay("ClusteredRendering/ModelSettings.alsarc.zs", "draw", "decoration distance", keeps, draw_models);
-    if (models && (draw_margin || draw_percent < 100))
-        derived_overlay("ClusteredRendering/SystemSettings.alsarc.zs", "draw", "decoration margin", keeps, draw_system);
-}
-
 static int xbox_prompts_ready;    // romfs-patches-xbox/manifest.tsv was next to romfs-index.bin at start
 static int xbox_prompts_active;   // and overlay_init loaded it
 
@@ -911,31 +803,6 @@ static void overlay_init(void) {
     char def[2100], xbox[2100];
     const char *patches = cfg_get("DKB_ROMFS_PATCHES");
     int wide = 0;
-    unsigned out[2];
-    res_wanted(out);
-    // Bananza's edge HUD is a complete overlay, selected at boot just like the
-    // centered layout. Fall back to the centered overlay when it is not installed.
-    if (!patches && !rt_game_version && dkb_wide_output(NULL) &&   // a taller display has no edge HUD
-        !strcmp(cfg_value("DKB_HUD_POSITION"), "edges")) {
-        if (snprintf(def, sizeof def, "%s/romfs-patches-%ux%u-hud-edges/manifest.tsv", index_dir, out[0], out[1]) <
-                (int)sizeof def && plat_file_exists(def)) {
-            def[strlen(def) - strlen("/manifest.tsv")] = 0;
-            patches = def, wide = 1;
-        } else {
-            rt_log("RomFS overlay: edge HUD layout missing for %ux%u; using the centered layout", out[0], out[1]);
-        }
-    }
-    if (!patches && res_wants_wide_overlay(out)) {
-        if (snprintf(def, sizeof def, "%s/romfs-patches-%ux%u/manifest.tsv", index_dir, out[0], out[1]) < (int)sizeof def &&
-            plat_file_exists(def)) {
-            def[strlen(def) - strlen("/manifest.tsv")] = 0;
-            patches = def, wide = 1;
-        } else {
-            rt_log("RomFS overlay: no romfs-patches-%ux%u for this game resolution, the UI keeps its 16:9 layout "
-                   "(tools/%s --aspect %ux%u)", out[0], out[1],
-                   rt_game_version ? "make_romfs_patches.py" : "dkb_wide_layout.py", out[0], out[1]);
-        }
-    }
     // Bananza: keys_prompts_init below decides the Xbox prompts from its letter folders.
     xbox_prompts_ready = rt_game_version &&
         snprintf(xbox, sizeof xbox, "%s/romfs-patches-xbox/manifest.tsv", index_dir) < (int)sizeof xbox &&
@@ -967,8 +834,6 @@ static void overlay_init(void) {
         ps_prompts_init();
         keys_prompts_init();
     }
-    heapdef_overlay();
-    draw_overlay();
     added_init();
     if (noverlay) qsort(overlays, noverlay, sizeof *overlays, overlay_order);
     for (size_t k = 1; k < noverlay; k++)

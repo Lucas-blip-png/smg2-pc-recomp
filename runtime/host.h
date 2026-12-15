@@ -77,7 +77,6 @@ void perf_count(int kind);
 // The Debug tab's totals (ui/menu.cpp): draws recorded by the replay and graphics pipelines built, running since the
 // overlay's counting started (the tab turns it on); pipeline jobs queued or running; stalls the watchdog reported.
 void perf_debug_totals(uint64_t *draws, int64_t *pipes_built);
-uint32_t vk_pipeline_inflight(void);   // vk_pipeline.c
 uint32_t kern_stall_count(void);       // kernel.c
 // DKB_TRACE=perf: a contended acquire of one of the replay's shared locks waited ns (callers time only after a failed
 // try). The perf line counts the waits over 100 us per lock and the longest: slices of parallel passes stalled for
@@ -86,8 +85,6 @@ enum { PERF_LOCK_TEXTURE, PERF_LOCK_POOL, PERF_LOCK_MIRROR, PERF_LOCK_GEN, PERF_
 void perf_lock_wait(int lock, uint64_t ns);
 void perf_present(uint64_t frame);
 void perf_summary_flush(void);                  // prints the frame-time summary of the running period (exit); the 60 s lines come from perf_present
-void gfx_exit_log(void);                        // back end's lines for the exit summary (weak no-op in prof_win.c)
-int vk_backend_selftest(void);                  // replay write-back deduplication cases; failures (vk_backend.c)
 void perf_gpu_wait(uint64_t t0);                // a wait for a GPU fence ended (any thread; the render thread's also counts as PERF_FENCE)
 // GPU side of the 60-frame perf line, filled by the graphics back end when it set perf_gpu_stats. gpu_ns: GPU busy time
 // since the previous call (timestamp queries, overlaps counted once), have_gpu 0 when the device has no timestamps.
@@ -377,37 +374,6 @@ void account_uid(uint64_t out[2]);                         // the local user's n
 // ---- movies (ov_movie.c)
 void movie_tick(Cpu *c);                                   // at every present, on the presenting guest thread: hands
                                                            // decoded movie frames over when due, signals their events
-// ---- game resolution (resolution.c): DKB_OUTPUT_RES, DKB_RENDER_SCALE
-uint64_t res_heap_extra_bytes(void);                       // added to the application pool (mem_init), 2 MiB steps
-uint64_t res_heap_extra_kib(void);                         // added to the HeapDef texture heap and its parent; 0 = none
-int res_heapdef_build(const void *in, size_t n, void **out, size_t *out_n);   // the HeapDef table (.byml.zs) with
-                                                           // the grown heaps, malloc'd; 0 = cannot (logged)
-void res_heapdef_served(void);                             // romfs.c serves the grown table
-int res_heapdef_grown(void);                               // 1 once romfs.c serves it
-const char *res_heapdef_path(void);                        // the game's HeapDef table in the RomFS
-void res_init(void);                                       // after rt_patches_init: the patch page and the sets
-void dkb_wide_init(void);                                  // Bananza-only virtual display and camera patch values
-uint64_t dkb_wide_heap_extra_kib(void);                    // Bananza: what the render-target pool needs added to GSys
-int dkb_native_aa(void);                                   // Bananza: the game's upscale step runs at full size now
-int dkb_native_aa_issued_by(uint64_t caller);              // ... and a dispatch issued at that guest address is it
-void dkb_native_aa_live(void);                             // re-read the Upscaler setting (frame_step_present)
-// The 3D scene ratio DKB_DLSS_MODE names (dlaa 1.0, quality 1.5, balanced 1.724, performance 2.0, ultra_performance
-// 3.0); 0 for auto or a word that is none of them.
-float dkb_dlss_mode_ratio(const char *mode);
-int dkb_ui_overlay(void);                                  // wider than 16:9, or taller with Vert+
-int dkb_wide_fov(int pct);                                 // DKB_FOV through the Vert+ sites; 0 without them
-int dkb_wide_output(unsigned out[2]);                      // active mode; optional output gets its size or the stock size
-void dkb_wide_upscale_output(unsigned out[2]);             // Bananza: the size the game's upscaler writes
-int res_sizes(unsigned out[2], unsigned scene[2]);         // the output and scene sizes in effect (the game's own
-                                                           // until res_init switched the sets on). Bananza: the game's
-                                                           // upscaler output and input; 0 (both zero) when none ran
-                                                           // in the last 120 presents
-void res_note_upscaler(unsigned in_w, unsigned in_h, unsigned out_w, unsigned out_h);   // Bananza: a dispatch of the
-                                                           // game's upscaler (vk_exec_draw.c op_dispatch)
-int res_is_16x9(unsigned w, unsigned h);                   // within 1% of 16:9 (the test res_init and romfs.c share)
-int res_wants_wide_overlay(const unsigned out[2]);         // not 16:9 on a game version with the camera aspect patch
-void res_wanted(unsigned out[2]);                          // the output size DKB_OUTPUT_RES asks for
-void res_fov_live(void);                                   // DKB_FOV to the camera (set fov); on a settings change
 // ---- code patches (patches.c) and the frame step (frame_rate.c)
 void rt_patches_init(void);                                // after ldr_load: switches from the environment, the patch
                                                            // page committed; logs the sets
@@ -440,14 +406,11 @@ int rt_knob(const char *name, const char *def);
 #define RT_KNOB_ON(mode) ((mode) == 2 ? rt_ab() : (mode))
 void frame_step_present(uint64_t display_ns, uint64_t phase_ns, int interval); // display time, pacer phase, 60 Hz ticks
 // ---- boot (boot.c, main.c)
-typedef struct { const char *exefs, *romfs, *profile; int boot; double seconds; const char *shot, *gpu; } RtConfig;
-                                                           // romfs: directory with romfs.bin and index.json;
-                                                           // frames: --frames N (0 = no limit); shot: --shot
-                                                           // PATH; gpu: DKB_GPU
+typedef struct { const char *exefs, *romfs, *profile; int boot; double seconds; } RtConfig;
+                                                           // romfs: directory with romfs.bin and index.json
 const RtConfig *rt_config(void);
 // 8-bit RGBA PNG with stored deflate blocks (boot.c); logs and skips the picture when the file cannot be written.
 void rt_write_png(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h);
-void rt_shots_drain(void);   // waits (at most 2 s) for the DKB_SHOTS writer threads (boot.c series_shot)
 void rt_boot_event(const char *what, Cpu *c, const char *detail);   // checkpoint log; "nvn" ends --boot
 void rt_boot(void);                                        // boot.c
 // Modes of galaxy.exe. main.c has run mem_init and parsed the paths; each mode calls ldr_load itself if it needs the
@@ -456,24 +419,4 @@ void rt_boot(void);                                        // boot.c
 int probe_cfg(void);                                       // cfg_probe.c
 int probe_dpi(void);                                       // dpi_probe_win.c (Windows only)
 int probe_loader(void), probe_kernel(void), probe_ipc(void), probe_ipc_lifetime(void), probe_services(void), probe_fs(void);
-int probe_gfx_abi(void);                                   // gfx_abi_probe.c
-int probe_vkdevice(void);                                 // vk_device.c
-int probe_nvn(void), probe_nvn_tex(void);                  // nvn_probe.c, nvn_tex_probe.c
-int probe_window(void);                                    // gfx_window_probe.c
-int probe_shader(void);                                    // gfx_shader.c
-int probe_geometry_shader(void);                           // gfx_geometry_probe.c: original GS service/cache roundtrip
-int probe_vkgeometry(void);                                // vk_geometry_probe.c: original ordinary-GS replay/readback
-int probe_vkgeometry_passthrough(void);                    // original portable-passthrough replay/readback
-int probe_vkgeometry_ordering(void);                       // original portable producer/barrier/indirect in one submission
-int probe_census_dir(char *dir, size_t n);                 // gfx_shader_probe.c: build/<version>/shaders for the probes
-int probe_vkmem(void), probe_vkexec(void), probe_astc(void);                 // tex_probe.c, vk_exec_probe.c, astc_probe.c
-int probe_vkcopy_astc(void);                              // vk_copy_probe.c: original ASTC copy replay/readback
-int probe_vkpool(void);                                   // vk_pool_probe.c: original descriptor-pool sampling
-int probe_vkreset(void);                                  // vk_reset_probe.c: original indirect reset ordering
-int probe_vkclear(void);                                                  // vk_clear_probe.c
 int probe_movie(void);                                     // movie_probe.c: host VP9 movie::Decoder on one RomFS movie
-int probe_splash(void);                                    // vk_splash.c: the start-up screen drawn in states and sizes
-int vk_pipeline_prepare_shaders(void);                     // vk_pipeline.c: --prepare-shaders (tools/prepare_shaders.py)
-int vk_pipeline_translate_shaders(void);                  // vk_pipeline.c: --translate-shaders (installer/bananza.py)
-int vk_pipeline_warm_shaders(void);                       // vk_pipeline.c: --warm-shaders (tools/build_game.py)
-int vk_pipeline_warm_shaders_if_needed(void);             // vk_pipeline.c: --warm-shaders-if-needed (launcher)

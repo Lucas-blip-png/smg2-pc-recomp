@@ -12,9 +12,17 @@ import shutil
 import subprocess
 import tempfile
 
-from nvn2_compute_c0_test import function
-
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def function(source, start):
+    """The C function of source that starts with start, through its closing brace."""
+    begin = source.index(start)
+    depth, end = 1, source.index('{', begin) + 1
+    while depth:
+        depth += (source[end] == '{') - (source[end] == '}')
+        end += 1
+    return source[begin:end]
 
 FIXTURE = r"""
 #include <ctype.h>

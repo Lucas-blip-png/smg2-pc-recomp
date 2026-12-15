@@ -24,12 +24,15 @@
 #include "host.h"
 #include "platform/platform.h"
 #include "ui/menu.h"
-#include "vk.h"
+#include <vulkan/vulkan.h>
 
 typedef uint64_t (VKAPI_PTR *VkFn10)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
                                       uint64_t, uint64_t);
 
-extern GfxStats gfx_counters;
+// Every vkQueueSubmit and vkQueuePresentKHR on the shared queue, the game's and the menu's uploads, holds this lock.
+static PlatRMutex g_ql;
+void vk_queue_lock(void) { plat_rmutex_lock(&g_ql); }
+void vk_queue_unlock(void) { plat_rmutex_unlock(&g_ql); }
 
 // The guest's allocation callbacks at argument `at` (-1: the command has none) are dropped, logged once per command.
 static void drop_allocator(Cpu *c, int at, const char *name) {
@@ -874,9 +877,10 @@ static void ov_queue_present(Cpu *c) {
     vk_queue_unlock();
     uint64_t n = __atomic_add_fetch(&gfx_counters.frames, 1, __ATOMIC_RELAXED);
     if (n == 1 || n % 3600 == 0) rt_log("vk guest: %llu presents", (unsigned long long)n);
-    perf_present(n);   // frame times, the perf overlay and the stall watchdog, as vk_backend.c's presents do
+    perf_present(n);   // frame times, the perf overlay and the stall watchdog
     uint64_t now = plat_now_ns();
     frame_step_present(now, now, 1);   // the game clock of DKB_INPUT_SCRIPT and the world clock: one 60 Hz tick per present
+    rt_frame_presented(n);             // --seconds S ends the run here
     ret_x(c, VK_SUCCESS);
 }
 

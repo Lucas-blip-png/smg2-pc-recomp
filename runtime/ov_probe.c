@@ -1109,13 +1109,6 @@ static void child_main(Cpu *c) {
         return;
     }
     uint8_t *buf = guest_alloc(0x1000);
-    if (!strcmp(child_mode, "nvn")) {
-        uint64_t known = CALL("nvnBootstrapLoader", U("nvnDeviceGetProcAddress"));
-        uint64_t unknown = CALL("nvnBootstrapLoader", U("nvnNoSuchProc"));
-        printf("child nvn: known %#llx expected %#llx unknown %#llx\n", (unsigned long long)known,
-               (unsigned long long)nvn_proc_address("nvnDeviceGetProcAddress"), (unsigned long long)unknown);
-        return;
-    }
     if (!strcmp(child_mode, "opus")) CALL("codec.Decode", U(buf), U(buf + 8), U(buf + 16), U(buf + 64), 0x100, U(buf + 0x800), 16);
     else if (!strcmp(child_mode, "font-address")) CALL("pl.GetSharedFontAddress", 0);
     else if (!strcmp(child_mode, "font-size")) CALL("pl.GetSharedFontSize", 0);
@@ -1141,17 +1134,6 @@ static void probe_children(void) {
     CHECK(same, "the second run's account UID differs (exit %u): %s", code, out);
     printf("account: UID %016llx%016llx in %s/account.uid, the same in a second run: %s\n",
            (unsigned long long)probe_uid[1], (unsigned long long)probe_uid[0], rt_config()->profile, same ? "yes" : "NO");
-
-    // nvnBootstrapLoader returns the synthetic address of a proc (nvn_procs.c), 0 for an unknown name
-    code = run_child("nvn", NULL, out, sizeof out);
-    unsigned long long known = 0, expected = 0, unknown = 1;
-    p = strstr(out, "child nvn: ");
-    parsed = p && sscanf(p, "child nvn: known %llx expected %llx unknown %llx", &known, &expected, &unknown) == 3;
-    int nvn_ok = parsed && code == 0 && known && known == expected && unknown == 0;
-    CHECK(nvn_ok, "child nvn: exit %u, output: %s", code, out);
-    if (nvn_ok) ov("nvnBootstrapLoader")->calls++;
-    printf("nvnBootstrapLoader: nvnDeviceGetProcAddress -> %#llx (proc table %#llx), unknown name -> %#llx\n", known,
-           expected, unknown);
 
     for (int i = 0; i < NFATAL; i++) {
         code = run_child(fatals[i].child, fatals[i].env, out, sizeof out);

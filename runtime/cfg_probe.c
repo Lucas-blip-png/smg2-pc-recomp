@@ -579,12 +579,7 @@ int probe_cfg(void) {
     }
     CHECK(listed >= 30, "the defaults table was walked");
 
-    // dlss_mode names a scene ratio; presets: the table by level, below the environment and galaxy.ini
-    CHECK(dkb_dlss_mode_ratio("dlaa") == 1.0f && dkb_dlss_mode_ratio("quality") == 1.5f &&
-              dkb_dlss_mode_ratio("balanced") > 1.72f && dkb_dlss_mode_ratio("balanced") < 1.73f &&
-              dkb_dlss_mode_ratio("performance") == 2.0f && dkb_dlss_mode_ratio("ultra_performance") == 3.0f &&
-              dkb_dlss_mode_ratio("auto") == 0 && dkb_dlss_mode_ratio("nonsense") == 0,
-          "dlss_mode: the name gives the scene ratio, auto and a typo give none");
+    // presets: the table by level, below the environment and galaxy.ini
     int parts[3];
     CHECK(cfg_preset_score(8192, 32768, 16, 0, parts) == 3 && parts[0] == 3 && parts[1] == 5 && parts[2] == 5,
           "preset score: 8 GB card, 32 GB, 16 logical -> 3");

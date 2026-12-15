@@ -14,15 +14,15 @@
 #include <SDL3/SDL.h>
 
 #include "cfg.h"
+#include "gfx.h"
 #include "host.h"
 #include "input.h"
 #include "input_libusb.h"
 #include "input_map.h"
 #include "input_script.h"
 #include "input_wsys.h"
-#include "nvn_api.h"
 #include "ui/menu.h"
-#include "vk.h"
+#include <vulkan/vulkan.h>
 #include "platform/platform.h"
 #include "scenario_save.h"
 #include "switch_rumble.h"
@@ -119,7 +119,6 @@ static void rec_note_open(const char *path);
 
 void input_file_opened(const char *path) {
     rec_note_open(path);
-    dkb_map_file_opened(path);
     const char *want = __atomic_load_n(&wait_file, __ATOMIC_ACQUIRE);
     if (want && path && strstr(path, want)) plat_xchg32(&wait_file_hit, 1);
 }

@@ -1,10 +1,8 @@
 // Adapted from MacNativeGames games/totk/runtime/frontend.m (nn::vi, lines 345-359) and gfx_bridge.c (nv, lines
-// 74-86) @ b75be8cf (MIT, Copyright (c) 2026 MacNativeGames contributors). The nvnBootstrapLoader stop takes the place
-// of MacNativeGames' NVN entry (third_party/d2r_gfx/gfx/nvn/hle_nvn.c:115-118); no code of it is copied.
+// 74-86) @ b75be8cf (MIT, Copyright (c) 2026 MacNativeGames contributors).
 // Graphics bring-up:
-//   nv::*        record the game's allocator callbacks and graphics work memory (guest addresses) for the NVN layer
+//   nv::*        record the game's allocator callbacks and graphics work memory (guest addresses)
 //   nn::vi::*    display, layer and native window identities; the vsync event is bound here
-//   nvnBootstrapLoader   the end of --boot (rt_boot_event "nvn"); otherwise the synthetic address of an NVN proc (nvn_procs.c)
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -235,20 +233,6 @@ HOST_OVERRIDE("_ZN2nn2vi52SetLayerNextHdrStandardContentLuminanceRangeMetadataEP
 HOST_OVERRIDE("_ZN2nn2vi35SetLayerNextHdrContentGamutMetadataEPNS0_5LayerENS0_15HdrContentGamutE", ov_hdr_gamut);
 HOST_OVERRIDE("_ZN2nn2vi39SetLayerNextHdrToSdrToneMappingMetadataEPNS0_5LayerENS0_14HdrToneMappingE", ov_hdr_tonemap);
 
-// void *nvnBootstrapLoader(const char *name): the first NVN call
-static void ov_nvn_bootstrap(Cpu *c) {
-    const char *name = arg_p(c, 0);
-    if (!name) name = "(null)";
-    static int32_t first = 1;
-    if (rt_config()->boot && plat_xchg32(&first, 0)) rt_boot_event("nvn", c, name);   // ends --boot; returns
-                                                                                                // when --seconds goes on
-    ret_x(c, nvn_proc_address(name));
-}
-
-// The NVN procs need their synthetic addresses before hostfn_seal; the loader seals at the end of rt_boot, so the
-// registration runs at start-up instead of through boot.c.
-__attribute__((constructor)) static void ov_nvn_procs_register(void) { nvn_procs_register(); }
-
 HOST_OVERRIDE("_ZN2nv20SetGraphicsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_", ov_graphics_allocator);
 HOST_OVERRIDE("_ZN2nv18InitializeGraphicsEPvm", ov_initialize_graphics);
 HOST_OVERRIDE("_ZN2nv9InitCheckEv", ov_init_check);
@@ -258,4 +242,3 @@ HOST_OVERRIDE("_ZN2nn2vi18OpenDefaultDisplayEPPNS0_7DisplayE", ov_open_display);
 HOST_OVERRIDE("_ZN2nn2vi11CreateLayerEPPNS0_5LayerEPNS0_7DisplayE", ov_create_layer);
 HOST_OVERRIDE("_ZN2nn2vi15GetNativeWindowEPPvPNS0_5LayerE", ov_native_window);
 HOST_OVERRIDE("_ZN2nn2vi20GetDisplayVsyncEventEPNS_2os15SystemEventTypeEPNS0_7DisplayE", ov_vsync_event);
-HOST_OVERRIDE("nvnBootstrapLoader", ov_nvn_bootstrap);

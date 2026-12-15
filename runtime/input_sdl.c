@@ -25,7 +25,7 @@
 static SDL_Window *win;
 static volatile uint8_t key_held[KEY_COUNT];
 static uint64_t wheel_until[2];   // plat_now_ns() until which KEY_WHEEL_UP / KEY_WHEEL_DOWN read as held (event thread writes)
-static volatile int32_t esc_held, f8_held, focused;
+static volatile int32_t esc_held, focused;
 static volatile int32_t mouse_dx, mouse_dy;   // relative motion since the last ikb_mouse_take, whole counts
 static float rem_x, rem_y;                    // window thread: the fractions SDL reported beyond them
 static volatile int32_t captured;             // relative mouse mode is on
@@ -126,7 +126,6 @@ uint32_t input_key_char(int key) {
     return k & SDLK_SCANCODE_MASK ? 0 : (uint32_t)k;   // a keycode with the mask bit names no character
 }
 
-int input_flight_key(void) { return focused && f8_held; }
 
 // ---- the cursor (window thread)
 static void cursor_apply(void) {
@@ -187,7 +186,6 @@ void input_sdl_event(const SDL_Event *e) {
             // Esc is unbound in the game layout: it releases the cursor and opens the menu (ui/menu_sdl.cpp)
             if (down && !e->key.repeat && !(cur_rel & CUR_REL)) plat_xchg32(&cur_rel, CUR_REL | CUR_ESC);
         }
-        if (e->key.scancode == SDL_SCANCODE_F8) plat_xchg32(&f8_held, down);
         int k = key_of_sc(e->key.scancode);
         if (k) key_held[k] = (uint8_t)down;
         break;
@@ -233,7 +231,6 @@ void input_sdl_event(const SDL_Event *e) {
         plat_xchg32(&cur_rel, CLICK_CAPTURE ? CUR_REL : 0);   // coming back captures at a click (macOS) or at once
         memset((void *)key_held, 0, sizeof key_held);   // the key-ups go elsewhere
         plat_xchg32(&esc_held, 0);
-        plat_xchg32(&f8_held, 0);
         break;
     }
     cursor_apply();
