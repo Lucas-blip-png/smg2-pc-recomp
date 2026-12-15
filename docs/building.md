@@ -13,8 +13,6 @@ Versions are the ones the build was verified with; newer patch releases are fine
 | Tool | Version | Install | Used for |
 |---|---|---|---|
 | MSYS2 UCRT64 | clang/lld 23.1.3 | msys2.org installer to `C:\msys64`, packages below | compiling the generated C and the runtime |
-| Visual Studio Build Tools | 2026, C++ workload, Windows SDK 10.0.26100 | winget `Microsoft.VisualStudio.BuildTools` with `--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended` | the linker .NET NativeAOT calls |
-| .NET SDK | 10.0 | winget `Microsoft.DotNet.SDK.10` | the shader translator (`dkb_xlate.exe`) |
 | Vulkan SDK | 1.4.363 | winget `KhronosGroup.VulkanSDK` | validation layers, `vulkaninfo` |
 | uv | 0.13 | standalone installer from astral.sh | the two Python environments |
 
@@ -29,8 +27,6 @@ vulkan-memory-allocator,vulkan-validation-layers,shaderc,spirv-tools} base-devel
 
 PATH:
 
-- Add `C:\Program Files (x86)\Microsoft Visual Studio\Installer` to the user PATH: NativeAOT needs `vswhere.exe`, or
-  the publish fails at the link step (MSB3073).
 - Another `cmake` or `ninja` earlier on PATH (a 32-bit winlibs MinGW, for example) is picked up by accident. The build
   scripts call Ninja from `C:\msys64\ucrt64\bin` themselves; from a shell, put `C:\msys64\ucrt64\bin` first.
 
@@ -58,13 +54,7 @@ of them.
    folder at `build\extracted\smg2v131\exefs`; the RomFS folder can stay where it is (`--romfs`). `build_game.py`
    checks both against `tools\data\expected-smg2v131.json`.
 
-4. Shader translator (once; no game files). This publishes `build\xlate\dkb_xlate.exe`:
-
-   ```powershell
-   .venv\Scripts\python tools\build_xlate.py
-   ```
-
-5. Lift the modules to C, write the RomFS overlay (the frame-rate fix), then compile and link
+4. Lift the modules to C, write the RomFS overlay (the frame-rate fix), then compile and link
    `build\<ver>\galaxy.exe`:
 
    ```powershell
@@ -88,18 +78,7 @@ of them.
    `build\<ver>\romfs-patches-xbox` ([controls.md](controls.md), "Xbox button prompts"); `build_game.py` copies it next
    to `galaxy.exe` like `romfs-patches`.
 
-6. Prepare the shaders (once per build folder and translator). It needs `refs\MacNativeGames` (`tools\fetch_refs.sh`)
-   for the shared shader list:
-
-   ```powershell
-   .venv-py314\Scripts\python tools\prepare_shaders.py build\<ver> --version <ver>
-   ```
-
-   Without this step the first launch compiles shaders and pipelines during play and stutters until the caches fill.
-   The AMD driver keeps its pipeline cache per exe path and holds a limited amount: preparing another build folder can
-   evict this one's. `galaxy.exe --warm-shaders` rebuilds it from the shader cache.
-
-7. Run. The game keeps running when its window loses the focus (`assume_focus = 1` in `galaxy.ini`, the default; the
+5. Run. The game keeps running when its window loses the focus (`assume_focus = 1` in `galaxy.ini`, the default; the
    Game tab switches it). With 0 it pauses, as it does on the Switch when Home is pressed.
 
    ```powershell
@@ -112,9 +91,8 @@ Settings live in `galaxy.ini` next to `galaxy.exe` ([galaxy.ini.example](../gala
 ### Portable folder
 
 `.venv\Scripts\python tools\package_build.py --version <ver>` writes `build\<ver>-portable`, which runs on another of
-your machines without MSYS2, Python or .NET. `romfs.bin` stays out unless you pass `--with-romfs`; otherwise put it in
-`romfs\` next to the exe or point `DKB_ROMFS` at its folder. Run `galaxy.exe --prepare-shaders` once in the copied
-folder. The folder holds code and data derived from your game: for your own machines only.
+your machines without MSYS2 or Python. `romfs.bin` stays out unless you pass `--with-romfs`; otherwise put it in
+`romfs\` next to the exe or point `DKB_ROMFS` at its folder. The folder holds code and data derived from your game: for your own machines only.
 
 ## Linux (in progress)
 
@@ -135,7 +113,7 @@ Requirements:
 
   ```sh
   pacman -S --needed clang lld ninja make sdl3 opus libvpx zstd vulkan-headers vulkan-icd-loader \
-      vulkan-validation-layers shaderc spirv-tools dotnet-sdk uv git tk
+      vulkan-validation-layers shaderc spirv-tools uv git tk
   ```
 
   `tk` is for the setup window (`installer.gui`): Arch's `python` package leaves Tcl/Tk out, and without it the window
@@ -149,7 +127,7 @@ Requirements:
   ```sh
   sudo dnf install --skip-unavailable clang lld ninja-build make SDL3-devel opus-devel libvpx-devel \
       libzstd-devel vulkan-headers vulkan-loader-devel vulkan-validation-layers vulkan-tools spirv-tools \
-      libstdc++-static dotnet-sdk-10.0 uv git
+      libstdc++-static uv git
   ```
 
   `libstdc++-static` is the easy one to miss: the Linux link line carries `-l:libstdc++.a`, and Fedora's
@@ -157,13 +135,9 @@ Requirements:
   `unable to find library -l:libstdc++.a`. VMA is the same story as on Arch. Fedora 44 ships no Python 3.12,
   so `uv python install 3.12` comes before `uv venv --python 3.12 .venv` in the step above.
 
-  NativeAOT needs nothing extra there: `dotnet publish -r linux-x64 -p:PublishAot=true` finds the system
-  `clang` and `lld` and links the shader translator without `--llvm` or `--sysroot`.
-
 The steps are the Windows ones with POSIX paths: `.venv/bin/python` in place of `.venv\Scripts\python`, and `dkb` in
 place of `galaxy.exe`. `build_game.py` takes clang, lld and Ninja from PATH (or the ones in `<dir>/bin` with
-`--toolchain <dir>`) and links against the system libraries, with `libstdc++` static and an `$ORIGIN` rpath. `tools/prepare_shaders.py` reads the shader list from
-`refs/MacNativeGames` at `origin/HEAD`, which must be the pinned commit with its history (the list format changed later).
+`--toolchain <dir>`) and links against the system libraries, with `libstdc++` static and an `$ORIGIN` rpath.
 
 The probes open a window, so from an SSH session they need the desktop session's display, or they stop at `gpu 0
 skipped: no graphics+compute+present queue family`: on Wayland `XDG_RUNTIME_DIR=/run/user/$(id -u)
@@ -210,10 +184,8 @@ Requirements:
   Homebrew's LLVM supplies Clang and `llvm-ar` (the build picks `/opt/homebrew/opt/llvm/bin` when it exists); Apple's
   Clang is not used. Homebrew ships no Vulkan Memory Allocator header, so `build_game.py` fetches the pinned 3.4.0 copy
   into `toolchain/vma/` as it does on Linux.
-- The .NET 10 SDK for the shader translator.
 
-The steps are the Windows ones with POSIX paths; `tools/build_xlate.py` builds `build/xlate/dkb_xlate` for
-`osx-<machine>`, since NativeAOT targets the host OS only. `build_game.py` links against `/opt/homebrew/lib` and puts
+The steps are the Windows ones with POSIX paths. `build_game.py` links against `/opt/homebrew/lib` and puts
 `@executable_path` first on the rpath, so a release can carry its own `libMoltenVK.dylib`.
 
 Memory: macOS has no write watch (nothing like `GetWriteWatch` or userfaultfd's write protection), so the CPU's writes
@@ -274,8 +246,7 @@ MSL there. MoltenVK (`DKB_GPU=vulkan`, the default) is unchanged and stays the d
 ## Checks
 
 `.venv\Scripts\python tools\test.py` runs every check listed in `tests\manifest.toml` that this machine can run, and
-names the missing tool or device for each one it skips. Tiers: 0 Python only, 1 host toolchain (Clang, SPIR-V tools,
-the translator), 2 a Vulkan device, 3 your dump or your build of the game. The default is `--tier 0-2`; add
+names the missing tool or device for each one it skips. Tiers: 0 Python only, 1 host toolchain (Clang, SPIR-V tools), 2 a Vulkan device, 3 your dump or your build of the game. The default is `--tier 0-2`; add
 `--tier 0-3` for the game-file checks, `--area geometry` or test names to narrow it, `--changed` for the tests mapped
 to the files changed since a revision, `--list` to see what would run, and `--tools` to see where each tool was found.
 
@@ -286,7 +257,7 @@ else the MSYS2 UCRT64 defaults. Logs go to `build\test\runner\<name>.log` and th
 fails today for a known reason gets `known_failure`, so it shows as XFAIL until it passes.
 
 Tier 3 executable probes default to `build/dkb100/galaxy.exe` on Windows. When testing another build, pass
-`--set game_exe=build/<name>/galaxy.exe` and, if applicable, `--set xlate=build/<name>/dkb_xlate.exe`; otherwise the
+`--set game_exe=build/<name>/galaxy.exe`; otherwise the
 probes can test an older executable than the one just built.
 
 Before a commit:
@@ -323,10 +294,6 @@ Runtime probes, each a mode of `galaxy.exe` (the list is at the top of `runtime/
 part of `--probe-vkexec` translate shaders of the census below: they look for `build/<ver>/shaders/jobs.json` of the
 exe's own version first, then of the other one. On macOS a probe that opens a window needs a desktop session, because
 the SDL video driver initialises on the process's main thread.
-
-Shaders: `.venv-py314\Scripts\python tools\shader_census.py --version <ver> --translate` extracts every Maxwell shader
-to `build\<ver>\shaders\` and runs it through the translator and `spirv-val`; failure groups go to `failures.txt`.
-`tools\xlate_smoke.py` checks the translator alone, without game files.
 
 ## Reverse engineering (optional)
 

@@ -12,15 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3 python3-venv python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
-# .NET 10 SDK for the shader translator (NativeAOT).
-RUN wget -q https://dot.net/v1/dotnet-install.sh -O /tmp/dotnet-install.sh \
-    && chmod +x /tmp/dotnet-install.sh \
-    && /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet \
-    && ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet \
-    && rm /tmp/dotnet-install.sh
-ENV DOTNET_ROOT=/usr/share/dotnet
-# dotnet's first-time use configurer writes to ~/.dotnet; the container runs as the invoking (non-root) user whose
-# home would otherwise be /, so point HOME at a writable directory.
+# The container runs as the invoking (non-root) user whose home would otherwise be /, so point HOME at a writable
+# directory.
 ENV HOME=/tmp
 
 # Pillow for the window icon. Ubuntu 24.04 marks its system Python as externally managed (PEP 668); this container is

@@ -8,7 +8,7 @@ Release (docs/installer.md "Release layout"), root = the unpacked folder:
     llvm/                   llvm-mingw (bin/clang.exe)
     runtime/                libgalaxyrt.a, the headers, install-side sources (romfs.c, patches.c, ov_zstd.c) and galaxy.ico; runtime/deps/ holds
                             include/ + lib/ of Vulkan, SDL3, Opus, libvpx and VMA (build_game.py --deps)
-    bin/                    dkb_xlate.exe (+ dkb_xlate.id), ninja.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll
+    bin/                    ninja.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll
     galaxy.ini.example
     VERSION                 the release version, one line
     temp/                   the default temp folder (created)
@@ -20,7 +20,7 @@ against), runtime/deps/ with include/ and the static Opus, libvpx and zstd, bin/
 Dev mode, root = a repository checkout (no python/python.exe): build/py314-embed/py/python.exe (the embeddable
 Python the release ships, with the same packages), else this Python; toolchain/llvm-mingw-*/ and toolchain/deps-mingw;
 runtime/ as the sources with build/install-rtlib/libgalaxyrt.a (tools/build_game.py --make-runtime-lib --out
-build/install-rtlib); MSYS2 UCRT64 ninja.exe; build/xlate/dkb_xlate.exe; build/install-temp. The version is VERSION with -dev and the commit:
+build/install-rtlib); MSYS2 UCRT64 ninja.exe; build/install-temp. The version is VERSION with -dev and the commit:
 0.1.0-dev+973c626. On Linux, dev mode takes clang, lld and ninja from PATH and the system's libraries (no deps folder, no SDL3 copy).
 """
 import os
@@ -48,7 +48,6 @@ class Layout:
     runtime: Path         # runtime headers and install-side sources
     runtime_lib: Path     # libgalaxyrt.a
     ninja: Path
-    xlate: Path           # dkb_xlate.exe; a dkb_xlate.id beside it is copied too
     dlls: tuple = field(default_factory=tuple)
     ini_example: Path | None = None
     temp: Path | None = None
@@ -77,7 +76,6 @@ def release_layout(root):
         llvm=root / 'llvm', deps=root / 'runtime' / 'deps', runtime=root / 'runtime',
         runtime_lib=root / 'runtime' / 'libgalaxyrt.a',
         ninja=root / 'bin' / ('ninja' + EXE),
-        xlate=root / 'bin' / ('dkb_xlate' + EXE),
         dlls=(root / 'bin' / 'SDL3.dll', root / 'bin' / 'libopus-0.dll') if WIN else (root / 'bin' / 'libSDL3.so.0',),
         ini_example=root / 'galaxy.ini.example',
         # Linux: None, the install folder's .setup-temp (installer/cli.py): the AppImage is mounted read-only, and on
@@ -102,7 +100,6 @@ def dev_layout(root):
         llvm=trees[-1] if trees else root / 'toolchain' / 'llvm-mingw-missing', deps=deps,
         runtime=root / 'runtime', runtime_lib=root / 'build' / 'install-rtlib' / 'libgalaxyrt.a',
         ninja=UCRT / ('ninja' + EXE),
-        xlate=root / 'build' / 'xlate' / ('dkb_xlate' + EXE),
         dlls=tuple(sorted((deps / 'bin').glob('*.dll'))),
         ini_example=root / 'galaxy.ini.example', temp=root / 'build' / 'install-temp')
 
@@ -125,7 +122,6 @@ def dev_layout_posix(root):
         llvm=Path(clang).parent.parent if clang else root / 'toolchain' / 'clang-missing', deps=None,
         runtime=root / 'runtime', runtime_lib=root / 'build' / 'install-rtlib' / 'libgalaxyrt.a',
         ninja=Path(ninja) if ninja else root / 'toolchain' / 'ninja-missing',
-        xlate=root / 'build' / 'xlate' / 'dkb_xlate',
         ini_example=root / 'galaxy.ini.example', temp=root / 'build' / 'install-temp')
 
 

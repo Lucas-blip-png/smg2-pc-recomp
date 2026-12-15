@@ -148,8 +148,6 @@ def main(argv=None):
     ap.add_argument('--deps', type=Path, help='build dependency directory with include/ and lib/')
     ap.add_argument('--ninja', type=Path, help='Ninja executable')
     ap.add_argument('--dll-dir', type=Path, help='runtime DLL directory (Windows)')
-    ap.add_argument('--translator', type=Path, help='prebuilt translator, with matching .id beside it')
-    ap.add_argument('--dotnet', type=Path, help='portable .NET 10 dotnet executable, when building the translator')
     ap.add_argument('--renhdrum', choices=('on', 'off'),
                     help='Bananza: off: do not fetch RenHDrum (its library, installer/renhdrum.py) and leave files already next '
                          'to the game alone; on (the default): fetch it. A later setup keeps the choice')

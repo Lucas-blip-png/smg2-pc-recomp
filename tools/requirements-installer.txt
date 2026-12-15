@@ -1,5 +1,5 @@
 # Packages of the release's bundled Python 3.14.9 (tools/make_release.py): what the installer steps import.
-# numpy: recomp/gen.py. lz4: recomp/nso.py, tools/shader_census.py.
+# numpy: recomp/gen.py. lz4: recomp/nso.py.
 numpy==2.5.4
 lz4==4.4.5
 zstandard==0.25.0; python_version < "3.14"

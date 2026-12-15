@@ -5,9 +5,9 @@
     python tools/test.py --area nvn,geometry
     python tools/test.py nvn2-compute-c0    names or globs (fnmatch) of tests
     python tools/test.py --list             what would run, and why anything would be skipped
-    python tools/test.py --set cc=C:/llvm/bin/clang.exe --set xlate=build/xlate/dkb_xlate.exe
+    python tools/test.py --set cc=C:/llvm/bin/clang.exe
 
-Tiers: 0 = Python only, 1 = host toolchain (Clang, spirv-val, the shader translator), 2 = a Vulkan device,
+Tiers: 0 = Python only, 1 = host toolchain (Clang, spirv-val), 2 = a Vulkan device,
 3 = your dump or your build of the game, 4 = scripted game runs. A test whose tools or device are missing is reported as
 SKIP with the reason; it never passes silently. A test that exits 77 is skipped too, with its last
 output line as the reason. A test with `known_failure` in the manifest is XFAIL while it fails and
@@ -140,16 +140,6 @@ TOOLS = {
     'vulkan_include': ('include root with vulkan/ and vma/', lambda: _deps() and _deps() / 'include'),
     'vulkan_library': ('Vulkan import library', _vulkan_library),
     'layer_path': ('folder with VkLayer_khronos_validation.json', _layer_dir),
-    'dotnet': ('dotnet with the .NET 10 SDK', lambda: _first(ROOT / 'toolchain' / 'dotnet' / ('dotnet' + EXE),
-                                                            _which('dotnet'))),
-    'xlate': ('shader translator (python tools/build_xlate.py)',
-              lambda: _first(ROOT / 'build' / 'xlate' / ('dkb_xlate' + EXE))),
-    'xlate_defined_minmax': ('translator built with defined float min/max (python tools/build_xlate.py '
-                             '--defined-float-minmax --out build/xlate-defined-minmax)',
-                             lambda: _first(ROOT / 'build' / 'xlate-defined-minmax' / ('dkb_xlate' + EXE))),
-    'xlate_baseline':('an unmodified translator build to compare against (set it explicitly)', lambda: None),
-    'ryu_src': ('the patched translator sources build_xlate.py prepared',
-                lambda: _first(ROOT / 'build' / 'xlate' / 'ryujinx')),
     'exefs': ('your dump\'s ExeFS folder (main, sdk, main.npdm)', _exefs),
     'game_exe': ('your build of the game (tools/build_game.py)', lambda: _first(ROOT / 'build' / 'dkb100' / ('galaxy' + EXE))),
 }
@@ -394,25 +384,6 @@ def write_junit(path, results, tests):
     Path(path).write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
-def stale_translator(exe):
-    """Why the translator exe is older than its sources (tools/xlate, the vendored Ryujinx, build_xlate.py), or None.
-    A test run against a stale translator tests the old shader code: after a merge or a patch, translator tests then
-    fail (or pass) for the wrong reason."""
-    if not exe or not Path(exe).is_file():
-        return None
-    built = Path(exe).stat().st_mtime
-    newest, which = 0.0, None
-    for rel in ('tools/xlate', 'tools/vendor/ryujinx', 'tools/build_xlate.py'):
-        p = ROOT / rel
-        for f in ([p] if p.is_file() else p.rglob('*') if p.is_dir() else []):
-            if f.is_file() and '__pycache__' not in f.parts and f.stat().st_mtime > newest:
-                newest, which = f.stat().st_mtime, f
-    if which is not None and newest > built + 2:
-        return (f'the translator {Path(exe)} is older than {which.relative_to(ROOT)}: its tests check old shader code. '
-                f'Rebuild it (python tools/build_xlate.py) or point at a newer one (--set xlate=build/<name>/dkb_xlate.exe)')
-    return None
-
-
 # ---------------------------------------------------------------- --changed: the tests a change can affect
 
 # The source paths each area's tests cover (fnmatch on repository-relative paths with /). A test also covers the files
@@ -427,15 +398,15 @@ AREA_PATHS = {
     'audio': ['runtime/audio*', 'runtime/audren*', 'runtime/ov_codec*'],
     'nvn': ['runtime/nvn*', 'runtime/gfx*', 'runtime/vk_exec*'],
     'geometry': ['runtime/vk_exec_draw.c', 'runtime/gfx_shader.c', 'runtime/nvn_geometry*', 'runtime/nvn2_lower*',
-                 'runtime/third_party/eglantine/*', 'tools/xlate/*', 'tools/vendor/ryujinx/*', 'tools/build_xlate.py'],
-    'shaders': ['tools/xlate/*', 'tools/vendor/ryujinx/*', 'tools/build_xlate.py', 'runtime/gfx_shader.c',
+                 'runtime/third_party/eglantine/*'],
+    'shaders': ['runtime/gfx_shader.c',
                 'runtime/nvn2_lower*', 'runtime/third_party/eglantine/*', 'tools/*shader*', 'tools/inspect_spirv*',
                 'tools/fragment_output*'],
     'descriptors': ['runtime/vk_*', 'runtime/gfx*'],
     'gfx': ['runtime/vk_*', 'runtime/gfx*', 'runtime/tex*', 'runtime/astc*', 'runtime/stencil*'],
     'tools': ['tools/*.py', 'tools/input/*', 'tests/scenarios/*'],
     'installer': ['installer/*', 'tools/build_game.py', 'tools/make_release*.py'],
-    'scenario': ['runtime/*', 'tools/xlate/*', 'tools/vendor/ryujinx/*', 'tools/scenario.py', 'tools/save_warp.py',
+    'scenario': ['runtime/*', 'tools/scenario.py', 'tools/save_warp.py',
                  'tools/perf_check.py', 'tests/scenarios/*', 'tools/input/*'],
 }
 # Changes that no test checks: documents and CI files. Anything else that matches no area or test runs everything.
@@ -558,9 +529,6 @@ def main():
     gpu_desc = ', '.join(f'{d["name"]} (driver {d["driver"]})' for d in gpu) if gpu else (gpu_reason or 'not needed')
     print(f'DKB tests at {git_revision()}: {len(todo)} to run, {len(results)} skipped; tiers {args.tier}; '
           f'GPU: {gpu_desc}', flush=True)
-    old = stale_translator(tools.get('xlate')) if any('xlate' in t['tools'] for t in todo) else None
-    if old:
-        print(f'warning: {old}', flush=True)
 
     lock = threading.Lock()
     width = max(len(t['name']) for t in selected)

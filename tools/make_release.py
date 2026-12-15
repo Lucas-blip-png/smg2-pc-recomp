@@ -2,7 +2,7 @@
 
     .venv-py314\\Scripts\\python tools\\make_release.py [--out build/release/Galaxy-Setup] [--zip]
 
-Needs generated/dkb100 and build/xlate (--game dkb, the only game, is the default): --out defaults to
+Needs generated/dkb100 (--game dkb, the only game, is the default): --out defaults to
 build/release/Galaxy-Setup and a bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it
 Galaxy-Launcher.exe and galaxy-release.txt, the manifest the launcher updates from (write_launcher_release). The folder
 carries every runtime source instead of libgalaxyrt.a and has no hactool.
@@ -17,8 +17,7 @@ cached in toolchain/release-dl/ and checked against the sha256 in PINS; a mismat
     llvm/      llvm-mingw, x86_64 only, the files clang and lld need to compile and link galaxy.exe
     runtime/   every runtime source (compiled per install), deps/ (headers and import libraries of SDL3, Opus, libvpx,
                Vulkan and VMA)
-    bin/       dkb_xlate.exe (+ .id), SDL3.dll (built here with libusb, build_sdl), libusb-1.0.dll,
-               libopus-0.dll, ninja.exe
+    bin/       SDL3.dll (built here with libusb, build_sdl), libusb-1.0.dll, libopus-0.dll, ninja.exe
     recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, LICENSE, LICENSE-MIT, galaxy.ini.example
     VERSION    the repository's VERSION plus the commit, 0.1.0+973c626; the installer's release string
     Galaxy-Setup.exe  installer/launcher/launcher.c built with llvm/ (-mwindows): starts python/pythonw.exe -m
@@ -106,20 +105,17 @@ LLVM_SKIP_DIRS = {'aarch64-w64-mingw32', 'armv7-w64-mingw32', 'i686-w64-mingw32'
 LLVM_SKIP_SUFFIXES = {'.idl', '.tlb'}
 
 # tools/ files the installer steps run (and what they import), copied from the repo.
-TOOLS_FILES = ['build_game.py', 'check_content.py', 'hostmem.py', 'make_romfs_patches.py',
-               'pack_shader_cache.py', 'prepare_shaders.py', 'romfs_index.py', 'shader_census.py', 'shader_list.py',
+TOOLS_FILES = ['build_game.py', 'check_content.py', 'hostmem.py', 'make_romfs_patches.py', 'romfs_index.py',
                'ultrawide_layout.py']
 TOOLS_DIRS = ['data']   # data/: expected hashes
 RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 
 # Bananza builds the whole runtime from source at install time (installer/bananza.py, build_game.py --full-build), so
-# the folder carries every runtime source and the translator's inputs instead of libgalaxyrt.a.
+# the folder carries every runtime source instead of libgalaxyrt.a.
 GAME = 'dkb'
 GAMES = {'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
-DKB_TOOLS_FILES = ['build_xlate.py', 'dkb_pack_romfs.py', 'dkb_shader_census.py', 'dkb_wide_layout.py',
+DKB_TOOLS_FILES = ['dkb_pack_romfs.py', 'dkb_wide_layout.py',
                    'extract_nup.py', 'extract_nx.py', 'dkb_ps_prompts.py']   # extract_nup, extract_nx: .nup and .nx input
-# vendor/ryujinx, xlate: the translator identity hashes these.
-DKB_TOOLS_DIRS = ['vendor/ryujinx', 'xlate']
 
 PROBES = ['--probe-kernel', '--probe-vkexec', '--probe-nvn-tex', '--probe-shader']
 
@@ -371,11 +367,6 @@ def build_sdl(llvm_bin, ninja, exe='.exe'):
 def build_bin(out, sdl):
     b = out / 'bin'
     b.mkdir(parents=True, exist_ok=True)
-    for f in ('dkb_xlate.exe', 'dkb_xlate.id'):
-        src = MAIN_ROOT / 'build' / 'xlate' / f
-        if not src.is_file():
-            sys.exit(f'{src}: missing; build the shader translator with: .venv\\Scripts\\python tools\\build_xlate.py')
-        shutil.copy2(src, b / f)
     shutil.copy2(sdl / 'bin' / 'SDL3.dll', b / 'SDL3.dll')
     shutil.copy2(unpack('libusb') / 'ucrt64' / 'bin' / 'libusb-1.0.dll', b / 'libusb-1.0.dll')   # SDL3.dll loads it
     shutil.copy2(unpack('opus') / 'ucrt64' / 'bin' / 'libopus-0.dll', b / 'libopus-0.dll')
@@ -455,10 +446,8 @@ def copy_tools(out):
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
     for f in DKB_TOOLS_FILES:
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
-    for d in TOOLS_DIRS + DKB_TOOLS_DIRS:
-        # The translator identity (build_xlate.py identity) hashes every file under vendor/ryujinx, README.md included.
-        copy_tree(ROOT / 'tools' / d, out / 'tools' / d,
-                  lambda r, d=d: '__pycache__' in r or (r.endswith('.md') and d != 'vendor/ryujinx'))
+    for d in TOOLS_DIRS:
+        copy_tree(ROOT / 'tools' / d, out / 'tools' / d, lambda r: '__pycache__' in r or r.endswith('.md'))
 
 
 def build_sources(out, *, setup_program=None):
@@ -636,8 +625,7 @@ def sizes(out):
 def commit_time():
     """The commit's time (Unix seconds): every file of a release folder is stamped with it. A fixed date for all releases
     let a folder unpacked over an older one keep the older Python byte code: the interpreter takes a __pycache__ entry
-    whose recorded source time and size match, and a source edited without changing its size (build_xlate.py's patch
-    count, 23 to 24) matched. The installer then ran the old code and stopped at its first step with exit code 1."""
+    whose recorded source time and size match, and a source edited without changing its size matched. The installer then ran the old code and stopped at its first step with exit code 1."""
     r = subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%ct', 'HEAD'], capture_output=True, text=True)
     if r.returncode or not r.stdout.strip().isdigit():
         sys.exit('no commit time: not a git checkout')
