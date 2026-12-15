@@ -109,15 +109,16 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       code for reference).
   - [x] Bananza's camera, HUD and map screen modules, and the menu's Bananza-only picture rows (draw distance,
         shadows, HUD) (#13).
-  - [ ] Bananza's widescreen (dkb_wide), its installer, patches-dkb*, the dkb targets; the dkb-* workflows become
-        galaxy-*.
+  - [ ] Bananza's widescreen (dkb_wide), its installer (with the shader translator tools/xlate, the shader census and
+        cache scripts, fsr4fi), patches-dkb*, the dkb targets; the dkb-* workflows become galaxy-*.
   - [x] The NVN path and what only it uses: the NVN front end, the NVN-to-Vulkan back end, the shader translator's
         runtime side, ASTC, the upscalers and frame generation, Metal, the start-up screen, the flight recorder, the
         `--shot`/`DKB_SHOTS` captures, `DKB_GPU`, the graphics probes and their tests; the menu lost its Graphics tab
         and the NVN rows of the others. 587 files, 203,790 lines out. vk_guest.c is the only graphics path;
         `--seconds S` now ends a Galaxy run (10 s: 601 frames, 0 validation errors). File select still at 26 s.
-  - [ ] The NVN tools: tools/xlate, the shader census, cache and replay scripts, fsr4fi, flight_view, the native
-        asset converters, and their tests.
+  - [x] The NVN analysis tools: flight_view, hdr_frame_stats, geometry_body_footprint, the native asset converters,
+        xlate_smoke and replay_shader_failure, with their 5 tests (tier 0: 30 pass, 3 skip, 1 xfail). The translator
+        (tools/xlate), the shader census and cache scripts and fsr4fi feed the Bananza installer and go with it below.
   - [x] Menu texts (ui_text) and cfg keys left without a reader: 248 cfg keys and the preset table out, 257 text ids
         (1027 entries) out, galaxy.ini.example 276 lines shorter. File select at 26 s, 0 validation errors, F1 tabs draw.
   - [ ] The TotK targets and patches, and boot.c's TotK checkpoints.
