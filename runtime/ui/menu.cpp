@@ -224,7 +224,7 @@ static VkFormat g_vk_fmt;
 static float g_font_scale;        // the scale of the uploaded font atlas; 0 when none is uploaded
 static float g_style_scale;       // the scale the style was last sized for
 static ImGuiStyle g_base_style;   // the menu's style at 1080 lines
-static int g_theme = -1;          // the DKB_MENU_THEME g_base_style was made for: 1 dk, 0 classic, -1 none yet
+static int g_theme = -1;          // the DKB_MENU_THEME g_base_style was made for: 1 galaxy, 0 classic, -1 none yet
 static uint64_t g_last_ns;
 static uint64_t g_cost_ns, g_cost_frames;   // CPU time of layout and recording while open, logged per 600 frames
 
@@ -239,44 +239,44 @@ static float menu_scale(uint32_t h) {
     return ((float)h >= least ? (float)h : least) / 1080.0f * (float)pct / 100.0f;
 }
 
-// DKB_MENU_THEME: "classic" the SavageWindRecomp colours (dark green panels, gold accents), anything else the Donkey Kong
-// look (dk): jungle-bark panels with a lighter bark border, banana yellow for headings and the cursor, cream text, the
-// DK tie's red for the tab underline and the header strip. The rows' own colours are option_rows.cpp's palettes.
+// DKB_MENU_THEME: "classic" the SavageWindRecomp colours (dark green panels, gold accents), anything else the galaxy
+// look: night-blue panels with a lighter blue border, star gold for headings and the cursor, pale blue-white text, and
+// a violet line under the header strip and the selected tab. The rows' own colours are option_rows.cpp's palettes.
 static ImVec4 rgb(int r, int g, int b, float a = 1) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); }
 
-static void style_dk(ImGuiStyle &s) {
+static void style_galaxy(ImGuiStyle &s) {
     s.WindowRounding = 10; s.PopupRounding = 10; s.FrameRounding = 6; s.GrabRounding = 6; s.TabRounding = 6;
     s.ChildRounding = 8; s.ScrollbarRounding = 8;
     s.WindowBorderSize = 2; s.PopupBorderSize = 2; s.FrameBorderSize = 1;
     ImVec4 *c = s.Colors;
-    ImVec4 banana = rgb(246, 197, 43), bark = rgb(107, 74, 42);
-    c[ImGuiCol_WindowBg] = rgb(42, 26, 14, 0.96f);
-    c[ImGuiCol_PopupBg] = rgb(42, 26, 14, 0.98f);
-    c[ImGuiCol_Border] = bark;
-    c[ImGuiCol_Text] = rgb(243, 233, 210);
-    c[ImGuiCol_TextDisabled] = rgb(190, 168, 138);
-    c[ImGuiCol_FrameBg] = rgb(59, 38, 20);
-    c[ImGuiCol_FrameBgHovered] = rgb(82, 54, 28);
-    c[ImGuiCol_FrameBgActive] = rgb(98, 64, 30);
-    c[ImGuiCol_Button] = rgb(84, 54, 26);
-    c[ImGuiCol_ButtonHovered] = rgb(122, 77, 28);
-    c[ImGuiCol_ButtonActive] = rgb(138, 86, 28);
-    c[ImGuiCol_Tab] = rgb(59, 38, 20);
-    c[ImGuiCol_TabHovered] = rgb(122, 77, 28);
-    c[ImGuiCol_TabSelected] = rgb(92, 58, 26);
+    ImVec4 gold = rgb(255, 214, 90), edge = rgb(64, 72, 140);
+    c[ImGuiCol_WindowBg] = rgb(14, 16, 40, 0.96f);
+    c[ImGuiCol_PopupBg] = rgb(14, 16, 40, 0.98f);
+    c[ImGuiCol_Border] = edge;
+    c[ImGuiCol_Text] = rgb(234, 236, 255);
+    c[ImGuiCol_TextDisabled] = rgb(160, 168, 210);
+    c[ImGuiCol_FrameBg] = rgb(26, 30, 70);
+    c[ImGuiCol_FrameBgHovered] = rgb(40, 46, 104);
+    c[ImGuiCol_FrameBgActive] = rgb(52, 60, 130);
+    c[ImGuiCol_Button] = rgb(34, 40, 92);
+    c[ImGuiCol_ButtonHovered] = rgb(58, 66, 150);
+    c[ImGuiCol_ButtonActive] = rgb(72, 82, 180);
+    c[ImGuiCol_Tab] = rgb(26, 30, 70);
+    c[ImGuiCol_TabHovered] = rgb(58, 66, 150);
+    c[ImGuiCol_TabSelected] = rgb(44, 52, 120);
     c[ImGuiCol_TabDimmed] = c[ImGuiCol_Tab];
     c[ImGuiCol_TabDimmedSelected] = c[ImGuiCol_TabSelected];
-    c[ImGuiCol_TabSelectedOverline] = c[ImGuiCol_TabDimmedSelectedOverline] = ImVec4(0, 0, 0, 0);   // layout_menu draws a red underline
-    c[ImGuiCol_NavCursor] = banana;
-    c[ImGuiCol_Separator] = bark;
+    c[ImGuiCol_TabSelectedOverline] = c[ImGuiCol_TabDimmedSelectedOverline] = ImVec4(0, 0, 0, 0);   // layout_menu draws a violet underline
+    c[ImGuiCol_NavCursor] = gold;
+    c[ImGuiCol_Separator] = edge;
     c[ImGuiCol_ScrollbarBg] = rgb(0, 0, 0, 0.25f);
-    c[ImGuiCol_ScrollbarGrab] = rgb(140, 100, 56);
-    c[ImGuiCol_ScrollbarGrabHovered] = rgb(190, 140, 70);
-    c[ImGuiCol_ScrollbarGrabActive] = banana;
+    c[ImGuiCol_ScrollbarGrab] = rgb(80, 90, 170);
+    c[ImGuiCol_ScrollbarGrabHovered] = rgb(110, 120, 210);
+    c[ImGuiCol_ScrollbarGrabActive] = gold;
     c[ImGuiCol_ModalWindowDimBg] = rgb(0, 0, 0, 0.55f);
 }
 
-static void style_init(ImGuiStyle &s, bool dk) {
+static void style_init(ImGuiStyle &s, bool galaxy) {
     ImGui::StyleColorsDark(&s);
     s.WindowRounding = 14; s.FrameRounding = 8; s.GrabRounding = 8; s.TabRounding = 8; s.ChildRounding = 10;
     s.WindowPadding = ImVec2(28, 22); s.FramePadding = ImVec2(14, 8); s.ItemSpacing = ImVec2(14, 12);
@@ -296,7 +296,7 @@ static void style_init(ImGuiStyle &s, bool dk) {
     c[ImGuiCol_TabSelectedOverline] = gold;
     c[ImGuiCol_NavCursor] = gold;
     c[ImGuiCol_Separator] = ImVec4(0.30f, 0.36f, 0.30f, 1);
-    if (dk) style_dk(s);
+    if (galaxy) style_galaxy(s);
     c[ImGuiCol_Header] = c[ImGuiCol_Button];
     c[ImGuiCol_HeaderHovered] = c[ImGuiCol_ButtonHovered];
     c[ImGuiCol_HeaderActive] = c[ImGuiCol_ButtonActive];
@@ -1322,7 +1322,7 @@ static void tab_menu(float scale) {
                                      UI_MENU_LANGNAME_ZH_HANS,
                                      UI_MENU_LANGNAME_PT_BR};
     opt_choice("DKB_MENU_LANG", UI_MENU_MENU_LANG, langs, 5, UI_MENU_MENU_LANG_DESC);
-    static const UiTextId themes[] = {UI_MENU_THEME_DK, UI_MENU_THEME_CLASSIC};
+    static const UiTextId themes[] = {UI_MENU_THEME_GALAXY, UI_MENU_THEME_CLASSIC};
     opt_choice("DKB_MENU_THEME", UI_MENU_THEME, themes, 2, UI_MENU_THEME_DESC);
     opt_toggle("DKB_MENU_HINT", UI_MENU_HINT, UI_MENU_HINT_DESC);
     opt_end();
@@ -1524,33 +1524,28 @@ static void tab_advanced(float scale) {
     }
 }
 
-// A hand of bananas drawn from crescents (quads along a curved centre line): three fanned out from a brown stem at
-// stem, about 1.7 s wide.
-static void draw_bananas(ImDrawList *dl, ImVec2 stem, float s) {
-    const int N = 14;
-    const float R = 0.95f * s, wmax = 0.34f * s, pi = 3.14159265f;
-    const ImU32 cols[3] = {IM_COL32(222, 165, 30, 255), IM_COL32(255, 214, 80, 255), IM_COL32(246, 197, 43, 255)};
-    const int order[3] = {0, 2, 1};   // the middle one on top
-    for (int k = 0; k < 3; k++) {
-        int b = order[k];
-        float rot = (b - 1) * 0.5f, cr = cosf(rot), sr = sinf(rot);
-        ImVec2 outer[N + 1], inner[N + 1];
-        for (int i = 0; i <= N; i++) {
-            float t = (float)i / N, a = pi - t * 1.45f, wd = wmax * (0.2f + 0.8f * sinf(pi * (0.1f + 0.8f * t)));
-            float dx = cosf(a), dy = sinf(a), px = R + R * dx, py = R * dy;
-            float ox = px + dx * wd * 0.5f, oy = py + dy * wd * 0.5f, ix = px - dx * wd * 0.5f, iy = py - dy * wd * 0.5f;
-            outer[i] = ImVec2(stem.x + ox * cr - oy * sr, stem.y + ox * sr + oy * cr);
-            inner[i] = ImVec2(stem.x + ix * cr - iy * sr, stem.y + ix * sr + iy * cr);
-        }
-        for (int i = 0; i < N; i++) {
-            ImVec2 q[4] = {outer[i], outer[i + 1], inner[i + 1], inner[i]};
-            dl->AddConvexPolyFilled(q, 4, cols[b]);
-        }
-        ImVec2 tip((outer[N].x + inner[N].x) * 0.5f, (outer[N].y + inner[N].y) * 0.5f);
-        dl->AddCircleFilled(tip, wmax * 0.2f, IM_COL32(74, 47, 24, 255));
+// The port's star (as in runtime/galaxy.ico): a five-pointed star of radius r around c, an orange rim under a gold body,
+// and a small white sparkle at its upper right. Drawn as triangles, since ImGui fills convex shapes only.
+static void star_shape(ImDrawList *dl, ImVec2 c, float r, ImU32 col) {
+    ImVec2 out[5], in[5];
+    for (int i = 0; i < 5; i++) {
+        float a = -1.5707963f + i * 1.2566371f, b = a + 0.6283185f;
+        out[i] = ImVec2(c.x + r * cosf(a), c.y + r * sinf(a));
+        in[i] = ImVec2(c.x + 0.47f * r * cosf(b), c.y + 0.47f * r * sinf(b));
     }
-    dl->AddRectFilled(ImVec2(stem.x - 0.12f * s, stem.y - 0.2f * s), ImVec2(stem.x + 0.12f * s, stem.y + 0.06f * s),
-                      IM_COL32(92, 58, 26, 255), 0.05f * s);
+    dl->AddConvexPolyFilled(in, 5, col);
+    for (int i = 0; i < 5; i++) dl->AddTriangleFilled(out[i], in[i], in[(i + 4) % 5], col);
+}
+
+static void draw_star(ImDrawList *dl, ImVec2 c, float r) {
+    star_shape(dl, c, r, IM_COL32(214, 130, 20, 255));
+    star_shape(dl, ImVec2(c.x, c.y + 0.03f * r), r * 0.84f, IM_COL32(255, 214, 90, 255));
+    ImVec2 s(c.x + 1.05f * r, c.y - 0.75f * r);
+    float k = 0.3f * r, w = 0.07f * r;
+    dl->AddTriangleFilled(ImVec2(s.x, s.y - k), ImVec2(s.x + w, s.y), ImVec2(s.x - w, s.y), IM_COL32_WHITE);
+    dl->AddTriangleFilled(ImVec2(s.x, s.y + k), ImVec2(s.x - w, s.y), ImVec2(s.x + w, s.y), IM_COL32_WHITE);
+    dl->AddTriangleFilled(ImVec2(s.x - k, s.y), ImVec2(s.x, s.y - w), ImVec2(s.x, s.y + w), IM_COL32_WHITE);
+    dl->AddTriangleFilled(ImVec2(s.x + k, s.y), ImVec2(s.x, s.y + w), ImVec2(s.x, s.y - w), IM_COL32_WHITE);
 }
 
 // Text drawn bold (twice, a pixel apart) and letter-spaced, with a drop shadow; ASCII and two-byte characters only.
@@ -1569,17 +1564,17 @@ static float draw_display(ImDrawList *dl, ImVec2 pos, float size, ImU32 col, con
     return x - pos.x;
 }
 
-// The dk theme's title strip: dark bark with the DK tie's red under it, the bananas, the game and port name in a bold
+// The galaxy theme's title strip: night blue with a violet line under it, the star, the game and port name in a bold
 // display look (Roboto Medium, thickened and spaced) and the version at the right.
-static void header_dk(float scale, const char *version) {
+static void header_galaxy(float scale, const char *version) {
     ImDrawList *dl = ImGui::GetWindowDrawList();
     ImVec2 p = ImGui::GetCursorScreenPos();
     float w = ImGui::GetContentRegionAvail().x, fs = ImGui::GetFontSize(), hh = fs * 2.0f, tie = 4 * scale;
-    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + hh), IM_COL32(200, 40, 30, 255), 8 * scale);
-    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + hh - tie), IM_COL32(26, 15, 8, 255), 8 * scale, ImDrawFlags_RoundCornersTop);
-    draw_bananas(dl, ImVec2(p.x + hh * 0.5f, p.y + hh * 0.14f), hh * 0.82f);
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + hh), IM_COL32(150, 90, 230, 255), 8 * scale);
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + hh - tie), IM_COL32(8, 10, 28, 255), 8 * scale, ImDrawFlags_RoundCornersTop);
+    draw_star(dl, ImVec2(p.x + hh * 0.85f, p.y + (hh - tie) * 0.52f), hh * 0.4f);
     float size = fs * 1.2f, tx = p.x + hh * 2.0f, ty = p.y + (hh - tie - size) * 0.5f;
-    draw_display(dl, ImVec2(tx, ty), size, IM_COL32(246, 197, 43, 255), "DONKEY KONG BANANZA  \xC2\xB7  PC RECOMP", 2.5f * scale,
+    draw_display(dl, ImVec2(tx, ty), size, IM_COL32(255, 214, 90, 255), "SUPER MARIO GALAXY 2  \xC2\xB7  PC RECOMP", 2.5f * scale,
                  1.2f * scale);
     float vw = ImGui::CalcTextSize(version).x;
     dl->AddText(ImVec2(p.x + w - vw - 14 * scale, p.y + (hh - tie - fs) * 0.5f), ImGui::GetColorU32(ImGuiCol_TextDisabled),
@@ -1724,7 +1719,7 @@ static void layout_menu(const MenuTarget &target, float scale, bool had_popup) {
     char version[96];
     snprintf(version, sizeof version, menu_text(UI_MENU_VERSION), rt_port_version, rt_game_display);
     if (g_theme == 1) {
-        header_dk(scale, version);
+        header_galaxy(scale, version);
     } else {
         ImGui::TextColored(opt_accent(), "%s", menu_text(UI_MENU_TITLE));
         ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - ImGui::CalcTextSize(version).x);
@@ -1746,10 +1741,10 @@ static void layout_menu(const MenuTarget &target, float scale, bool had_popup) {
             snprintf(label, sizeof label, "  %s  ###tab%d", menu_text(kTabNames[k]), k);   // the id stays per language
             if (!ImGui::BeginTabItem(label, nullptr, g_tab_request == k ? ImGuiTabItemFlags_SetSelected : 0)) continue;
             g_tab = k;
-            if (g_theme == 1) {   // the DK tie's red under the selected tab
+            if (g_theme == 1) {   // the header's violet under the selected tab
                 ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
                 ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(a.x + 6 * scale, b.y - 5 * scale),
-                                                          ImVec2(b.x - 6 * scale, b.y - 1 * scale), IM_COL32(200, 40, 30, 255),
+                                                          ImVec2(b.x - 6 * scale, b.y - 1 * scale), IM_COL32(150, 90, 230, 255),
                                                           2 * scale);
             }
             if (g_focus_page == k) {
@@ -2316,11 +2311,11 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
         set_open(0);
         return 0;
     }
-    int dk = strcmp(cfg_value("DKB_MENU_THEME"), "classic") != 0;   // live: the next frame has the new look
-    if (dk != g_theme) {
-        style_init(g_base_style, dk);
-        opt_theme(dk);
-        g_theme = dk;
+    int galaxy = strcmp(cfg_value("DKB_MENU_THEME"), "classic") != 0;   // live: the next frame has the new look
+    if (galaxy != g_theme) {
+        style_init(g_base_style, galaxy);
+        opt_theme(galaxy);
+        g_theme = galaxy;
         g_style_scale = 0;
     }
     if (g_style_scale != scale) {

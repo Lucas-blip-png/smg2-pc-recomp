@@ -97,4 +97,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 - [ ] Picture: resolution scale, widescreen.
 - [ ] Linux build.
 - [ ] Installer and RecompLauncher entry.
-- [ ] F1 menu, mods.
+- [ ] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
+      dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
+      errors with both open. Open: the Controls tab still lists DKB's bindings, and the Graphics options (render
+      resolution, upscalers, frame generation) do not reach the forwarded path yet; mods.

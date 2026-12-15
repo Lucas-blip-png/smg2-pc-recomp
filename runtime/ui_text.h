@@ -170,7 +170,7 @@ typedef enum {
 
     // Menu tab
     UI_MENU_MENU_LANG, UI_MENU_MENU_LANG_DESC, UI_MENU_MENU_LANG_AUTO,
-    UI_MENU_THEME, UI_MENU_THEME_DESC, UI_MENU_THEME_DK, UI_MENU_THEME_CLASSIC,
+    UI_MENU_THEME, UI_MENU_THEME_DESC, UI_MENU_THEME_GALAXY, UI_MENU_THEME_CLASSIC,
     UI_MENU_HINT, UI_MENU_HINT_DESC, UI_MENU_HINT_TEXT, UI_MENU_STALE_BUILD,
 
     // Language names, each in its own language and the same in every row (game language and menu language lists)
