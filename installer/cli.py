@@ -1,4 +1,5 @@
-"""Command line: python -m installer --nup FILE --dest DIR [--package DIR] (Bananza 1.0.0 or 3.2.0)
+"""Command line: python -m installer --source DIR --dest DIR [--package DIR] (a folder holding exefs/ and romfs/ of
+              Super Mario Galaxy 2 1.3.1)
               or python -m installer --exefs DIR --romfs DIR --dest DIR [--package DIR]
 
 A first install needs the game files. On a folder with galaxy-install.json (resume after a cancel or failure, or update
@@ -7,8 +8,6 @@ only when the extraction has to run again. Prints JSON events on stdout (events.
 lines RecompLauncher reads. Exit code: 0 done, 1 failed, 2 bad command line, 3 cancelled (Ctrl+C or Ctrl+Break).
 """
 import argparse
-import os
-import re
 import sys
 from pathlib import Path
 
@@ -41,41 +40,13 @@ def child_dir(folder, name):
     return None
 
 
-AOC_MAX = 32   # runtime/aoc_romfs.c looks at aoc-0 .. aoc-31 (tools/extract_nup.py)
-
-
-def dlc_folder(path):
-    """--dlc folder as (RomFS root, aoc index, why): the root is its romfs/ folder if it has one, else the folder; the
-    index is the number runtime/aoc_romfs.c looks for as aoc-<index>. An add-on's title id is the application id plus
-    0x1000 plus the index, and the application id's low 12 bits are clear, so the index is the low 12 bits of a
-    16-digit title id in the folder's path. An id whose low 12 bits are 0 (the base game's, or an index 0 nobody can
-    tell from it) is passed over; with none, the index is 1, the first add-on. ValueError names what is wrong."""
-    root = child_dir(path, 'romfs') or path
-    if not any(not n.startswith('.') for _, _, names in os.walk(root) for n in names):
-        raise ValueError(f'--dlc {path}: no files in it')
-    for part in reversed(path.resolve().parts):
-        for found in re.finditer(r'(?<![0-9A-Fa-f])[0-9A-Fa-f]{16}(?![0-9A-Fa-f])', part):
-            index = int(found.group(), 16) & 0xFFF
-            if not index:
-                continue
-            if index >= AOC_MAX:
-                raise ValueError(f'--dlc {path}: the title id {found.group()} gives add-on index {index}, outside '
-                                 f'0..{AOC_MAX - 1}')
-            return root, index, f'title id {found.group()} in the folder name'
-    return root, 1, 'no title id in the folder name, so the first add-on'
-
-
 def source_inputs(source):
-    """--source as (nup, exefs, romfs): a file is a .nup, a folder holds exefs/ and romfs/. RecompLauncher hands over
-    the player's copy as one path of either kind. None when it is neither."""
-    if source.is_file():
-        return source, None, None
+    """--source as (exefs, romfs): a folder that holds exefs/ and romfs/ (RecompLauncher hands over the player's copy
+    as one path). None when it is not one."""
     if not source.is_dir():
         return None
     exefs, romfs = child_dir(source, 'exefs'), child_dir(source, 'romfs')
-    if exefs is None or romfs is None:
-        return None
-    return None, exefs, romfs
+    return None if exefs is None or romfs is None else (exefs, romfs)
 
 
 def forget_prepared(argv):
@@ -106,13 +77,6 @@ def main(argv=None):
     ap.prepare = '--prepare' in (sys.argv[1:] if argv is None else argv)
     if ap.prepare:
         forget_prepared(sys.argv[1:] if argv is None else list(argv))
-    ap.add_argument('--update', type=Path,
-                    help='a separately dumped 3.2.0 update .nup for the game given with --source, or with no '
-                         '--source the one already built in --dest')
-    ap.add_argument('--dlc', type=Path,
-                    help='Bananza: a separately dumped add-on content .nup, like --update, or the add-on content extracted '
-                         'to a folder (its romfs/ folder, or the files themselves); it works beside a game .nup and '
-                         'beside exefs/ and romfs/ folders')
     ap.add_argument('--lang', help='game language, a Switch language code (en-US, en-GB, ja, de, ru, ...)')
     ap.add_argument('--dest', type=Path, required=True, help='install folder')
     ap.add_argument('--root', type=Path, help='release folder or repository (default: the folder above installer/)')
@@ -120,26 +84,17 @@ def main(argv=None):
                                               'the install folder on Linux, build/install-temp in a repository)')
     ap.add_argument('--verify', action='store_true', help='hash every kept file, also those this release made')
     ap.add_argument('--clean', action='store_true',
-                    help='Bananza: delete the kept build files (generated C, objects, logs) of the install in --dest')
+                    help='delete the kept build files (generated C, objects, logs) of the install in --dest')
     ap.add_argument('--uninstall', action='store_true',
-                    help='Bananza: remove the install in --dest and its build files; keeps profile/ and galaxy.ini')
+                    help='remove the install in --dest and its build files; keeps profile/ and galaxy.ini')
     ap.add_argument('--delete-saves', action='store_true', help='with --uninstall: also delete profile/ and galaxy.ini')
-    ap.add_argument('--game', choices=('bananza',), help='game profile (.nup and folder inputs select Bananza)')
-    ap.add_argument('--nup', type=Path, action='append',
-                    help='Bananza .nup container (base 1.0.0, with or without update 3.2.0). Repeat it to give the base, '
-                         'the update and the add-on content as separate files')
-    ap.add_argument('--nup-package', choices=('latest', 'base'),
-                    help='what to install from the .nup: latest (default: the newest update, as Eglantine runs it) '
-                         'or base (1.0.0 even when the container also holds an update)')
-    ap.add_argument('--exefs', type=Path, help='Bananza 1.0.0 or 3.2.0 ExeFS folder')
-    ap.add_argument('--romfs', type=Path, help='Bananza loose RomFS folder or packed romfs.bin/index.json folder')
+    ap.add_argument('--exefs', type=Path, help='Super Mario Galaxy 2 1.3.1 ExeFS folder')
+    ap.add_argument('--romfs', type=Path, help='RomFS folder (loose files, or a packed romfs.bin/index.json folder)')
     ap.add_argument('--romfs-in-place', action='store_true',
-                    help='Bananza: the game reads the --romfs folder where it is instead of a 9 GB packed copy in the '
-                         'install; the folder must stay there (romfs_dir in galaxy.ini). With --nup the game reads the files out '
-                         'of the .nup files, which must stay there (romfs_nup in galaxy.ini; not for .nx)')
+                    help='the game reads the --romfs folder where it is instead of a packed copy in the install; '
+                         'the folder must stay there (romfs_dir in galaxy.ini)')
     ap.add_argument('--source', type=Path,
-                    help='Bananza: a .nup file or a folder containing exefs/ and romfs/. With a file, '
-                         'add --nup for each separately dumped update or add-on')
+                    help='a folder containing exefs/ and romfs/ (replaces --exefs and --romfs)')
     ap.add_argument('--prepare', action='store_true',
                     help='for RecompLauncher (recomplauncher.json): print "progress <0..1> <text>" lines instead of '
                          'JSON events')
@@ -149,52 +104,21 @@ def main(argv=None):
     ap.add_argument('--ninja', type=Path, help='Ninja executable')
     ap.add_argument('--dll-dir', type=Path, help='runtime DLL directory (Windows)')
     ap.add_argument('--renhdrum', choices=('on', 'off'),
-                    help='Bananza: off: do not fetch RenHDrum (its library, installer/renhdrum.py) and leave files already next '
+                    help='off: do not fetch RenHDrum (its library, installer/renhdrum.py) and leave files already next '
                          'to the game alone; on (the default): fetch it. A later setup keeps the choice')
     ap.add_argument('--add-mod', type=Path, action='append',
                     help='copy a mod .zip into <dest>/mods/ and unpack it (repeatable); nothing is rebuilt')
-    ap.add_argument('--jobs', type=int, default=6, help='Bananza worker limit (default 6)')
+    ap.add_argument('--jobs', type=int, default=6, help='worker limit (default 6)')
     ap.add_argument('--no-update-check', action='store_true',
                     help='do not ask GitHub for a newer release (also DKB_NO_UPDATE_CHECK=1)')
     args = ap.parse_args(argv)
-    # Bananza's separately dumped update and add-on content, each its own option so a failure can name the file the
-    # player picked (recomplauncher.json passes --update={input:update} and --dlc={input:dlc}).
-    args.addons, args.dlc_dirs = [], []
-    if args.update:
-        args.addons.append(('update', args.update))
-        args.update = None
-    if args.dlc:
-        if args.dlc.is_dir():   # a folder is packed by its own step; a .nup goes with the game's
-            try:
-                args.dlc_dirs.append(dlc_folder(args.dlc))
-            except ValueError as error:
-                ap.error(str(error), wrong_input='dlc')
-        else:
-            args.addons.append(('dlc', args.dlc))
-    # Checked here only beside the copy. Without --source the launcher builds again from what the install kept
-    # (prepare.keeps_copy) and still passes the files the player picked once, which may be deleted along with the
-    # copy: bananza.py preflight drops those the kept build already holds and refuses the others.
-    for name, path in args.addons if args.source else ():
-        if not path.is_file():
-            ap.error(f'--{name} {path}: no such file', wrong_input=name)
-    # The launcher input each file came from, for `wrong-input` lines; a plain --nup beside the copy is none
-    args.input_files = {**{str(p.resolve()): None for p in (args.nup or [])},
-                        **{str(p.resolve()): name for name, p in args.addons}}
     if args.source:
         if args.exefs or args.romfs:
             ap.error('--source replaces --exefs and --romfs')
         found = source_inputs(args.source)
         if found is None:
-            ap.error(f'--source {args.source}: neither a .nup file nor a folder with exefs/ and romfs/ in it',
-                     wrong_input='game')
-        archive, args.exefs, args.romfs = found
-        if archive:
-            args.nup = [archive, *(args.nup or []), *(p for _, p in args.addons)]
-            args.addons = []
-        elif args.addons:
-            name = args.addons[0][0]
-            ap.error(f'--{name}: separate update and DLC files go with a .nup, not with a folder of exefs/ and romfs/',
-                     wrong_input=name)
+            ap.error(f'--source {args.source}: not a folder with exefs/ and romfs/ in it', wrong_input='game')
+        args.exefs, args.romfs = found
 
     if args.delete_saves and not args.uninstall:
         ap.error('--delete-saves needs --uninstall')

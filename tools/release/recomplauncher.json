@@ -6,28 +6,14 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Donkey Kong Bananza .nup (base 1.0.0, with or without the 3.2.0 update and DLC in it), or a folder containing its exefs and romfs",
-      "formats": [{ "type": "file", "extensions": ["nup"] }, { "type": "folder" }],
-      "check": { "ids": ["040074A01BF12000", "040074A01BF12800"] }
-    },
-    {
-      "id": "update",
-      "role": "update",
-      "label": "Separately dumped 3.2.0 update, or one .nup with both the update and DLC (for a base game file)",
-      "optional": true,
-      "formats": [{ "type": "file", "extensions": ["nup"] }]
-    },
-    {
-      "id": "dlc",
-      "role": "dlc",
-      "label": "Separately dumped DLC: a .nup, or the DLC's extracted folder (with its romfs); leave it empty if your game or update .nup already has it",
-      "optional": true,
-      "formats": [{ "type": "file", "extensions": ["nup"] }, { "type": "folder" }]
+      "label": "Your Super Mario Galaxy 2 1.3.1 files: a folder containing its exefs and romfs",
+      "formats": [{ "type": "folder" }],
+      "check": { "ids": ["0100FD8022DAA000", "0100FD8022DAA800"] }
     }
   ],
   "prepare": {
     "program": ["setup.sh", "setup.command"],
-    "args": ["--prepare", "--source={input:game}", "--update={input:update}", "--dlc={input:dlc}", "--dest", "{install}/game"],
+    "args": ["--prepare", "--source={input:game}", "--dest", "{install}/game"],
     "label": "Building the game from your copy (it compiles everything on this computer and takes a while)",
     "done": ["{install}/game/.galaxy-setup-done"],
     "keeps_copy": true

@@ -10,33 +10,28 @@ the project's own Windows launcher, `Galaxy-Launcher.exe`, which installs and up
 
 ## How it sets the game up
 
-The optional update and DLC inputs require [RecompLauncher 0.90 Beta 24](https://github.com/elripalda/RecompLauncher/releases/tag/v0.90.0-beta.24)
-or later. For a full build, use [Beta 68](https://github.com/elripalda/RecompLauncher/releases/tag/v0.90.0-beta.68)
+A full build needs [Beta 68](https://github.com/elripalda/RecompLauncher/releases/tag/v0.90.0-beta.68)
 or later. Earlier versions can stop an active build after five minutes.
 
 The package carries `recomplauncher.json` (source: `tools/release/recomplauncher.json`). The launcher reads it and:
 
-1. Asks for your own copy of the game, either a `.nup` file or a folder containing `exefs/` and `romfs/`.
-   Both base 1.0.0 and update 3.2.0 are supported. If you have a base archive, you can select a separate 3.2.0
-   update and DLC file in **Add-ons**. Leave a slot empty when that content is already in your archive. For an
-   extracted folder, leave both slots empty. Choose the update before the first build if you want 3.2.0.
-   Switching an existing 1.0.0 install to 3.2.0 requires a fresh game folder.
-2. Runs `--prepare --source <copy> --dest <package folder>/game`, adding `--update=<file>` and `--dlc=<file or folder>` for the
-   selected add-ons. It uses `Galaxy-Setup.exe` on Windows, `setup.sh` on Linux or `setup.command` on macOS.
+1. Asks for your own copy of the game: a folder containing `exefs/` and `romfs/` of Super Mario Galaxy 2 1.3.1
+   (the update merged into the game; there is no DLC).
+2. Runs `--prepare --source <copy> --dest <package folder>/game`. It uses `Galaxy-Setup.exe` on Windows, `setup.sh`
+   on Linux or `setup.command` on macOS.
 3. Starts the installed game. The Windows and bundled Linux installers take `--play <package folder>/game`.
    The Linux and macOS source packages start `play.sh`.
 4. Backs up `game/profile` (the saves).
 
-`--source PATH` stands for `--nup` (a file) or `--exefs` and `--romfs` (a folder). `--prepare` prints
+`--source PATH` stands for `--exefs` and `--romfs`. `--prepare` prints
 `progress <0..1> <text>` lines for the launcher instead of JSON events. When it fails, its last line is the reason in
-plain words, after `wrong-input game|update|dlc <reason>` when a file the player picked is not one the setup reads, so
+plain words, after `wrong-input game <reason>` when the copy the player picked is not one the setup reads, so
 the launcher marks that row and asks for it again. Running the step again resumes or updates the recorded install.
 A `--prepare` run removes `game/.galaxy-setup-done` when it starts and writes it last (the profile's `prepare.done`).
 
-Every new release runs the step again. The build keeps the game's ExeFS, its packed RomFS and the DLC in `game/`
+Every new release runs the step again. The build keeps the game's ExeFS and its packed RomFS in `game/`
 (`prepare.keeps_copy`), so the launcher runs it without `--source` once the copy is gone, and the setup rebuilds from
-those. A picked update or DLC file the build already holds may be deleted with the copy. One picked since then needs
-the copy again; the step then says so with `wrong-input game`.
+those.
 Under the launcher (`RECOMPLAUNCHER=1`) the setup window never looks for a newer release, and `setup.sh` keeps uv's
 Python, its cache and the dotnet and NuGet folders under `build/` in the package folder. More in
 [installer.md](installer.md), "Bananza Linux and macOS packages".
@@ -60,7 +55,7 @@ What another frontend can rely on, on every platform (#402):
 
 - **Setup.** `python -m installer` (`setup.sh` on Linux, `setup.command` on macOS, `Galaxy-Setup.exe` on Windows and the
   AppImage on Linux, which open the setup window but hand the command line to the setup when it holds `--dest`,
-  `--source`, `--prepare` or another setup-only option) takes `--source PATH` or `--nup`/`--exefs`/`--romfs`, `--update FILE` and `--dlc FILE|FOLDER` for a `.nup`'s separate update and DLC (a DLC folder, the extracted RomFS or a folder holding `romfs/`, also goes beside game folders), and `--dest DIR`. With `--prepare` it
+  `--source`, `--prepare` or another setup-only option) takes `--source PATH` or `--exefs`/`--romfs`, and `--dest DIR`. With `--prepare` it
   prints `progress <0..1> <text>` lines; without, JSON events. Exit codes: 0 done, 1 failed, 2 bad command line,
   3 cancelled. Running it again on the same `--dest` resumes or updates the install. `--dest DIR --clean` deletes the
   kept build files (generated C, objects, logs) of that install and prints the freed size. `--dest DIR --uninstall` removes the install and its build files but keeps `profile/`, `galaxy.ini` and `mods/` (`--delete-saves` removes those too). `--help` lists every option.

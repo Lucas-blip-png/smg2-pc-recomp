@@ -5,7 +5,7 @@
 
 The folder holds every runtime source, the lifter and the CLI installer, but no game data and no
 binaries: the player already has the system packages, and setup.sh / setup.command (README-SETUP.txt) check them, create a
-Python environment and run `python -m installer --game bananza`, which builds everything on their machine. The folder is
+Python environment and run `python -m installer`, which builds everything on their machine. The folder is
 the Windows one of tools/make_release.py --game dkb minus the toolchain and the launcher, so this script reuses its source
 copy, its version string and its check_content pass. Needs only Python 3.12+ and git.
 """
@@ -44,7 +44,7 @@ Run
   {setup} --check
       Lists what is missing and the command that installs it; changes nothing. Exit code 0 when all is present.
   {setup} --exefs DIR --romfs DIR --dest DIR
-      Creates .venv with uv (Python 3.12), then runs: python -m installer --game bananza <your arguments>
+      Creates .venv with uv (Python 3.12), then runs: python -m installer <your arguments>
       --exefs: the ExeFS folder of the base game 1.0.0 or of update 3.2.0. --romfs: its RomFS folder. --dest: where the game is built.
       Further options (--toolchain, --deps, --ninja, --jobs) are passed through; see
       `.venv/bin/python -m installer --help`.

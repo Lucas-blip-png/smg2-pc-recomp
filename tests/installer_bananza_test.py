@@ -20,9 +20,6 @@ from installer.events import Reporter, load_catalog, render
 from installer.guilogic import Catalog, Form
 from installer.layout import Layout
 
-sys.path.insert(0, str(ROOT / 'tests'))
-from nup_extract_check import build as build_nup  # noqa: E402  synthetic NUP containers
-
 
 def symlinks_allowed():
     """Whether this account may create symbolic links: Windows allows it only with Developer Mode or administrator
@@ -40,7 +37,7 @@ NO_SYMLINKS = 'this account may not create symbolic links (Windows: Developer Mo
 
 
 def tree(folder):
-    """A folder as the {name: bytes | tree} that build_nup takes."""
+    """A folder as a {name: bytes | tree} snapshot."""
     return {p.name: tree(p) if p.is_dir() else p.read_bytes() for p in sorted(folder.iterdir())}
 
 
@@ -70,7 +67,7 @@ class InstallerTest(unittest.TestCase):
         self.calls = []
         for p in (self.root, self.exefs, self.romfs):
             p.mkdir()
-        for name in ('main', 'sdk', 'rtld', 'main.npdm'):
+        for name in ('main', 'subsdk2', 'sdk', 'rtld', 'main.npdm'):
             (self.exefs / name).write_bytes(('synthetic ' + name).encode())
         (self.romfs / 'folder').mkdir()
         (self.romfs / 'folder' / 'café.bin').write_bytes(b'synthetic resource' * 23)
@@ -78,20 +75,19 @@ class InstallerTest(unittest.TestCase):
         for name in ('tools/data', 'recomp', 'runtime', 'llvm/bin', 'deps/include', 'deps/lib', 'bin'):
             (self.root / name).mkdir(parents=True, exist_ok=True)
         hashes = {p.name: b.sha256(p) for p in self.exefs.iterdir()}
-        (self.root / 'tools/data/expected-dkb100.json').write_text(json.dumps({'exefs_sha256': hashes}))
-        (self.root / 'runtime/nvn2_lower.cpp').write_text('// synthetic fixture')
-        (self.root / 'recomp/patches-dkb100.txt').write_text('# synthetic patch table')
+        (self.root / 'tools/data/expected-smg2v131.json').write_text(json.dumps({'exefs_sha256': hashes}))
+        (self.root / 'runtime/romfs.c').write_text('// synthetic fixture')
+        (self.root / 'recomp/patches-smg2v131.txt').write_text('# synthetic patch table')
         shutil.copyfile(ROOT / 'tools/dkb_pack_romfs.py', self.root / 'tools/dkb_pack_romfs.py')
-        shutil.copyfile(ROOT / 'tools/extract_nup.py', self.root / 'tools/extract_nup.py')
         (self.root / 'tools/romfs_index.py').write_text('# synthetic fixture')
         (self.root / 'recomp/gen.py').write_text('''
 import json, pathlib, sys
 a=sys.argv; out=pathlib.Path(a[a.index('--out')+1])
-assert a[a.index('--modules')+1]=='main,sdk'
-assert pathlib.Path(a[a.index('--patches')+1]).name=='patches-dkb100.txt'
+assert a[a.index('--modules')+1]=='main,subsdk2,sdk'
+assert pathlib.Path(a[a.index('--patches')+1]).name=='patches-smg2v131.txt'
 out.mkdir(parents=True,exist_ok=True)
 (out/'layout.json').write_text('{}'); (out/'patches.h').write_text('// synthetic')
-for name in ('main','sdk'):
+for name in ('main','subsdk2','sdk'):
     (out/name).mkdir(exist_ok=True)
     (out/name/(name+'_0000.c')).write_text('// synthetic fixture, no game code')
     (out/name/'manifest.json').write_text(json.dumps({'chunks':[name+'_0000.c'],'stats':{'patched_sites':1}}))
@@ -99,8 +95,8 @@ for name in ('main','sdk'):
         (self.root / 'tools/build_game.py').write_text('''
 import pathlib, sys
 a=sys.argv; out=pathlib.Path(a[a.index('--out')+1]); out.mkdir(parents=True,exist_ok=True)
-assert a[a.index('--version')+1]=='dkb100' and '--runtime-lib' not in a
-assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='expected-dkb100.json'
+assert a[a.index('--version')+1]=='smg2v131' and '--runtime-lib' not in a
+assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='expected-smg2v131.json'
 (out/('galaxy.exe' if sys.platform=='win32' else 'galaxy')).write_bytes(b'synthetic executable')
 (out/'romfs-index.bin').write_bytes(b'synthetic index')
 (out/'obj').mkdir(exist_ok=True)
@@ -214,14 +210,10 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual((self.dest / 'keep.txt').read_text(), 'untouched')
         self.assertFalse(self.temp.exists())
 
-    def test_overlap_and_unsupported_update_are_rejected(self):
+    def test_overlap_is_rejected(self):
         self.options.dest = self.exefs / 'output'
         self.assertEqual(self.run_install()[0], 1)
         self.assertFalse(self.options.dest.exists())
-        self.options.dest = self.dest
-        self.options.update = self.root / 'update.nsp'
-        self.assertEqual(self.run_install()[0], 1)
-        self.assertFalse(self.dest.exists())
 
     def test_unowned_temp_is_preserved(self):
         tag = b.hashlib.sha256(str(self.dest).lower().encode()).hexdigest()[:12]
@@ -477,16 +469,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
                 if name:
                     (self.dest / name).unlink()
 
-    def test_reinstall_requires_the_recorded_game_version(self):
-        self.installed_with_saves()
-        b.uninstall(self.dest, self.temp)
-        self.update_fixture()
-        code, events = self.run_install()
-        self.assertEqual(code, 1, events)
-        self.assertIn('dkb.dest_unrelated', [e.get('id') for e in events])
-        self.assertFalse((self.dest / b.STATE).exists())
-        self.assertEqual((self.dest / 'profile' / 'save.bin').read_text(), 'save')
-
     def test_uninstall_without_player_files_leaves_no_marker(self):
         with patch.object(b.shutil, 'disk_usage', return_value=SimpleNamespace(free=0)):
             self.assertEqual(self.run_install()[0], 1)
@@ -598,7 +580,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         code, events = self.run_install()
         self.assertEqual(code, 0, events)
         state = b.statefile.load(self.dest, b.STATE)
-        self.assertEqual(state['game'], 'dkb100')
+        self.assertEqual(state['game'], 'smg2v131')
         self.assertEqual(set(state['steps']), {'dkb_data','lift','compile','dkb_renhdrum','dkb_verify'})
         self.assertEqual((self.dest/'exefs/main').read_bytes(), (self.exefs/'main').read_bytes())
         self.assertTrue((self.dest/('galaxy' + b.EXE)).is_file())
@@ -608,7 +590,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(code, 0, events)
         self.assertEqual(self.calls, [])
         self.assertEqual({e['step'] for e in events if e['type']=='step' and e['state']=='skipped'},
-                         {'dkb_data','dkb_aoc_folder','lift','compile','dkb_renhdrum','dkb_verify'})
+                         {'dkb_data','lift','compile','dkb_renhdrum','dkb_verify'})
 
     def test_update_reuses_installed_romfs_without_rescanning_sources(self):
         self.assertEqual(self.run_install()[0], 0)
@@ -908,107 +890,14 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(self.run_install()[0], 0)
         (self.dest/'profile').mkdir()
         (self.dest/'profile/save.bin').write_bytes(b'synthetic user save')
-        (self.root/'runtime/nvn2_lower.cpp').write_text('// changed synthetic runtime')
+        (self.root/'runtime/romfs.c').write_text('// changed synthetic runtime')
         self.assertEqual(self.run_install()[0], 0)
         self.assertEqual((self.dest/'profile/save.bin').read_bytes(), b'synthetic user save')
-
-    def test_success_retains_generated_code_and_objects(self):
-        self.update_fixture()   # only the update keeps generated code and objects
-        self.assertEqual(self.run_install()[0], 0)
-        workspace = next(self.temp.glob('dkb-*'))
-        self.assertTrue((workspace/'gen/main/main_0000.c').is_file())
-        self.assertEqual((workspace/'build/obj/guest.o').read_bytes(), b'synthetic object')
-        self.assertFalse((workspace/'data').exists())
 
     def test_base_install_removes_generated_code_and_objects(self):
         self.assertEqual(self.run_install()[0], 0)
         workspace = next(self.temp.glob('dkb-*'))
         self.assertFalse((workspace/'gen').exists() or (workspace/'build').exists())
-
-    def test_runtime_change_reuses_generated_code_and_assets(self):
-        self.update_fixture()   # only the update keeps generated code and objects
-        self.assertEqual(self.run_install()[0], 0)
-        workspace = next(self.temp.glob('dkb-*'))
-        generated = workspace/'gen/main/main_0000.c'
-        timestamp = generated.stat().st_mtime_ns
-        (self.root/'runtime/nvn2_lower.cpp').write_text('// changed synthetic runtime')
-        self.calls.clear()
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual([step for step, _ in self.calls],
-                         ['compile', 'dkb_verify'])
-        self.assertEqual(generated.stat().st_mtime_ns, timestamp)
-
-    def update_fixture(self):
-        hashes = {}
-        for p in self.exefs.iterdir():
-            p.write_bytes(b'updated ' + p.read_bytes())
-            hashes[p.name] = b.sha256(p)
-        (self.root / 'tools/data/expected-dkb458752.json').write_text(json.dumps({'exefs_sha256': hashes}))
-        (self.root / 'recomp/patches-dkb458752.txt').write_text('# no controller proxy in this version')
-        for relative in ('recomp/gen.py', 'tools/build_game.py'):
-            p = self.root / relative
-            text = p.read_text().replace('dkb100', 'dkb458752')
-            if relative == 'recomp/gen.py':
-                text = text.replace("'patched_sites':1", "'patched_sites':0")
-            p.write_text(text)
-
-    def test_update_has_separate_identity_and_no_base_patch_requirement(self):
-        self.update_fixture()
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(b.statefile.load(self.dest, b.STATE)['game'], 'dkb458752')
-        self.assertEqual(json.loads((self.dest / b.DEST_OWNER).read_text())['game'], 'dkb458752')
-        self.calls.clear()
-        self.options.exefs = self.options.romfs = None
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual(self.calls, [])
-
-    def test_target_switch_cannot_overwrite_existing_base_install(self):
-        self.assertEqual(self.run_install()[0], 0)
-        receipt = (self.dest / b.STATE).read_bytes()
-        self.update_fixture()
-        self.calls.clear()
-        self.assertEqual(self.run_install()[0], 1)
-        self.assertEqual(self.calls, [])
-        self.assertEqual((self.dest / b.STATE).read_bytes(), receipt)
-
-    def test_base_still_requires_controller_patch(self):
-        p = self.root / 'recomp/gen.py'
-        p.write_text(p.read_text().replace("'patched_sites':1", "'patched_sites':0"))
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.patches_missing')
-
-    def test_mixed_update_exefs_is_rejected_before_writers(self):
-        original_sdk = (self.exefs / 'sdk').read_bytes()
-        self.update_fixture()
-        (self.exefs / 'sdk').write_bytes(original_sdk)
-        self.assertEqual(self.run_install()[0], 1)
-        self.assertFalse(self.dest.exists())
-        self.assertFalse(self.temp.exists())
-
-    def test_missing_generated_output_is_regenerated_when_rebuilding(self):
-        self.update_fixture()   # only the update keeps generated code and objects
-        self.assertEqual(self.run_install()[0], 0)
-        workspace = next(self.temp.glob('dkb-*'))
-        (workspace/'gen/main/main_0000.c').unlink()
-        (self.root/'runtime/nvn2_lower.cpp').write_text('// changed synthetic runtime')
-        self.calls.clear()
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual([step for step, _ in self.calls],
-                         ['lift', 'compile', 'dkb_verify'])
-
-    def test_corrupt_generated_output_is_regenerated_when_rebuilding(self):
-        self.update_fixture()   # only the update keeps generated code and objects
-        self.assertEqual(self.run_install()[0], 0)
-        workspace = next(self.temp.glob('dkb-*'))
-        (workspace/'gen/main/main_0000.c').write_bytes(b'corrupt')
-        (self.root/'runtime/nvn2_lower.cpp').write_text('// changed synthetic runtime')
-        self.calls.clear()
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual([step for step, _ in self.calls],
-                         ['lift', 'compile', 'dkb_verify'])
 
     def test_already_packed_input_is_verified_and_copied(self):
         packed = self.root / 'packed input'
@@ -1021,7 +910,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
 
     def test_incomplete_romfs_folder_is_refused_and_extra_files_only_warn(self):
         # The synthetic folder holds 2 files; the version file says how many a complete RomFS has (#632).
-        path = self.root / 'tools/data/expected-dkb100.json'
+        path = self.root / 'tools/data/expected-smg2v131.json'
         expected = json.loads(path.read_text())
         path.write_text(json.dumps({**expected, 'romfs_file_count': 3, 'display_version': '1.0.0'}))
         code, events = self.run_install()
@@ -1031,25 +920,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         code, events = self.run_install()
         self.assertEqual(code, 0)
         self.assertIn('warn.dkb_romfs_extra', [e['id'] for e in events if e['type'] == 'warning'])
-
-    def test_update_only_romfs_count_is_accepted(self):
-        # An update-only container lacks the 1.0.0-only files the update removes: its count is the lower bound (#634).
-        path = self.root / 'tools/data/expected-dkb100.json'
-        expected = json.loads(path.read_text())
-        path.write_text(json.dumps({**expected, 'romfs_file_count': 3, 'romfs_file_count_update_only': 2}))
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertNotIn('warn.dkb_romfs_extra', [e['id'] for e in events if e['type'] == 'warning'])
-        path.write_text(json.dumps({**expected, 'romfs_file_count': 4, 'romfs_file_count_update_only': 3}))
-        code, events = self.run_install()
-        error = next(e for e in events if e['type'] == 'error')
-        self.assertEqual((code, error['id'], error['params']['expected']), (1, 'dkb.romfs_incomplete', 3))
-        # A dump short by at most b.ROMFS_SHORT_OK of the files installs with a warning (a 3.2.0 .nup 132 files short).
-        path.write_text(json.dumps({**expected, 'romfs_file_count': 201, 'romfs_file_count_update_only': 201}))
-        with patch.object(b, "ROMFS_SHORT_OK", 0.995):
-            code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertIn('warn.dkb_romfs_short', [e['id'] for e in events if e['type'] == 'warning'])
 
     def test_romfs_in_place_packs_nothing_and_switches_back(self):
         self.options.romfs_in_place = True
@@ -1397,250 +1267,12 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertFalse(self.dest.exists())
         self.assertFalse(self.temp.exists())
 
-    TITLE = 0x040074A01BF12000
-
-    def write_nup(self, update=None, name='game.nup'):
-        """A container of the fixture's base folders and, optionally, an update package {'exefs': ..., 'romfs': ...}."""
-        packages = [(0, self.TITLE, 0, {'exefs': tree(self.exefs), 'romfs': tree(self.romfs)})]
-        if update is not None:
-            packages.append((1, self.TITLE | 0x800, 458752, update))
-        path = Path(self.work.name) / name
-        path.write_bytes(build_nup(packages))
-        self.options.exefs = self.options.romfs = None
-        self.options.nup = path
-        return path
-
     def loose_pack(self, folder):
         out = Path(self.work.name) / 'reference pack'
         shutil.rmtree(out, ignore_errors=True)
         subprocess.run([sys.executable, str(ROOT/'tools/dkb_pack_romfs.py'), '--dir', str(folder), '--out', str(out)],
                        check=True, capture_output=True)
         return out
-
-    def test_nx_base_installs_with_a_separate_nup_addon(self):
-        from nx_extract_test import APP, build as build_nx
-
-        for name in ('extract_nx.py', 'romfs_index.py', 'check_content.py'):
-            shutil.copy(ROOT / 'tools' / name, self.root / 'tools')
-        base = Path(self.work.name) / 'base.nx'
-        addon = Path(self.work.name) / 'addon.nup'
-        base.write_bytes(build_nx([(0, 0, 0, bytes(16), {'exefs': tree(self.exefs), 'romfs': tree(self.romfs)})],
-                                  use_zstd=False))
-        addon.write_bytes(build_nup([(2, APP + 0x1000, 1, {'romfs': {'bonus.bin': b'bonus'}})]))
-        self.options.exefs = self.options.romfs = None
-        self.options.nup = [base, addon]
-
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual((self.dest / 'exefs/main').read_bytes(), (self.exefs / 'main').read_bytes())
-        self.assertEqual((self.dest / 'aoc-0/romfs.bin').read_bytes(), b'bonus')
-
-    def test_invalid_nx_header_is_reported_before_setup_writes(self):
-        shutil.copy(ROOT / 'tools/extract_nx.py', self.root / 'tools')
-        path = Path(self.work.name) / 'bad.nx'
-        path.write_bytes(b'NXAR')
-        self.options.exefs = self.options.romfs = None
-        self.options.nup = path
-
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.nup_invalid')
-        self.assertFalse(self.dest.exists())
-
-    def test_nup_base_installs_the_same_data_as_its_folders(self):
-        path = self.write_nup()
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        state = b.statefile.load(self.dest, b.STATE)
-        self.assertEqual((state['game'], state['sources']), ('dkb100', {'nup': str(path.resolve()), 'nup_package': 'latest'}))
-        reference = self.loose_pack(self.romfs)
-        self.assertEqual(b.sha256(self.dest/'romfs/romfs.bin'), b.sha256(reference/'romfs.bin'))
-        self.assertEqual(json.loads((self.dest/'romfs/index.json').read_text())['files'],
-                         json.loads((reference/'index.json').read_text())['files'])
-        for name in ('main', 'sdk', 'rtld', 'main.npdm'):
-            self.assertEqual((self.dest/'exefs'/name).read_bytes(), (self.exefs/name).read_bytes())
-        extract = next(c for step, c in self.calls if step == 'dkb_data')
-        self.assertIn('--pack', extract)
-        self.assertEqual(extract[extract.index('--select') + 1], 'latest')
-        # Resume with the destination alone reuses the recorded container.
-        self.calls.clear()
-        self.options.nup = None
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual(self.calls, [])
-
-    def test_nup_romfs_in_place_installs_a_map_and_no_image(self):
-        path = self.write_nup()
-        self.options.romfs_in_place = True
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        state = b.statefile.load(self.dest, b.STATE)
-        self.assertEqual(state['sources'], {'nup': str(path.resolve()), 'nup_package': 'latest', 'romfs_in_place': True})
-        extract = next(c for step, c in self.calls if step == 'dkb_data')
-        self.assertIn('--map', extract)
-        self.assertNotIn('--pack', extract)
-        self.assertFalse((self.dest/'romfs/romfs.bin').exists())
-        reference = self.loose_pack(self.romfs)
-        index = json.loads((self.dest/'romfs/index.json').read_text(encoding='utf-8'))
-        self.assertEqual(index['files'], json.loads((reference/'index.json').read_text())['files'])
-        self.assertEqual(index['nup'], [str(path.resolve())])
-        record = state['steps']['dkb_data']
-        self.assertEqual(record['map_sha256'], b.sha256(self.dest/'romfs/romfs-nup.bin'))
-        self.assertEqual(record['index_sha256'], b.sha256(self.dest/'romfs/index.json'))
-        ini = (self.dest/'galaxy.ini').read_text(encoding='utf-8')
-        self.assertIn(f'romfs_nup = {(self.dest/"romfs/romfs-nup.bin").resolve()}', ini)
-        self.assertNotIn('romfs_dir =', ini)
-        # A resume from the recorded container keeps the mode and does nothing.
-        self.calls.clear()
-        self.options.nup, self.options.romfs_in_place = None, False
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual(self.calls, [])
-        # Naming the container again without the option packs a copy and drops the key and the map.
-        self.options.nup = path
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertTrue((self.dest/'romfs/romfs.bin').is_file())
-        self.assertFalse((self.dest/'romfs/romfs-nup.bin').exists())
-        self.assertNotIn('romfs_nup =', (self.dest/'galaxy.ini').read_text(encoding='utf-8'))
-
-    def test_nx_romfs_in_place_is_refused(self):
-        shutil.copy(ROOT / 'tools/extract_nx.py', self.root / 'tools')
-        path = Path(self.work.name) / 'base.nx'
-        path.write_bytes(b'NXAR')
-        self.options.exefs = self.options.romfs = None
-        self.options.nup, self.options.romfs_in_place = path, True
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.in_place_nx')
-
-    def dlc_folder(self, name='dlc dump', nested=True):
-        folder = Path(self.work.name) / name
-        files = folder / 'romfs' if nested else folder
-        (files / 'sub').mkdir(parents=True)
-        (files / 'sub' / 'bonus.bin').write_bytes(b'bonus')
-        (files / 'top.bin').write_bytes(b'top')
-        return folder
-
-    def test_dlc_folder_installs_beside_a_game_folder(self):
-        for name in ('romfs_index.py', 'check_content.py'):
-            shutil.copy(ROOT/'tools'/name, self.root/'tools')
-        root, index, _ = cli.dlc_folder(self.dlc_folder())
-        self.options.dlc_dirs = [(root, index, 'test')]
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(index, 1)
-        self.assertTrue((self.dest/'aoc-1'/'romfs.bin').is_file())
-        self.assertEqual((self.dest/'aoc-1'/'aoc-index.bin').read_bytes()[:8], b'TOTKRFS1')
-        self.assertIn('dkb_aoc_folder', b.statefile.load(self.dest, b.STATE)['steps'])
-        # The same folder again changes nothing; a changed file packs it again.
-        self.calls.clear()
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual([c for c in self.calls if c[0] == 'dkb_aoc_folder'], [])
-        (root / 'top.bin').write_bytes(b'changed')
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertTrue([c for c in self.calls if c[0] == 'dkb_aoc_folder'])
-        # A rebuild without --dlc leaves the installed folder alone.
-        self.options.dlc_dirs = []
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertTrue((self.dest/'aoc-1'/'romfs.bin').is_file())
-
-    def test_dlc_folder_index_comes_from_a_title_id_in_its_path(self):
-        folder = self.dlc_folder('040074A01BF13002 dump', nested=False)
-        self.assertEqual(cli.dlc_folder(folder)[1:2], (2,))
-        self.assertEqual(cli.dlc_folder(self.dlc_folder('no id'))[1], 1)
-        # an application id with bit 12 set: its add-ons are id + 0x1000 + n, so only the low 12 bits count
-        self.assertEqual(cli.dlc_folder(self.dlc_folder('0100A00000015003'))[1], 3)
-        # the base game's own id in a folder above is passed over, not read as index 0
-        base = Path(self.work.name) / '0100A00000014000'
-        base.mkdir()
-        inner = base / 'dlc'
-        (inner / 'romfs').mkdir(parents=True)
-        (inner / 'romfs' / 'a.bin').write_bytes(b'a')
-        self.assertEqual(cli.dlc_folder(inner)[1], 1)
-        with self.assertRaises(ValueError):
-            cli.dlc_folder(self.dlc_folder('040074A01BF13040'))   # index 64
-        empty = Path(self.work.name) / 'empty'
-        empty.mkdir()
-        with self.assertRaises(ValueError):
-            cli.dlc_folder(empty)
-
-    def test_nup_split_into_base_and_dlc_files(self):
-        base = self.write_nup()
-        dlc = Path(self.work.name) / 'dlc.nup'
-        dlc.write_bytes(build_nup([(2, self.TITLE + 0x1000, 1, {'romfs': {'d.bin': b'dlc'}})]))
-        for name in ('romfs_index.py', 'check_content.py'):   # the fixture's copy is a stub; add-on content needs them
-            shutil.copy(ROOT/'tools'/name, self.root/'tools')
-        self.options.nup = [base, dlc]
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        state = b.statefile.load(self.dest, b.STATE)
-        self.assertEqual(state['sources'], {'nup': str(base.resolve()), 'nup_extra': [str(dlc.resolve())],
-                                            'nup_package': 'latest'})
-        self.assertEqual((self.dest/'aoc-0'/'romfs.bin').read_bytes(), b'dlc')
-        extract = next(c for step, c in self.calls if step == 'dkb_data')
-        self.assertEqual([str(x) for x in extract[extract.index(str(base.resolve())):][:2]],
-                         [str(base.resolve()), str(dlc.resolve())])
-        # A resume with the destination alone reuses both recorded files.
-        self.calls.clear()
-        self.options.nup = None
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual(self.calls, [])
-
-    def test_launcher_rerun_without_the_copy_builds_from_the_kept_files(self):
-        # prepare.keeps_copy: the launcher leaves the copy out once it is gone, and still passes a picked DLC file.
-        base = self.write_nup()
-        dlc = Path(self.work.name) / 'dlc.nup'
-        dlc.write_bytes(build_nup([(2, self.TITLE + 0x1000, 1, {'romfs': {'d.bin': b'dlc'}})]))
-        for name in ('romfs_index.py', 'check_content.py'):
-            shutil.copy(ROOT/'tools'/name, self.root/'tools')
-        self.options.nup = [base, dlc]
-        self.assertEqual(self.run_install()[0], 0)
-        moved = base.rename(base.with_name('moved.nup'))
-        self.options.nup, self.options.addons = None, [('dlc', dlc)]
-        self.calls.clear()
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(self.calls, [])   # the DLC is in the kept build already
-        # A DLC file the last build did not have is read with the base: the copy is asked for again.
-        other = Path(self.work.name) / 'other dlc.nup'
-        other.write_bytes(build_nup([(2, self.TITLE + 0x1000, 1, {'romfs': {'d.bin': b'other'}})]))
-        self.options.addons = [('dlc', other)]
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertEqual([e['id'] for e in events if e['type'] == 'error'], ['dkb.addon_needs_copy'])
-        self.assertEqual((self.dest/'aoc-0'/'romfs.bin').read_bytes(), b'dlc')
-        # With the recorded copy back where it was, the new file goes with it.
-        moved.rename(base)
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual((self.dest/'aoc-0'/'romfs.bin').read_bytes(), b'other')
-        self.assertEqual(b.statefile.load(self.dest, b.STATE)['sources']['nup_extra'], [str(other.resolve())])
-
-    def test_launcher_rerun_after_the_copy_and_the_add_on_were_deleted(self):
-        # The player deleted the dump and the DLC file after the first build; the launcher's rerun leaves the copy out
-        # (prepare.keeps_copy) and still passes the DLC's old path: the kept build already holds it.
-        base = self.write_nup()
-        dlc = Path(self.work.name) / 'dlc.nup'
-        dlc.write_bytes(build_nup([(2, self.TITLE + 0x1000, 1, {'romfs': {'d.bin': b'dlc'}})]))
-        for name in ('romfs_index.py', 'check_content.py'):
-            shutil.copy(ROOT/'tools'/name, self.root/'tools')
-        self.options.nup = [base, dlc]
-        self.assertEqual(self.run_install()[0], 0)
-        sources = b.statefile.load(self.dest, b.STATE)['sources']
-        self.options.nup, self.options.addons = None, [('dlc', dlc)]
-        for gone in (dlc, base):   # the DLC file alone, then the copy too
-            gone.unlink()
-            self.calls.clear()
-            code, events = self.run_install()
-            self.assertEqual(code, 0, events)
-            self.assertEqual(self.calls, [])
-            self.assertEqual(b.statefile.load(self.dest, b.STATE)['sources'], sources)
-            self.assertEqual((self.dest/'aoc-0'/'romfs.bin').read_bytes(), b'dlc')
-        # A missing file the kept build never had is refused by its own path, so the launcher marks the DLC row.
-        other = Path(self.work.name) / 'other dlc.nup'
-        self.options.addons, self.options.prepare = [('dlc', other)], True
-        self.options.input_files = {str(other.resolve()): 'dlc'}
-        code, lines = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertTrue(any(line.startswith('wrong-input dlc ') for line in lines), lines)
 
     def test_launcher_done_marker_is_written_last_and_removed_at_the_start(self):
         self.options.prepare = True
@@ -1726,327 +1358,25 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(self.calls, [])
 
     def test_launcher_done_marker_goes_when_a_rerun_stops_on_a_wrong_input(self):
-        # 0.5.8 built and wrote the marker; the launcher installs 0.5.9 and runs the step again without the copy (it is
-        # gone) but with a newly picked DLC file, which needs the copy: the run stops before preflight passes, and the
-        # old marker must not tell the launcher the game is set up.
-        base = self.write_nup()
-        self.options.nup, self.options.prepare = [base], True
+        # The launcher runs the step again with a game folder that is gone: the run stops in preflight, and the old
+        # marker must not tell the launcher the game is set up.
+        self.options.prepare = True
         marker = self.dest / b.PREPARE_DONE
         self.assertEqual(self.run_install()[0], 0)
         self.assertTrue(marker.is_file())
-        base.rename(base.with_name('moved.nup'))
-        dlc = Path(self.work.name) / 'new dlc.nup'
-        dlc.write_bytes(build_nup([(2, self.TITLE + 0x1000, 1, {'romfs': {'d.bin': b'dlc'}})]))
         self.layout = b.replace(self.layout, release='test-next')
-        self.options.nup, self.options.addons = None, [('dlc', dlc)]
-        self.options.input_files = {str(dlc.resolve()): 'dlc'}
+        self.options.exefs = self.options.romfs.with_name('gone')
+        self.options.romfs = self.options.romfs.with_name('gone too')
         code, lines = self.run_install()
         self.assertEqual(code, 1)
         self.assertFalse(marker.exists())
         self.assertTrue(any(line.startswith('wrong-input game ') for line in lines), lines)
-        self.assertEqual(lines[-1], render(load_catalog(), 'dkb.addon_needs_copy'))
+        self.assertEqual(lines[-1], render(load_catalog(), 'dkb.need_folders'))
         # The same for a state file the run cannot read
         marker.write_text('test\n', encoding='utf-8')
         (self.dest / b.STATE).write_text('{', encoding='utf-8')
         self.assertEqual(self.run_install()[0], 1)
         self.assertFalse(marker.exists())
-
-    def test_launcher_asks_for_the_copy_before_a_deleted_kept_update(self):
-        # The first build read the copy and a separate update; the player deleted both, then picked a new DLC file.
-        # Without the copy the DLC cannot be read, so the launcher is told about the copy (the game row), not about the
-        # deleted update, which the kept build holds and which alone would not let the run go on.
-        base = self.write_nup()
-        update = Path(self.work.name) / 'update.nup'
-        update.write_bytes(build_nup([(1, self.TITLE | 0x800, 1, {'exefs': tree(self.exefs),
-                                                                  'romfs': {'patch.bin': b'patch'}})]))
-        for name in ('romfs_index.py', 'check_content.py'):
-            shutil.copy(ROOT/'tools'/name, self.root/'tools')
-        self.options.nup, self.options.prepare = [base, update], True
-        marker = self.dest / b.PREPARE_DONE
-        code, lines = self.run_install()
-        self.assertEqual(code, 0, lines)
-        self.assertTrue(marker.is_file())
-        sources = b.statefile.load(self.dest, b.STATE)['sources']
-        self.assertEqual(sources['nup_extra'], [str(update.resolve())])
-        base.unlink()
-        update.unlink()
-        dlc = Path(self.work.name) / 'new dlc.nup'
-        dlc.write_bytes(build_nup([(2, self.TITLE + 0x1000, 1, {'romfs': {'d.bin': b'dlc'}})]))
-        self.options.nup, self.options.addons = None, [('update', update), ('dlc', dlc)]
-        self.options.input_files = {str(update.resolve()): 'update', str(dlc.resolve()): 'dlc'}
-        self.calls.clear()
-        code, lines = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertFalse(marker.exists())
-        wrong = [line for line in lines if line.startswith('wrong-input ')]
-        self.assertEqual(len(wrong), 1, lines)
-        self.assertTrue(wrong[0].startswith('wrong-input game '), lines)
-        self.assertEqual(lines[-1], render(load_catalog(), 'dkb.addon_needs_copy'))
-        self.assertEqual(self.calls, [])
-        self.assertEqual(b.statefile.load(self.dest, b.STATE)['sources'], sources)
-
-    def test_launcher_is_told_the_update_has_the_wrong_version(self):
-        # Every file opens and they open together, but the separate update holds an ExeFS of no supported version:
-        # the update's row is the wrong one, not the game's.
-        base = self.write_nup()
-        exefs = tree(self.exefs)
-        exefs['main'] = b'another version'
-        update = Path(self.work.name) / 'update.nup'
-        update.write_bytes(build_nup([(1, self.TITLE | 0x800, 393216, {'exefs': exefs, 'romfs': {'p.bin': b'p'}})]))
-        self.options.nup, self.options.prepare = [base, update], True
-        self.options.input_files = {str(update.resolve()): 'update'}
-        code, lines = self.run_install()
-        self.assertEqual(code, 1)
-        wrong = [line for line in lines if line.startswith('wrong-input ')]
-        self.assertEqual(len(wrong), 1, lines)
-        self.assertTrue(wrong[0].startswith(f'wrong-input update {update.resolve()} holds Bananza '), wrong)
-
-    def test_launcher_is_told_which_file_is_wrong(self):
-        base = self.write_nup()
-        bad = Path(self.work.name) / 'not a dlc.nup'
-        bad.write_bytes(b'NOPE')
-        self.options.nup, self.options.prepare = [base, bad], True
-        self.options.input_files = {str(bad.resolve()): 'dlc'}
-        code, lines = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertTrue(any(line.startswith('wrong-input dlc ') for line in lines), lines)
-        self.assertFalse(self.dest.exists())
-
-    def check_nup_dlc_change(self, split):
-        base = self.write_nup()
-        archive = base.with_name('dlc.nup') if split else base
-        update = (1, self.TITLE | 0x800, 1, {'exefs': tree(self.exefs), 'romfs': {'patch.bin': b'unchanged'}})
-        if split:
-            patch = base.with_name('update.nup')
-            patch.write_bytes(build_nup([update]))
-            self.options.nup = [base, patch, archive]
-            packages = []
-        else:
-            packages = [(0, self.TITLE, 0, {'exefs': tree(self.exefs), 'romfs': tree(self.romfs)}), update]
-        for name in ('romfs_index.py', 'check_content.py'):
-            shutil.copy(ROOT / 'tools' / name, self.root / 'tools')
-
-        def archive_with_dlc(content, older=b'aaa'):
-            title = self.TITLE + 0x1001
-            return build_nup([*packages, (2, title, 1, {'romfs': {'d.bin': older}}),
-                              (2, title, 2, {'romfs': {'d.bin': content}})])
-
-        original, updated = archive_with_dlc(b'old'), archive_with_dlc(b'new')
-        self.assertEqual(len(original), len(updated))
-        archive.write_bytes(original)
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        installed = self.dest / 'aoc-1' / 'romfs.bin'
-        self.assertEqual(installed.read_bytes(), b'old')
-
-        archive.write_bytes(updated)
-        self.options.nup = None   # resume using the recorded input paths
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(installed.read_bytes(), b'new')
-
-        # The older version was not selected. Replacing it must leave the installed data checkpoint current.
-        archive.write_bytes(archive_with_dlc(b'new', older=b'bbb'))
-        self.calls.clear()
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(self.calls, [])
-
-    def test_changed_dlc_in_split_nup_invalidates_data_checkpoint(self):
-        self.check_nup_dlc_change(split=True)
-
-    def test_changed_dlc_in_combined_nup_invalidates_data_checkpoint(self):
-        self.check_nup_dlc_change(split=False)
-
-    def test_zstd_preflight_follows_the_selected_addon_files(self):
-        base = self.write_nup()
-        addon = base.with_name('addon.nup')
-        title = self.TITLE + 0x1001
-        compressed = (2, title, 1, {'romfs': {'bonus.z': b'bonus'}})
-        # A complete zstd frame containing one raw block, even when the test Python has no encoder.
-        frame = bytes.fromhex('28 b5 2f fd 20 05 29 00 00') + b'bonus'
-        with patch('nup_extract_check.zstd_compress', return_value=frame), \
-                patch.object(b.subprocess, 'run', return_value=SimpleNamespace(returncode=1)) as probe:
-            addon.write_bytes(build_nup([compressed], use_zstd=True))
-            with self.assertRaises(b.InstallError) as error:
-                b.nup_source(self.layout, [base, addon], 'latest')
-            self.assertEqual(error.exception.id, 'dkb.nup_zstd')
-            self.assertEqual(probe.call_args.args[0], [str(self.layout.python), str(self.layout.tools / 'extract_nup.py'),
-                                                      '--check-zstd'])
-
-            # A newer raw add-on supersedes the compressed one. Its dotfile is also excluded from the packed image.
-            newer = (2, title, 2, {'romfs': {'bonus.bin': b'raw', '.listing.z': b'bonus'}})
-            addon.write_bytes(build_nup([compressed, newer], use_zstd=True))
-            probe.reset_mock()
-            b.nup_source(self.layout, [base, addon], 'latest')
-            probe.assert_not_called()
-
-    def test_removed_recorded_nup_updates_from_installed_game_data(self):
-        path = self.write_nup()
-        self.assertEqual(self.run_install()[0], 0)
-        old = b.statefile.load(self.dest, b.STATE)
-        path.unlink()
-
-        # An explicit archive or package choice still needs the archive.
-        for archive, package in ((path, None), (None, 'base')):
-            with self.subTest(archive=archive, package=package):
-                self.options.nup, self.options.nup_package = archive, package
-                code, events = self.run_install()
-                self.assertEqual(code, 1, events)
-                self.assertIn('dkb.need_nup', [e.get('id') for e in events])
-
-        self.options.nup = self.options.nup_package = None
-        self.layout = b.replace(self.layout, release='test-update')
-        (self.root / 'runtime/nvn2_lower.cpp').write_text('// changed synthetic runtime')
-        self.calls.clear()
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertIn('compile', [step for step, _ in self.calls])
-        state = b.statefile.load(self.dest, b.STATE)
-        self.assertEqual(state['release'], 'test-update')
-        self.assertEqual(state['sources'], old['sources'])
-        self.assertEqual(state['steps']['dkb_data'], old['steps']['dkb_data'])
-
-        # Even an internally valid image must match the install's recorded RomFS hash.
-        (self.romfs / 'other.bin').write_bytes(b'changed RomFS')
-        other_pack = self.loose_pack(self.romfs)
-        for name in ('romfs.bin', 'index.json'):
-            shutil.copyfile(other_pack / name, self.dest / 'romfs' / name)
-        code, events = self.run_install()
-        self.assertEqual(code, 1, events)
-        self.assertIn('dkb.input_changed', [e.get('id') for e in events])
-
-    def test_changed_nup_is_read_when_present_or_explicitly_selected(self):
-        self.write_nup()
-        self.assertEqual(self.run_install()[0], 0)
-        for name in ('game.nup', 'different.nup'):
-            with self.subTest(archive=name):
-                (self.romfs / 'other.bin').write_bytes(name.encode())
-                path = self.write_nup(name=name)
-                if name == 'game.nup':
-                    self.options.nup = None  # use the original archive at its recorded path
-                self.calls.clear()
-                code, events = self.run_install()
-                self.assertEqual(code, 0, events)
-                self.assertIn('dkb_data', [step for step, _ in self.calls])
-                state = b.statefile.load(self.dest, b.STATE)
-                self.assertEqual(state['sources']['nup'], str(path.resolve()))
-                self.assertEqual(b.sha256(self.dest / 'romfs/romfs.bin'),
-                                 b.sha256(self.loose_pack(self.romfs) / 'romfs.bin'))
-
-    def test_nup_with_update_builds_the_update_with_merged_romfs(self):
-        base_romfs = tree(self.romfs)
-        base_exefs = tree(self.exefs)
-        self.update_fixture()   # the fixture's ExeFS folder now holds the update's files and hashes
-        update = {'exefs': tree(self.exefs), 'romfs': {'other.bin': b'patched by the update', 'added.bin': b'new'}}
-        for name, data in base_exefs.items():
-            (self.exefs / name).write_bytes(data)
-        self.write_nup(update)
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(b.statefile.load(self.dest, b.STATE)['game'], 'dkb458752')
-        self.assertEqual((self.dest/'exefs/main').read_bytes(), update['exefs']['main'])
-        merged = Path(self.work.name) / 'merged romfs'
-        (merged / 'folder').mkdir(parents=True)
-        (merged / 'folder' / 'café.bin').write_bytes(base_romfs['folder']['café.bin'])
-        (merged / 'other.bin').write_bytes(b'patched by the update')
-        (merged / 'added.bin').write_bytes(b'new')
-        self.assertEqual(b.sha256(self.dest/'romfs/romfs.bin'), b.sha256(self.loose_pack(merged)/'romfs.bin'))
-
-    def test_nup_unsupported_update_is_refused_and_base_can_be_chosen(self):
-        update = {'exefs': {'main': b'a future update', 'main.npdm': b'npdm'}, 'romfs': {'other.bin': b'changed'}}
-        self.write_nup(update)
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        error = next(e for e in events if e['type'] == 'error')
-        self.assertEqual((error['id'], error['params']['title_version']), ('dkb.nup_version', 458752))
-        self.assertFalse(self.dest.exists())
-        self.assertFalse(self.temp.exists())
-        self.options.nup_package = 'base'
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertEqual(b.sha256(self.dest/'romfs/romfs.bin'), b.sha256(self.loose_pack(self.romfs)/'romfs.bin'))
-
-    def test_nup_with_mismatched_exefs_writes_nothing(self):
-        (self.exefs / 'sdk').write_bytes(b'another build')
-        self.write_nup()
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.exefs_invalid')
-        self.assertFalse(self.dest.exists())
-        self.assertFalse(self.temp.exists())
-
-    def test_nup_and_folders_together_and_bad_container_are_refused(self):
-        path = self.write_nup()
-        self.options.exefs = self.exefs
-        code, events = self.run_install()
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.nup_and_folders')
-        self.options.exefs = None
-        # A package choice with folders and no .nup is refused too, not ignored.
-        self.options.nup, self.options.nup_package, self.options.exefs = None, 'base', self.exefs
-        code, events = self.run_install()
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.nup_and_folders')
-        self.options.nup, self.options.nup_package, self.options.exefs = path, None, None
-        path.write_bytes(b'PFS0' + bytes(0x200))
-        code, events = self.run_install()
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.nup_invalid')
-        self.options.nup = path.with_name('missing.nup')
-        code, events = self.run_install()
-        self.assertEqual(next(e['id'] for e in events if e['type'] == 'error'), 'dkb.need_nup')
-        self.assertFalse(self.dest.exists())
-
-    def test_nup_inside_destination_is_refused(self):
-        self.dest.mkdir()
-        self.write_nup()
-        moved = self.dest / 'game.nup'
-        shutil.move(self.options.nup, moved)
-        self.options.nup = moved
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        self.assertIn(next(e['id'] for e in events if e['type'] == 'error'), ('dkb.path_overlap', 'dkb.dest_unrelated'))
-
-    def test_corrupt_nup_file_stops_before_installing_data(self):
-        path = self.write_nup()
-        data = bytearray(path.read_bytes())
-        data[-20] ^= 0xFF   # inside a RomFS extent: the table of contents still checks out
-        path.write_bytes(bytes(data))
-        code, events = self.run_install()
-        self.assertEqual(code, 1)
-        error = next(e for e in events if e['type'] == 'error')
-        self.assertEqual((error['id'], error.get('step')), ('dkb.tool_failed', 'dkb_data'))
-        self.assertFalse((self.dest/'romfs/romfs.bin').exists())
-        self.assertFalse((self.dest/'exefs').exists())
-
-    def test_form_takes_several_nup_files(self):
-        path = self.write_nup()
-        form = Form(dest=str(self.dest), nup=f'{path}|{path}')
-        self.assertEqual(form.problems(), [])
-        command = form.command('python')
-        self.assertEqual([command[i + 1] for i, c in enumerate(command) if c == '--nup'], [str(path)] * 2)
-        self.assertEqual(Form(dest=str(self.dest), nup=f'{path}|{path}.missing').problems(),
-                         ['dkb.need_nup'])
-
-    def test_form_takes_a_nup_instead_of_folders(self):
-        path = self.write_nup()
-        form = Form(dest=str(self.dest), nup=str(path))
-        self.assertEqual(form.problems(), [])
-        command = form.command('python')
-        self.assertEqual(command[command.index('--nup') + 1], str(path))
-        self.assertNotIn('--exefs', command)
-        self.assertEqual(Form(dest=str(self.dest), nup=str(path), exefs=str(self.exefs)).problems(),
-                         ['dkb.nup_and_folders'])
-        self.assertEqual(Form(dest=str(self.dest), nup=str(path) + '.missing').problems(),
-                         ['dkb.need_nup'])
-        self.assertEqual(Form(dest=str(self.dest)).problems(), ['dkb.need_exefs', 'dkb.need_romfs'])
-
-    def test_form_reads_a_nup_in_place(self):
-        # The window's in-place box reaches setup with .nup input too (#545); an .nx keeps its files in blocks
-        path = self.write_nup()
-        self.assertIn('--romfs-in-place', Form(dest=str(self.dest), nup=str(path),
-                                               romfs_in_place=True).command('python'))
-        self.assertNotIn('--romfs-in-place', Form(dest=str(self.dest), nup=str(path)).command('python'))
-        self.assertNotIn('--romfs-in-place', Form(dest=str(self.dest), nup='game.nx',
-                                                  romfs_in_place=True).command('python'))
 
     def stale_tools(self):
         """The receipt of a finished install, with tool paths of a release folder that was deleted since."""
@@ -2103,13 +1433,13 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         model.finish(0)
         self.assertEqual(tuple(model.steps), STEP_ORDER)
         self.assertEqual(set(model.states.values()), {DONE})
-        self.assertEqual(model.dest, 'Z:/selftest/Bananza')
+        self.assertEqual(model.dest, 'Z:/selftest/Galaxy')
         cancelled = Model()
         for event in SAMPLE_RUN[:3]:
             cancelled.apply(event)
         cancelled.finish(3)
         self.assertEqual(tuple(cancelled.steps), STEP_ORDER)
-        self.assertEqual(cancelled.dest, 'Z:/selftest/Bananza')
+        self.assertEqual(cancelled.dest, 'Z:/selftest/Galaxy')
 
     def test_python312_cli_does_not_import_container_extractor(self):
         code = "import installer.cli,installer.bananza,sys; assert 'extract' not in sys.modules"

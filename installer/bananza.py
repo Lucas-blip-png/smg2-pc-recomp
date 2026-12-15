@@ -1,15 +1,10 @@
-"""Validated Bananza installs from ExeFS and RomFS folders or a .nup container. No NCA extraction or keys.
+"""Validated Super Mario Galaxy 2 1.3.1 installs from ExeFS and RomFS folders. No NCA extraction or keys.
 
 The existing runner owns step events and atomic checkpoints. Game-derived temporary files stay in a separately
 marked task directory; only verified files enter the portable destination. No prebuilt TotK runtime is reused.
-
-A .nup (the container Eglantine and Eden load) is read with tools/extract_nup.py: preflight reads only its table of
-contents, which records every file's size and SHA-256, so the target is chosen and the ExeFS checked before anything
-is written; the Data step then extracts the ExeFS and packs the RomFS straight from the container.
 """
 import hashlib
 import copy
-import importlib.util
 import json
 import os
 import sys
@@ -39,9 +34,9 @@ NESTED = '.dkb-setup'   # the work folder's parent: beside the install folder, o
 # Written last by a --prepare run that finished, and removed when the next one starts: RecompLauncher's prepare.done
 # (recomplauncher.json), so a run that stopped, or a game built before this file existed, counts as not set up
 PREPARE_DONE = '.galaxy-setup-done'
-GAME = 'dkb100'
-TARGETS = (GAME, 'dkb458752')   # 1.0.0 and 3.2.0 (title version 458752); tools/data/expected-<target>.json
-NUP_SELECT = ('latest', 'base')
+GAME = 'smg2v131'
+MODULES = ('main', 'subsdk2', 'sdk')   # the modules lifted and linked (docs/galaxy-plan.md F0)
+TARGETS = (GAME,)   # the one supported version, 1.3.1; tools/data/expected-<target>.json
 POSIX = os.name != 'nt'
 EXE = '.exe' if os.name == 'nt' else ''
 CHUNK = 8 << 20
@@ -151,8 +146,7 @@ ROMFS_DATA_FORMAT_VERSION = 1
 def romfs_count_limits(layout, game):
     data = json.loads((layout.tools / 'data' / f'expected-{game}.json').read_text(encoding='utf-8'))
     most = data.get('romfs_file_count')
-    least = data.get('romfs_file_count_update_only', most)
-    return data, most, least
+    return data, most, most
 
 
 def romfs_count_too_short(count, least):
@@ -161,13 +155,9 @@ def romfs_count_too_short(count, least):
 
 
 def check_romfs_count(layout, game, count, path, reporter):
-    """A RomFS with fewer files than the version has is an incomplete extraction (#632: the game then fails to load a
-    resource and crashes); more files are mods or leftovers and only warn. Add-ons are left out of `count` by every
-    caller. A complete RomFS has between romfs_file_count_update_only and romfs_file_count files: a container that
-    carries the update alone lacks the files that exist in 1.0.0 only, which the update removes and the game never
-    loads, and the update laid over a base keeps them (#634: 41 of them on 3.2.0). Dumps that played fine still come a
-    little short (one 3.2.0 .nup with 132 files fewer than the update alone), so up to ROMFS_SHORT_OK of the files
-    missing only warns; #632's extraction lacked a quarter of them. A version file without the count skips the check."""
+    """A RomFS with fewer files than the version has is an incomplete extraction (the game then fails to load a
+    resource and crashes); more files are mods or leftovers and only warn. Up to ROMFS_SHORT_OK of the files missing
+    only warns. A version file without the count skips the check."""
     data, most, least = romfs_count_limits(layout, game)
     if most is None or least is None or least <= count <= most:
         return
@@ -306,14 +296,14 @@ def loose_checkpoint_current(folder, source, record):
 
 def expected_exefs(layout, exefs, game=GAME):
     expected = json.loads((layout.tools / 'data' / f'expected-{game}.json').read_text(encoding='utf-8'))
-    hashes = expected['exefs_sha256']
+    # Only the lifted modules and main.npdm: recomp/layout.py lays out every NSO in the installed ExeFS, so an
+    # unlifted subsdk copied there would be loaded and its DT_INIT would jump into code that was never lifted.
+    hashes = {name: value for name, value in expected['exefs_sha256'].items() if name in (*MODULES, 'main.npdm')}
     for name, value in hashes.items():
         p = exefs / name
         ensure_plain(p)
         if not p.is_file() or sha256(p) != value:
             raise InstallError('dkb.exefs_invalid', path=str(p))
-    if any(exefs.glob('subsdk*')):
-        raise InstallError('dkb.update_unsupported')
     return hashes
 
 
@@ -369,91 +359,6 @@ def prebuilt_runtime(layout):
     return layout.runtime_lib if not layout.dev and layout.runtime_lib.is_file() else None
 
 
-def tool_module(layout, name):
-    spec = importlib.util.spec_from_file_location('_dkb_' + name.removesuffix('.py'), layout.tools / name)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def nup_source(layout, paths, select):
-    """What a .nup install takes from the container, from its table of contents alone: the target (by the recorded
-    SHA-256 of main), the ExeFS hashes checked against the target's, the RomFS file list in inventory() order, and
-    a digest of the packed file lists for the selected add-ons. Nothing is decompressed or written. `paths` is one
-    file, or the base, update and add-on content files that make the container (tools/extract_nup.py Combined)."""
-    tool = tool_module(layout, 'extract_nup.py')
-    path = ', '.join(map(str, paths))
-    try:
-        container = tool.open_containers(paths)
-    except (tool.NupError, OSError, ValueError, UnicodeDecodeError) as e:
-        if len(paths) > 1:
-            # Name the one file that cannot be opened by itself, so RecompLauncher's row for it is the one marked
-            # wrong (events.py LauncherReporter.wrong_input); files that only fail together keep all names.
-            for one in paths:
-                try:
-                    tool.open_containers([one]).close()
-                except (tool.NupError, OSError, ValueError, UnicodeDecodeError):
-                    path = str(one)
-                    break
-        raise InstallError('dkb.nup_invalid', path=str(path), detail=str(e)) from None
-    try:
-        plan = tool.install_plan(container, select)
-        exefs = {'/'.join(parts): idx for parts, idx in tool.merged_entries(container, [plan['exefs']], 'exefs')}
-        romfs = tool.packed_entries(tool.merged_entries(container, plan['romfs'], 'romfs'))
-        package = plan['exefs']
-        # A wrong version or ExeFS is the fault of the file that holds the ExeFS package (the update when there is
-        # one), so the errors below name that file alone and RecompLauncher marks its row (events.py
-        # LauncherReporter.wrong_input). RomFS errors keep every name: the RomFS is merged from all of them.
-        owner = str(package.container.path) if len(paths) > 1 else path
-        version = package.display_version or str(package.version)
-        recorded = lambda name: container.file_identity(exefs[name])[1].hex() if name in exefs else None
-        game = next((g for g in TARGETS if (layout.tools / 'data' / f'expected-{g}.json').is_file() and
-                     json.loads((layout.tools / 'data' / f'expected-{g}.json').read_text(encoding='utf-8'))
-                     ['exefs_sha256']['main'] == recorded('main')), None)
-        if game is None:
-            raise InstallError('dkb.nup_version', path=owner, version=version, title_version=package.version)
-        hashes = json.loads((layout.tools / 'data' / f'expected-{game}.json').read_text(encoding='utf-8'))['exefs_sha256']
-        for name, value in hashes.items():
-            if recorded(name) != value:
-                raise InstallError('dkb.exefs_invalid', path=f'{owner} (exefs/{name})')
-        if any(name.startswith('subsdk') for name in exefs):
-            raise InstallError('dkb.update_unsupported')
-
-        def file_list(entries):
-            files = []
-            for parts, idx in entries:
-                size, sha = container.file_identity(idx)
-                files.append({'path': '/'.join(parts), 'size': size, 'sha256': sha.hex()})
-            return files
-
-        files = file_list(romfs)
-        if not files:
-            raise InstallError('dkb.romfs_empty', path=f'{path} (romfs)')
-        compressed = any(container.files[i][5] for i in exefs.values()) or any(container.files[i][5] for _, i in romfs)
-        aoc = []
-        for index, pkg in tool.aoc_packs(container):
-            try:
-                entries = tool.packed_entries(tool.merged_entries(container, [pkg], 'romfs'))
-                fingerprint = digest(file_list(entries))
-                compressed = compressed or any(container.files[i][5] for _, i in entries)
-                aoc.append((index, fingerprint))
-            except (tool.NupError, ValueError):
-                # write_aoc reports and skips unreadable add-ons during extraction.
-                continue
-        aoc_source_sha256 = digest(aoc) if aoc else None
-    except tool.NupError as e:
-        raise InstallError('dkb.nup_invalid', path=str(path), detail=str(e)) from None
-    finally:
-        container.close()
-    if compressed:
-        # The Data step decompresses in layout.python, which can differ from the Python running this check.
-        probe = subprocess.run([str(layout.python), str(layout.tools / 'extract_nup.py'), '--check-zstd'],
-                               capture_output=True, text=True)
-        if probe.returncode:
-            raise InstallError('dkb.nup_zstd', path=str(path))
-    return game, hashes, files, aoc_source_sha256
-
-
 def matches_owner(path, expected):
     ensure_plain(path)
     try:
@@ -463,8 +368,6 @@ def matches_owner(path, expected):
 
 
 def preflight(layout, options, dest, temp, rep):
-    if options.update:   # cli.py moves a --update .nup to options.addons, so this is only a stray value
-        raise InstallError('dkb.update_unsupported')
     if options.jobs < 1:
         raise InstallError('dkb.jobs')
     if options.lang and ini.canonical_language(options.lang) not in ini.LANGUAGES:
@@ -473,41 +376,7 @@ def preflight(layout, options, dest, temp, rep):
     old = statefile.load(dest, STATE)
     if old is not None and (old.get('game') not in TARGETS or old.get('destination') != str(dest)):
         raise InstallError('dkb.dest_unrelated', path=str(dest))
-    nup_arg = getattr(options, 'nup', None)
-    if nup_arg and not isinstance(nup_arg, (list, tuple)):
-        nup_arg = [nup_arg]   # --nup may repeat; the window and tests hand over one path
-    nup_package = getattr(options, 'nup_package', None)
-    # A package choice only means something for a .nup, so it counts as asking for one next to folders too.
-    if (nup_arg or nup_package) and (options.exefs or options.romfs):
-        raise InstallError('dkb.nup_and_folders')
     recorded = old['sources'] if old else {}
-    # --update or --dlc without the copy (cli.py leaves them in options.addons): RecompLauncher builds again from what
-    # the last run kept (prepare.keeps_copy), and still passes an update or DLC file the player picked. They go with
-    # the recorded .nup while it is there. Without it, a file the kept build already holds needs nothing more, and a
-    # new one needs the copy again: the extraction reads it together with the base.
-    # A picked file that is gone (deleted with the copy after the first build) and that the kept build already holds
-    # changes nothing: when every picked file is in the kept build and one is gone, the run uses the recorded sources
-    # as a whole, so no file the last build read is left out. Otherwise a missing file is refused by its own path,
-    # which names its launcher row (events.py LauncherReporter.wrong_input): a new file is read together with the
-    # others, so each of them has to be there. With the recorded copy gone, a new file that is there asks for the copy
-    # first (on the game row), before any missing file: without the copy it cannot be read whatever else is found, so
-    # a deleted update the kept build holds would mark the update row for a file that alone does not help.
-    addons = [path for _, path in getattr(options, 'addons', None) or ()]
-    if addons and not (nup_arg or options.exefs or options.romfs):
-        kept = {os.path.normcase(p) for p in recorded.get('nup_extra', ())}
-        new = [p for p in addons if os.path.normcase(str(p.resolve())) not in kept]
-        base = Path(recorded['nup']) if recorded.get('nup') else None
-        has_base = bool(base and base.is_file())
-        if not has_base and any(p.is_file() for p in new):
-            raise InstallError('dkb.addon_needs_copy')
-        if not new and not all(p.is_file() for p in addons):
-            addons = []
-        for p in addons:
-            if not p.is_file():
-                raise InstallError('dkb.need_nup', path=str(p.resolve()))
-        # Every file is there: with the copy they go with it; without it, none is new and the kept build has them all
-        if addons and has_base:
-            nup_arg = [base, *addons]
     data_record = old.get('steps', {}).get('dkb_data', {}) if old else {}
     pipeline = digest(*(sha256(Path(__file__).with_name(n)) for n in ('bananza.py', 'runner.py', 'state.py')))
     packer = layout.tools / 'dkb_pack_romfs.py'
@@ -515,26 +384,15 @@ def preflight(layout, options, dest, temp, rep):
                          if packer.is_file() else None)
     data_format_current = (romfs_data_format is not None and
                            data_record.get('romfs_data_format') == romfs_data_format)
-    use_recorded_source = not (nup_arg or options.exefs or options.romfs)
-    if use_recorded_source and recorded.get('nup'):
-        nup_arg = [Path(recorded['nup']), *map(Path, recorded.get('nup_extra', ()))]
-    select = nup_package or (recorded.get('nup_package') if nup_arg else None) or 'latest'
-    if select not in NUP_SELECT:
-        raise InstallError('dkb.nup_invalid', path=str(nup_arg), detail=f'unknown package choice {select}')
-    if nup_arg:
-        for p in (*nup_arg, dest, temp):
-            ensure_plain(p.absolute())
-        nup_arg = [p.resolve() for p in nup_arg]
-        source_missing = not all(p.is_file() for p in nup_arg)
-    else:
-        exefs_arg = options.exefs or (Path(recorded['exefs']) if recorded.get('exefs') else None)
-        romfs_arg = options.romfs or (Path(recorded['romfs']) if recorded.get('romfs') else None)
-        source_missing = use_recorded_source and not (
-            exefs_arg and romfs_arg and exefs_arg.is_dir() and romfs_arg.is_dir())
+    use_recorded_source = not (options.exefs or options.romfs)
+    exefs_arg = options.exefs or (Path(recorded['exefs']) if recorded.get('exefs') else None)
+    romfs_arg = options.romfs or (Path(recorded['romfs']) if recorded.get('romfs') else None)
+    source_missing = use_recorded_source and not (
+        exefs_arg and romfs_arg and exefs_arg.is_dir() and romfs_arg.is_dir())
     # Reuse the installed packed snapshot on ordinary updates, even while the original dump is still present.
     # Loose in-place RomFS has its own checkpoint below because the game reads that source folder directly.
     dest_source = bool(
-        old and use_recorded_source and not nup_package and (not nup_arg or source_missing) and
+        old and use_recorded_source and
         (data_format_current or source_missing) and
         (not getattr(options, 'verify', False) or source_missing) and
         not getattr(options, 'romfs_in_place', False) and not recorded.get('romfs_in_place') and
@@ -580,7 +438,7 @@ def preflight(layout, options, dest, temp, rep):
     # compare that small checkpoint and the recorded source path instead of inventorying the 70k loose files again.
     # Explicitly reselecting either source or --verify opts back into a full source inventory.
     dest_in_place_cached = False
-    if (old and use_recorded_source and not nup_arg and not nup_package and not source_missing and
+    if (old and use_recorded_source and not source_missing and
             data_format_current and not getattr(options, 'verify', False) and recorded.get('romfs_in_place') and
             exefs_arg and romfs_arg):
         ensure_plain((dest / 'romfs').absolute())
@@ -599,42 +457,23 @@ def preflight(layout, options, dest, temp, rep):
                     dest_in_place_cached = True
 
     if dest_source:
-        nup_arg = None
         exefs_arg, romfs_arg = dest / 'exefs', dest / 'romfs'
-    aoc_source_sha256 = None
-    if nup_arg:
-        if source_missing:
-            raise InstallError('dkb.need_nup')
-        if getattr(options, 'romfs_in_place', False) and any(p.suffix.lower() == '.nx' for p in nup_arg):
-            raise InstallError('dkb.in_place_nx', path=', '.join(map(str, nup_arg)))   # an .nx keeps files in blocks
-        rep.progress('check', 'dkb_base')
-        game, hashes, files, aoc_source_sha256 = nup_source(layout, nup_arg, select)
-        inputs, sources = tuple(nup_arg), {'nup': str(nup_arg[0]), 'nup_package': select}
-        if len(nup_arg) > 1:   # one file keeps the state it always had
-            sources['nup_extra'] = [str(p) for p in nup_arg[1:]]
-        # In place: the game reads the files out of the .nup files (romfs_nup, runtime/romfs.c) and nothing is packed.
-        # A resume from the recorded files keeps the choice; naming the files again without the option packs a copy.
-        if getattr(options, 'romfs_in_place', False) or (use_recorded_source and recorded.get('romfs_in_place')):
-            sources['romfs_in_place'] = True
-    else:
-        if not exefs_arg or not romfs_arg:
-            raise InstallError('dkb.need_folders')
-        for p in (exefs_arg, romfs_arg, dest, temp):
-            ensure_plain(p.absolute())
-        exefs, romfs = exefs_arg.resolve(), romfs_arg.resolve()
-        if not exefs.is_dir() or not romfs.is_dir():
-            raise InstallError('dkb.need_folders')
-        game = select_target(layout, exefs)
-        # The recorded sources stay as they were, so the Data step's key and a later run still work.
-        inputs = () if dest_source else (exefs, romfs)   # the install folder is the source: no overlap to reject
-        sources = dict(recorded) if dest_source else {'exefs': str(exefs), 'romfs': str(romfs)}
-        # In place: the game reads the RomFS folder itself (romfs_dir, runtime/romfs.c loose mode) and no 9 GB image is
-        # packed into the install. A resume without folders keeps the choice the last run recorded.
-        if getattr(options, 'romfs_in_place', False) or (not options.romfs and recorded.get('romfs_in_place')):
-            sources['romfs_in_place'] = True
+    if not exefs_arg or not romfs_arg:
+        raise InstallError('dkb.need_folders')
+    for p in (exefs_arg, romfs_arg, dest, temp):
+        ensure_plain(p.absolute())
+    exefs, romfs = exefs_arg.resolve(), romfs_arg.resolve()
+    if not exefs.is_dir() or not romfs.is_dir():
+        raise InstallError('dkb.need_folders')
+    game = select_target(layout, exefs)
+    # The recorded sources stay as they were, so the Data step's key and a later run still work.
+    inputs = () if dest_source else (exefs, romfs)   # the install folder is the source: no overlap to reject
+    sources = dict(recorded) if dest_source else {'exefs': str(exefs), 'romfs': str(romfs)}
+    # In place: the game reads the RomFS folder itself (romfs_dir, runtime/romfs.c loose mode) and no 9 GB image is
+    # packed into the install. A resume without folders keeps the choice the last run recorded.
+    if getattr(options, 'romfs_in_place', False) or (not options.romfs and recorded.get('romfs_in_place')):
+        sources['romfs_in_place'] = True
     in_place = bool(sources.get('romfs_in_place'))
-    if getattr(options, 'romfs_in_place', False) and not in_place:
-        raise InstallError('dkb.in_place_folder', path=', '.join(map(str, nup_arg)))
     if old is not None and old['game'] != game:
         raise InstallError('dkb.dest_unrelated', path=str(dest))
     if dest.exists() and not dest.is_dir():
@@ -670,13 +509,9 @@ def preflight(layout, options, dest, temp, rep):
     plain_tree(temp)
     plain_destination(dest, layout.dlls)
     # Reject mixed-version inputs before any writer can replace a checkpoint or installed file.
-    # A .nup's ExeFS was checked against its table of contents above, and its file list has the identity of a loose
-    # folder holding the same files.
-    packed = False
-    if not nup_arg:
-        rep.progress('check', 'dkb_base')
-        hashes = expected_exefs(layout, exefs, game)
-        packed = (romfs / 'index.json').is_file() and (romfs / 'romfs.bin').is_file()
+    rep.progress('check', 'dkb_base')
+    hashes = expected_exefs(layout, exefs, game)
+    packed = (romfs / 'index.json').is_file() and (romfs / 'romfs.bin').is_file()
     if packed and in_place:
         raise InstallError('dkb.in_place_folder', path=str(romfs))
     if packed:
@@ -702,20 +537,17 @@ def preflight(layout, options, dest, temp, rep):
             romfs_id = data_record['sha256']
             romfs_size = 0
         else:
-            files = files if nup_arg else inventory(romfs, rep)
-            check_romfs_count(layout, game, len(files), ', '.join(map(str, nup_arg)) if nup_arg else romfs, rep)
+            files = inventory(romfs, rep)
+            check_romfs_count(layout, game, len(files), romfs, rep)
             romfs_id = digest(files)
             romfs_size = 0 if in_place else sum(e['size'] + 15 for e in files)   # in place: nothing copied or packed
     missing = [p for p in (layout.clang, layout.ninja, layout.recomp / 'gen.py',
                            layout.recomp / f'patches-{game}.txt', layout.tools / 'dkb_pack_romfs.py',
-                           *([layout.tools / 'extract_nup.py'] if nup_arg else []),
-                           *([layout.tools / 'extract_nx.py'] if nup_arg and any(
-                               p.suffix.lower() == '.nx' for p in nup_arg) else []),
                            layout.tools / 'data' / f'expected-{game}.json')
                if not p.is_file()]
-    # The release compiles nvn2_lower.cpp into libgalaxyrt.a, so it is not needed when the library is present.
-    if prebuilt_runtime(layout) is None and not (layout.runtime / 'nvn2_lower.cpp').is_file():
-        missing.append(layout.runtime / 'nvn2_lower.cpp')
+    # The release compiles runtime/ into libgalaxyrt.a except the install-side sources, so romfs.c is only needed without it.
+    if prebuilt_runtime(layout) is None and not (layout.runtime / 'romfs.c').is_file():
+        missing.append(layout.runtime / 'romfs.c')
     if layout.deps:
         missing += [p for p in (layout.deps / 'include', layout.deps / 'lib') if not p.is_dir()]
     if os.name == 'nt':
@@ -730,7 +562,7 @@ def preflight(layout, options, dest, temp, rep):
     if missing:
         raise InstallError('dkb.tools_missing', paths='; '.join(map(str, missing)))
     return dict(old=old, from_saved_folder=from_saved_folder, game=game, sources=sources, hashes=hashes, files=files,
-                romfs_id=romfs_id, romfs_size=romfs_size, aoc_source_sha256=aoc_source_sha256,
+                romfs_id=romfs_id, romfs_size=romfs_size,
                 owner=owner, packed=packed, in_place=in_place, dest_source=dest_source,
                 dest_source_cached=dest_source_cached, dest_in_place_cached=dest_in_place_cached,
                 pipeline=pipeline, romfs_data_format=romfs_data_format)
@@ -762,6 +594,17 @@ def owned_dir(ctx, path):
         plain_tree(path)
         shutil.rmtree(path)
     path.mkdir(parents=True)
+
+
+def publish_exefs(ctx, stage):
+    """Copy the checked ExeFS files into the install and delete any other file there (an unlifted subsdk left by an
+    older setup would be laid out and loaded; expected_exefs)."""
+    for name in ctx.info['hashes']:
+        copy_file(stage / 'exefs' / name, ctx.dest / 'exefs' / name)
+    for old in (ctx.dest / 'exefs').iterdir():
+        if old.name not in ctx.info['hashes']:
+            ensure_plain(old)
+            old.unlink()
 
 
 def copy_file(src, dst):
@@ -902,15 +745,7 @@ class Data(Step):
         parts = [ctx.info['hashes'], ctx.info['romfs_id'], ctx.info['pipeline'],
                  sha256(ctx.layout.tools / 'dkb_pack_romfs.py')]
         if ctx.info['in_place']:
-            parts.append(['romfs_in_place', ctx.info['sources'].get('romfs', 'nup')])
-        if 'nup' in ctx.info['sources']:   # folder installs keep the key they had before .nup input existed
-            parts += [sha256(ctx.layout.tools / 'extract_nup.py'), ctx.info['sources']['nup_package']]
-            files = [ctx.info['sources']['nup'], *ctx.info['sources'].get('nup_extra', ())]
-            if any(f.lower().endswith('.nx') for f in files):
-                parts.append(sha256(ctx.layout.tools / 'extract_nx.py'))
-            if ctx.info['aoc_source_sha256']:
-                # Add-ons are packed outside the game's RomFS.
-                parts.append(ctx.info['aoc_source_sha256'])
+            parts.append(['romfs_in_place', ctx.info['sources']['romfs']])
         return digest(*parts)
 
     def current(self, ctx, record):
@@ -918,8 +753,6 @@ class Data(Step):
             return False
         try:
             expected_exefs(ctx.layout, ctx.dest / 'exefs', ctx.info['game'])
-            if 'map_sha256' in record:
-                return self.map_current(ctx, record)
             if 'loose' in record:
                 if ctx.info.get('dest_in_place_cached'):
                     # preflight already checked the index fingerprint and every indexed file's existence and size
@@ -936,8 +769,6 @@ class Data(Step):
         if not ctx.verify and (ctx.info.get('dest_source_cached') or ctx.info.get('dest_in_place_cached')):
             # A release update may keep a current checkpoint; --verify deliberately bypasses this fast path.
             return self.current(ctx, record)
-        if 'map_sha256' in record:
-            return self.map_current(ctx, record)
         if 'loose' in record:
             try:
                 files = ctx.info['files']
@@ -963,18 +794,10 @@ class Data(Step):
         stage = ctx.temp / 'data'
         owned_dir(ctx, stage)
         sources = ctx.info['sources']
-        if 'nup' in sources:
-            # Every extracted file is checked against the container's SHA-256 record; the packed image is read back
-            # below against the preflight list taken from the same records.
-            romfs = Path(sources['nup'])
-            run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'extract_nup.py', romfs,
-                                     *sources.get('nup_extra', ()), '--select', sources['nup_package'],
-                                     '--map' if ctx.info['in_place'] else '--pack', '--aoc', '--out', stage])
-        else:
-            exefs = Path(sources['exefs'])
-            for name in ctx.info['hashes']:
-                copy_file(exefs / name, stage / 'exefs' / name)
-            romfs = Path(sources['romfs'])
+        exefs = Path(sources['exefs'])
+        for name in ctx.info['hashes']:
+            copy_file(exefs / name, stage / 'exefs' / name)
+        romfs = Path(sources['romfs'])
         if ctx.info['in_place'] and ctx.info['files'] is None:
             # The loose checkpoint changed after preflight; revalidate before publishing a replacement index.
             ctx.info['files'] = inventory(romfs, ctx.reporter)
@@ -984,14 +807,12 @@ class Data(Step):
             ctx.keys[self.id] = self.key(ctx)
         expected_exefs(ctx.layout, stage / 'exefs', ctx.info['game'])
         if ctx.info['in_place']:
-            return self.in_place_nup(ctx, stage) if 'nup' in sources else self.in_place(ctx, stage, romfs)
+            return self.in_place(ctx, stage, romfs)
         set_romfs_dir(ctx, None)
-        ensure_plain(ctx.dest / 'romfs' / 'romfs-nup.bin')
-        (ctx.dest / 'romfs' / 'romfs-nup.bin').unlink(missing_ok=True)   # the map of an earlier in-place install
         if ctx.info['packed']:
             for name in ('romfs.bin', 'index.json'):
                 copy_file(romfs / name, stage / 'romfs' / name)
-        elif 'nup' not in sources:
+        else:
             run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'dkb_pack_romfs.py', '--dir', romfs,
                                      '--out', stage / 'romfs'])
         manifest = pack_manifest(stage / 'romfs')
@@ -1015,67 +836,14 @@ class Data(Step):
                     if h.hexdigest() != source['sha256']:
                         raise InstallError('dkb.input_changed', path=str(romfs / source['path']))
         # Final names are replaced only after the complete stage has passed its checks.
-        for name in ctx.info['hashes']:
-            copy_file(stage / 'exefs' / name, ctx.dest / 'exefs' / name)
+        publish_exefs(ctx, stage)
         for name in ('romfs.bin', 'index.json'):
             copy_file(stage / 'romfs' / name, ctx.dest / 'romfs' / name)
-        # Add-on content found in the .nup: a failed pack was skipped by the tool, so only whole folders are here.
-        for folder in sorted((stage / 'aoc').glob('aoc-*')):
-            try:
-                for name in ('romfs.bin', 'aoc-index.bin'):
-                    copy_file(folder / name, ctx.dest / folder.name / name)
-            except (InstallError, OSError) as e:
-                ctx.reporter.log(f'{self.id}: add-on content {folder.name} not installed: {e}')
         image = ctx.dest / 'romfs' / 'romfs.bin'
         return {'sha256': manifest['romfs_sha256'], 'size': image.stat().st_size, 'mtime_ns': image.stat().st_mtime_ns,
                 'index_sha256': sha256(ctx.dest / 'romfs' / 'index.json'),
                 'romfs_file_count': len(manifest['files']), 'romfs_index_schema': ROMFS_INDEX_SCHEMA,
                 'romfs_data_format': ctx.info['romfs_data_format']}
-
-    def map_current(self, ctx, record):
-        """The installed map of a RomFS read from the .nup files: the ExeFS, the index and the map are the recorded ones
-        and the index names the .nup files this run uses. Their contents were checked when the map was written, and the
-        game checks each container's table of contents when it starts."""
-        try:
-            romfs = ctx.dest / 'romfs'
-            manifest = json.loads((romfs / 'index.json').read_text(encoding='utf-8'))
-            sources = ctx.info['sources']
-            nup = [str(Path(p).resolve()) for p in (sources['nup'], *sources.get('nup_extra', ()))]
-            return (sha256(romfs / 'index.json') == record['index_sha256'] and
-                    sha256(romfs / 'romfs-nup.bin') == record['map_sha256'] and
-                    manifest.get('nup') == nup and all(Path(p).is_file() for p in nup) and
-                    not (romfs / 'romfs.bin').exists())
-        except (OSError, InstallError, KeyError, ValueError):
-            return False
-
-    def in_place_nup(self, ctx, stage):
-        """Install the index.json and romfs-nup.bin tools/extract_nup.py --map wrote, after checking that they list the
-        files of the preflight; romfs_nup in galaxy.ini points the game at the map and the installed romfs.bin, if any, is
-        removed. The add-on folders come from the same run as in the packed install."""
-        romfs = stage / 'romfs'
-        manifest = json.loads((romfs / 'index.json').read_text(encoding='utf-8'))
-        files = ctx.info['files']
-        sources = ctx.info['sources']
-        if ([(e['path'], e['size']) for e in manifest['files']] != [(e['path'], e['size']) for e in files] or
-                manifest.get('nup') != [str(Path(p).resolve()) for p in (sources['nup'], *sources.get('nup_extra', ()))]):
-            raise InstallError('dkb.input_changed', path=sources['nup'])
-        for name in ctx.info['hashes']:
-            copy_file(stage / 'exefs' / name, ctx.dest / 'exefs' / name)
-        for name in ('index.json', 'romfs-nup.bin'):
-            copy_file(romfs / name, ctx.dest / 'romfs' / name)
-        for folder in sorted((stage / 'aoc').glob('aoc-*')):
-            try:
-                for name in ('romfs.bin', 'aoc-index.bin'):
-                    copy_file(folder / name, ctx.dest / folder.name / name)
-            except (InstallError, OSError) as e:
-                ctx.reporter.log(f'{self.id}: add-on content {folder.name} not installed: {e}')
-        ensure_plain(ctx.dest / 'romfs' / 'romfs.bin')
-        (ctx.dest / 'romfs' / 'romfs.bin').unlink(missing_ok=True)
-        installed = ctx.dest / 'romfs' / 'romfs-nup.bin'
-        set_romfs_dir(ctx, None, str(installed.resolve()))
-        return {'sha256': ctx.info['romfs_id'], 'romfs_file_count': len(files),
-                'romfs_index_schema': ROMFS_INDEX_SCHEMA, 'romfs_data_format': ctx.info['romfs_data_format'],
-                'index_sha256': sha256(ctx.dest / 'romfs' / 'index.json'), 'map_sha256': sha256(installed)}
 
     def verify_in_place(self, ctx):
         """Check the installed ExeFS and both parts of the packed RomFS before reusing them."""
@@ -1107,83 +875,23 @@ class Data(Step):
                     'loose': str(romfs), 'romfs_size': off, 'romfs_sha256': ctx.info['romfs_id'], 'files': entries}
         (stage / 'romfs').mkdir(parents=True, exist_ok=True)
         (stage / 'romfs' / 'index.json').write_text(json.dumps(manifest), encoding='utf-8')
-        for name in ctx.info['hashes']:
-            copy_file(stage / 'exefs' / name, ctx.dest / 'exefs' / name)
+        publish_exefs(ctx, stage)
         copy_file(stage / 'romfs' / 'index.json', ctx.dest / 'romfs' / 'index.json')
         ensure_plain(ctx.dest / 'romfs' / 'romfs.bin')
         (ctx.dest / 'romfs' / 'romfs.bin').unlink(missing_ok=True)
-        ensure_plain(ctx.dest / 'romfs' / 'romfs-nup.bin')
-        (ctx.dest / 'romfs' / 'romfs-nup.bin').unlink(missing_ok=True)
-        set_romfs_dir(ctx, str(romfs), None)
+        set_romfs_dir(ctx, str(romfs))
         return {'loose': str(romfs), 'sha256': ctx.info['romfs_id'],
                 'romfs_file_count': len(ctx.info['files']), 'romfs_index_schema': ROMFS_INDEX_SCHEMA,
                 'romfs_data_format': ctx.info['romfs_data_format'],
                 'index_sha256': sha256(ctx.dest / 'romfs' / 'index.json')}
-def set_romfs_dir(ctx, folder, nup=None):
-    """romfs_dir and romfs_nup in galaxy.ini: the folder, or the map of .nup files, the game reads in place; None removes
-    the key. Neither is set for the packed image, and one mode never leaves the other's key behind."""
+def set_romfs_dir(ctx, folder):
+    """romfs_dir in galaxy.ini: the folder the game reads in place; None removes the key (the packed image is read)."""
     for name in ('galaxy.ini', 'galaxy.ini.tmp', 'totk.ini'):
         ensure_plain(ctx.dest / name)
-    if folder or nup or (ctx.dest / 'galaxy.ini').is_file() or (ctx.dest / 'totk.ini').is_file():
+    if folder or (ctx.dest / 'galaxy.ini').is_file() or (ctx.dest / 'totk.ini').is_file():
         ctx.dest.mkdir(parents=True, exist_ok=True)
         ini.write(ctx.dest, None, ctx.layout.ini_example, 'galaxy.ini', fallback='totk.ini',
-                  change=lambda text: ini.set_value(ini.set_value(text, 'romfs_dir', folder, 'files'),
-                                                    'romfs_nup', nup, 'files'))
-
-
-class AocFolder(Step):
-    """Add-on content (DLC) given as an extracted folder with --dlc <folder> (cli.py dlc_folder gives each folder's RomFS
-    root and its index): packed like the game's RomFS by tools/dkb_pack_romfs.py, indexed by tools/romfs_index.py and
-    installed as aoc-<index>/romfs.bin and aoc-index.bin, the folder runtime/aoc_romfs.c reads. Only part of a run that
-    got the folder; a later setup without --dlc leaves the installed aoc-<index> folders alone. A .nup DLC is not this
-    step's: Data extracts it with the game."""
-    id = 'dkb_aoc_folder'
-
-    def folders(self, ctx):
-        return getattr(ctx.options, 'dlc_dirs', None) or ()
-
-    def enabled(self, ctx):
-        return bool(self.folders(ctx))
-
-    def key(self, ctx):
-        parts = [sha256(ctx.layout.tools / 'dkb_pack_romfs.py'), sha256(ctx.layout.tools / 'romfs_index.py')]
-        for root, index, _ in self.folders(ctx):
-            files = [(p.relative_to(root).as_posix(), p.stat().st_size, p.stat().st_mtime_ns) for p in tree_files(root)]
-            parts.append([index, files])
-        return digest(*parts)
-
-    def current(self, ctx, record):   # sizes only here; verify hashes them
-        try:
-            return all((ctx.dest / f'aoc-{i}' / name).stat().st_size == record['aoc'][str(i)][name]['size']
-                       for _, i, _ in self.folders(ctx) for name in ('romfs.bin', 'aoc-index.bin'))
-        except (KeyError, OSError):
-            return False
-
-    def verify(self, ctx, record):
-        try:
-            return all(sha256(ctx.dest / f'aoc-{i}' / name) == record['aoc'][str(i)][name]['sha256']
-                       for _, i, _ in self.folders(ctx) for name in ('romfs.bin', 'aoc-index.bin'))
-        except (KeyError, OSError):
-            return False
-
-    def run(self, ctx):
-        result = {}
-        for root, index, why in self.folders(ctx):
-            stage = ctx.temp / 'aoc-folder' / f'aoc-{index}'
-            owned_dir(ctx, stage)
-            run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'dkb_pack_romfs.py', '--dir', root,
-                                     '--out', stage], name=f'{self.id}-pack-{index}')
-            run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'romfs_index.py', '--romfs', stage,
-                                     '--out', stage / 'index'], name=f'{self.id}-index-{index}')
-            copy_file(stage / 'index' / 'romfs-index.bin', stage / 'aoc-index.bin')
-            count = len(json.loads((stage / 'index.json').read_text(encoding='utf-8'))['files'])
-            result[str(index)] = {}
-            for name in ('romfs.bin', 'aoc-index.bin'):
-                copy_file(stage / name, ctx.dest / f'aoc-{index}' / name)
-                installed = ctx.dest / f'aoc-{index}' / name
-                result[str(index)][name] = {'size': installed.stat().st_size, 'sha256': sha256(installed)}
-            ctx.reporter.log(f'aoc: index {index}: {count} files (folder {root}; index from {why})')
-        return {'aoc': result}
+                  change=lambda text: ini.set_value(text, 'romfs_dir', folder, 'files'))
 
 
 class Lift(Step):
@@ -1197,7 +905,7 @@ class Lift(Step):
     def current(self, ctx, record):
         gen = ctx.temp / 'gen'
         try:
-            for name in ('main', 'sdk'):
+            for name in MODULES:
                 m = json.loads((gen / name / 'manifest.json').read_text(encoding='utf-8'))
                 if not m['chunks'] or not all((gen / name / chunk).is_file() for chunk in m['chunks']):
                     return False
@@ -1221,12 +929,9 @@ class Lift(Step):
             if applied:
                 exefs = patched
         run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.recomp / 'gen.py', '--exefs', exefs,
-                                 '--out', gen, '--modules', 'main,sdk', '--jobs', ctx.options.jobs,
+                                 '--out', gen, '--modules', ','.join(MODULES), '--jobs', ctx.options.jobs,
                                  '--patches', table])
         exefs_patch.write_table(gen, applied)
-        manifest = json.loads((gen / 'main' / 'manifest.json').read_text(encoding='utf-8'))
-        if ctx.info['game'] == GAME and manifest.get('stats', {}).get('patched_sites', 0) < 1:
-            raise InstallError('dkb.patches_missing')
         return {'outputs': tree_key(gen)}
 
 
@@ -1256,7 +961,7 @@ class Compile(Step):
         game = ctx.info['game']
         args = [ctx.layout.python, ctx.layout.tools / 'build_game.py', '--version', game, '--expected',
                 ctx.layout.tools / 'data' / f'expected-{game}.json', '--gen', ctx.temp / 'gen', '--out', out,
-                '--modules', 'main,sdk', '--exefs', ctx.dest / 'exefs', '--romfs', ctx.dest / 'romfs',
+                '--modules', ','.join(MODULES), '--exefs', ctx.dest / 'exefs', '--romfs', ctx.dest / 'romfs',
                 '--profile', ctx.dest / 'profile', '--runtime', ctx.layout.runtime, '--toolchain', ctx.layout.llvm,
                 '--ninja', ctx.layout.ninja, '--jobs', ctx.options.jobs, '--full-build']
         lib = prebuilt_runtime(ctx.layout)
@@ -1340,9 +1045,7 @@ class Cleanup(Step):
     id, always = 'cleanup', True
 
     def run(self, ctx):
-        # Update 458752 keeps generated C and objects so a second install does not relift or recompile.
-        keep = ctx.info['game'] != GAME
-        for name in ('data',) if keep else ('data', 'gen', 'build'):
+        for name in ('data', 'gen', 'build'):
             p = ctx.temp / name
             if p.exists():
                 owned_dir(ctx, p)
@@ -1350,7 +1053,7 @@ class Cleanup(Step):
 
 
 def all_steps():
-    return [Check(), Data(), AocFolder(), Lift(), Compile(), Renhdrum(), Prepare(), Cleanup()]
+    return [Check(), Data(), Lift(), Compile(), Renhdrum(), Prepare(), Cleanup()]
 
 
 def cancel(*_):
@@ -1602,8 +1305,6 @@ def add_mod_main(options):
 
 def main(options):
     rep = LauncherReporter() if getattr(options, 'prepare', False) else Reporter()
-    if isinstance(rep, LauncherReporter):
-        rep.inputs = getattr(options, 'input_files', None) or {}
     done = None
     locks = []
     started = time.monotonic()
