@@ -56,8 +56,7 @@ CAUSES = ('compile', 'texture', 'gpu', 'render-cpu', 'game-cpu')
 HINTS = {
     'compile': 'shader translation or pipeline builds: expected on a first run with a new translator; on a warm cache, '
                'look for shaders translated again (gfx_shader.c keys) or pipelines missing from pipeline-cache.bin',
-    'texture': 'texture uploads: rerun with DKB_TRACE=perf,gfx, or DKB_FLIGHT=1 and tools/flight_view.py to see the '
-               'frames and their uploads',
+    'texture': 'texture uploads: rerun with DKB_TRACE=perf,gfx to see the frames and their uploads',
     'gpu': 'GPU work: rerun with DKB_PERF_SLOW_GPU_MS=50 to log the slow replay parts, their stages and indirect arguments',
     'render-cpu': 'the render thread itself: rerun with DKB_PROFILE=1 DKB_PROFILE_RENDER=1, then tools/prof_report.py',
     'game-cpu': "the game's threads: rerun with DKB_CRIT=1, then tools/crit_path.py for each frame's critical path "

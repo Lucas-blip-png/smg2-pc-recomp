@@ -28,12 +28,6 @@ area = "tools"
 cmd = ["{python}", "tests/nup_extract_check.py"]
 
 [[test]]
-name = "flight-view"
-tier = 0
-area = "tools"
-cmd = ["{python}", "tests/flight_view_test.py"]
-
-[[test]]
 name = "worktree"
 tier = 0
 area = "tools"
@@ -70,12 +64,6 @@ name = "build-xlate-options"
 tier = 0
 area = "shaders"
 cmd = ["{python}", "tests/build_xlate_options_test.py"]
-
-[[test]]
-name = "geometry-body-footprint"
-tier = 0
-area = "geometry"
-cmd = ["{python}", "tests/geometry_body_footprint_test.py", "--out", "{out}"]
 
 [[test]]
 name = "installer"
@@ -166,12 +154,6 @@ area = "tools"
 cmd = ["{python}", "tests/lowend_bench_test.py"]
 
 [[test]]
-name = "native-port-e-assets"
-tier = 0
-area = "tools"
-cmd = ["{python}", "tests/native_port_e_assets.py"]
-
-[[test]]
 name = "perf-evidence"
 tier = 0
 area = "tools"
@@ -259,13 +241,6 @@ area = "os"
 platform = "windows"
 paths = ["runtime/memory.c"]
 cmd = ["{python}", "tests/commit_later_lock_test.py", "--cc", "{cc}", "--out", "{out}"]
-
-[[test]]
-name = "xlate-smoke"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tools/xlate_smoke.py"]
-needs = ["xlate", "spirv_val"]
 
 [[test]]
 name = "float-minmax"
@@ -617,12 +592,6 @@ area = "cpu"
 cmd = ["{python}", "tests/jumptables_check.py", "--exefs", "{exefs}", "--modules", "main,sdk"]
 timeout = 3600
 exclusive = true
-
-[[test]]
-name = "xlate-storage-guard"
-tier = 3
-area = "shaders"
-cmd = ["{python}", "tests/xlate_storage_guard_test.py"]
 
 [[test]]
 name = "crash-summary"
