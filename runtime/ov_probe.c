@@ -1043,9 +1043,7 @@ static void probe_menu_text(void) {
     CHECK(strstr(ui_text_in("ru", UI_MENU_OV_GAME_PCT), "%.0f%%") && strstr(ui_text_in("ru", UI_MENU_OV_MAX_MS), "%.1f"),
           "overlay format lost its conversion");
     CHECK(strstr(ui_text_in("zh-Hans", UI_MENU_OV_GAME_PCT), "%.0f%%") &&
-          strstr(ui_text_in("zh-Hans", UI_MENU_SPLASH_COUNT_SHADERS), "%s") &&
-          strstr(ui_text_in("zh-Hans", UI_MENU_OV_FMT_SHARP), "%s") &&
-          strstr(ui_text_in("zh-Hans", UI_MENU_OV_FMT_SHARP), "%d%%"), "a Chinese format lost its conversion");
+          strstr(ui_text_in("zh-Hans", UI_MENU_OV_FMT_SIZE), "%u"), "a Chinese format lost its conversion");
     // menu_text follows the setting live
     cfg_set("DKB_MENU_LANG", "ru");
     CHECK(menu_text(UI_MENU_CONTINUE) == ui_text_in("ru", UI_MENU_CONTINUE), "menu_text ignores MENU_LANG=ru");

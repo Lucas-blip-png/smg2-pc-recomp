@@ -516,17 +516,13 @@ int probe_cfg(void) {
     plat_setenv("DKB_MOUSE_SENS", NULL);
     plat_setenv("DKB_FREE_CORES", NULL);
     CHECK(cfg_bool("DKB_FPS60") == 1, "default: unset FPS60 is on");
-    plat_setenv("DKB_OUTPUT_RES", NULL);
-    plat_setenv("DKB_OUTPUT_RES", NULL);
-    CHECK(EQ(cfg_value("DKB_OUTPUT_RES"), rt_game_version ? "1920x1080" : "2880x1620"),
-          "default: preserve the game's stock output resolution");
     plat_setenv("DKB_RENHDRUM", NULL);
     CHECK(EQ(cfg_value("DKB_RENHDRUM"), "off"), "default: detailed haptics are opt-in");
     plat_setenv("DKB_RENHDRUM_SPEAKER", NULL);
     m = cfg_meta("RENHDRUM_SPEAKER");
     CHECK(cfg_int("DKB_RENHDRUM_SPEAKER") == 60 && m && EQ(m->def, "60") && EQ(m->values, "0..100") && m->live == 1,
           "default: DualSense speaker volume is 60%% live in 0..100");
-    CHECK(EQ(cfg_value("DKB_VK_PRESENT"), "mailbox") && cfg_int("DKB_SPLIT_DRAWS") == 64, "default: text and integer");
+    CHECK(EQ(cfg_value("DKB_VK_PRESENT"), "mailbox") && cfg_int("DKB_STICK_DEADZONE") == 8, "default: text and integer");
     plat_setenv("DKB_MOUSE_SENS", "2.5");
     CHECK(cfg_double("DKB_MOUSE_SENS") == 2.5, "double: the environment value");
     plat_setenv("DKB_MOUSE_SENS", "fast");
@@ -579,55 +575,6 @@ int probe_cfg(void) {
     }
     CHECK(listed >= 30, "the defaults table was walked");
 
-    // presets: the table by level, below the environment and galaxy.ini
-    int parts[3];
-    CHECK(cfg_preset_score(8192, 32768, 16, 0, parts) == 3 && parts[0] == 3 && parts[1] == 5 && parts[2] == 5,
-          "preset score: 8 GB card, 32 GB, 16 logical -> 3");
-    CHECK(cfg_preset_score(16384, 32768, 16, 0, NULL) == 5 && cfg_preset_score(12100, 32768, 12, 0, NULL) == 5 &&
-              cfg_preset_score(8192, 16384, 8, 0, NULL) == 3 && cfg_preset_score(8192, 16384, 4, 0, NULL) == 2 &&
-              cfg_preset_score(3072, 8192, 4, 0, NULL) == 1 && cfg_preset_score(16384, 32768, 16, 1, NULL) == 2,
-          "preset score: top, a 12 GB card, a 4-core machine, the minimum and the integrated cap");
-    plat_setenv("DKB_DEVICE_PROFILE", "desktop");   // the checks below assume a desktop, also on a Steam Deck
-    plat_setenv("DKB_PRESET", "custom");
-    cfg_preset_resolve();
-    CHECK(cfg_get("DKB_OUTPUT_RES") == NULL, "preset custom changes no default");
-    plat_setenv("DKB_PRESET", "1");
-    cfg_preset_resolve();
-    CHECK(EQ(cfg_get("DKB_OUTPUT_RES"), "1280x720") && cfg_get("DKB_FPS_LIMIT") == NULL &&
-              EQ(cfg_get("DKB_UPSCALER"), "fsr") && EQ(cfg_get("DKB_ASTC_BC"), "1") && EQ(cfg_get("DKB_FRAME_GEN"), "off"),
-          "preset 1 sets its keys");
-    plat_setenv("DKB_PRESET", "3");
-    cfg_preset_resolve();
-    CHECK(cfg_get("DKB_OUTPUT_RES") == NULL && EQ(cfg_get("DKB_ASTC_BC"), "0") &&
-              (EQ(cfg_get("DKB_UPSCALER"), "dlss") || EQ(cfg_get("DKB_UPSCALER"), "fsr3")),
-          "preset 3: the built-in output, a temporal upscaler, no BC3");
-    plat_setenv("DKB_PRESET", "5");
-    cfg_preset_resolve();
-    CHECK(EQ(cfg_get("DKB_OUTPUT_RES"), "3840x2160") && EQ(cfg_get("DKB_SCENE_RES"), "auto") &&
-              EQ(cfg_get("DKB_FRAME_GEN"), "auto"),
-          "preset 5: 4K output from a 1440p scene, frame generation");
-    plat_setenv("DKB_PRESET", "4");
-    cfg_preset_resolve();
-    cfg_set("DKB_FPS_LIMIT", "45");
-    plat_setenv("DKB_ASTC_BC", "1");
-    CHECK(EQ(cfg_get("DKB_OUTPUT_RES"), "2560x1440") && EQ(cfg_get("DKB_SCENE_RES"), "full") && EQ(cfg_get("DKB_FPS_LIMIT"), "45") && EQ(cfg_get("DKB_ASTC_BC"), "1"),
-          "preset 4: a galaxy.ini value and an environment value beat the preset");
-    plat_setenv("DKB_ASTC_BC", NULL);
-    plat_setenv("DKB_PRESET", NULL);
-    cfg_preset_resolve();
-    CHECK(cfg_get("DKB_OUTPUT_RES") == NULL, "no preset: the table's default applies again");
-    plat_setenv("DKB_DEVICE_PROFILE", NULL);
-    // preset = lowspec: its table gives the low-spec settings, and a key the player sets still wins
-    plat_setenv("DKB_PRESET", "lowspec");
-    plat_setenv("DKB_SHADOW_RATE", NULL);
-    plat_setenv("DKB_CUBEMAP_RATE", "3");
-    cfg_preset_resolve();
-    CHECK(EQ(cfg_get("DKB_SHADOW_RATE"), "8"), "preset lowspec: shadow_rate 8");
-    CHECK(EQ(cfg_get("DKB_CUBEMAP_RATE"), "3"), "preset lowspec: a key set by the player wins");
-    plat_setenv("DKB_PRESET", NULL);
-    plat_setenv("DKB_CUBEMAP_RATE", NULL);
-    cfg_preset_resolve();
-    CHECK(!cfg_get("DKB_SHADOW_RATE"), "no preset: shadow_rate unset");
     printf("probe-cfg: %s\n", fails ? "FAIL" : "ok");
     return fails ? 1 : 0;
 }

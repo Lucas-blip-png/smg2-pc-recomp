@@ -33,16 +33,6 @@ const char *cfg_device_profile(void);
 // board vendor and board name, "" where unknown. Pure, for tests.
 int cfg_profile_match(const char *sys_vendor, const char *product, const char *board_vendor, const char *board);
 // vk_dlss.c loads NGX in Windows and Linux builds (VK_DLSS_NGX). Presets and menu choices can offer DLSS in those builds.
-#if defined(_WIN32) || defined(__linux__)
-#define CFG_HAS_DLSS 1
-#else
-#define CFG_HAS_DLSS 0
-#endif
-// The performance preset (DKB_PRESET: custom, recommended or 1..5) as a defaults table below the environment and
-// galaxy.ini. cfg_init resolves it (recommended probes the GPU, the memory and the processors); the probe calls it after
-// loading its own file. cfg_preset_score is the level a machine fits; parts (optional) gets the VRAM, RAM and CPU levels.
-void cfg_preset_resolve(void);
-int cfg_preset_score(unsigned vram_mib, unsigned ram_mib, unsigned cpus, int integrated, int parts[3]);
 // Writes the keys cfg_set changed since the last save into galaxy.ini next to galaxy.exe (cfg_save_to: the file at path).
 // Only those lines change: the last line of a changed key gets the new value, a missing key goes under its section
 // (after the commented example line of the key when the section has one; the section is added at the end of the file
