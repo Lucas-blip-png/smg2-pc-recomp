@@ -21,11 +21,6 @@
 extern char **environ;
 #define ENV_LIST environ
 #endif
-#ifdef __linux__
-#include <dlfcn.h>
-
-#include "ngx_model.h"
-#endif
 
 #define PREFIX "DKB_"
 #define PREFIX_LEN 4
@@ -42,48 +37,44 @@ static int save_ok = 1;                         // the last cfg_save_to wrote (o
 // Every name the runtime reads (and the patch sets in generated/), without the prefix. A file key outside this list is
 // logged as unknown. A new variable goes here too, or its ini key logs a harmless "unknown key" line.
 static const char *const known[] = {
-    "GS_FALLBACK", "GS_DEPTH", "GS_BATCH", "PUSH_SSBO", "CS_SSBO_LEN", "PRECISE_FMA",
-    "AB", "AMIIBO", "AO", "AO_DEBUG", "AO_FADE", "AO_POWER", "AO_RADIUS", "AO_STRENGTH", "AMIIBO_DIR", "AMIIBO_FOLDER", "ANTILAG", "AP_FAULT", "AP_SAFE", "APP_POOL", "ASPECT", "ASPECT_PATCH", "ASSUME_FOCUS", "ASTC", "ASTC_BC", "ASTC_BC1", "ASTC_TIME", "ASYNC_PREEMPT", "AUDIO", "AUDIO_CHANNELS", "AUDIO_DUMP", "AUDIO_MIX_LOG", "AUDIO_OFF", "AUDIO_PERIOD", "AUDIO_PREFILL_MS", "AUDIO_SRC",
+    "AB", "AMIIBO", "AMIIBO_DIR", "AMIIBO_FOLDER", "AP_FAULT", "AP_SAFE", "APP_POOL", "ASPECT", "ASSUME_FOCUS", "ASYNC_PREEMPT", "AUDIO", "AUDIO_CHANNELS", "AUDIO_DUMP", "AUDIO_MIX_LOG", "AUDIO_OFF", "AUDIO_PERIOD", "AUDIO_PREFILL_MS", "AUDIO_SRC",
     "BACKGROUND_WINDOW", "BIND_A", "BIND_B", "BIND_DOWN", "BIND_L", "BIND_LCLICK", "BIND_LEFT", "BIND_LSTICK_DOWN", "BIND_LSTICK_LEFT",
     "BIND_LSTICK_RIGHT", "BIND_LSTICK_UP", "BIND_MINUS",
     "BIND_PLUS", "BIND_R", "BIND_RCLICK", "BIND_RIGHT", "BIND_RSTICK_DOWN", "BIND_RSTICK_LEFT", "BIND_RSTICK_RIGHT", "BIND_RSTICK_UP",
-    "BIND_SKIP", "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
+    "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
     // The 3D map screen's bindings (runtime/input_map.c input_map_configure)
     "BIND_MAP_A", "BIND_MAP_B", "BIND_MAP_X", "BIND_MAP_Y", "BIND_MAP_LCLICK", "BIND_MAP_RCLICK", "BIND_MAP_L", "BIND_MAP_R",
     "BIND_MAP_ZL", "BIND_MAP_ZR", "BIND_MAP_PLUS", "BIND_MAP_MINUS", "BIND_MAP_LEFT", "BIND_MAP_UP", "BIND_MAP_RIGHT",
     "BIND_MAP_DOWN", "BIND_MAP_LSTICK_LEFT", "BIND_MAP_LSTICK_UP", "BIND_MAP_LSTICK_RIGHT", "BIND_MAP_LSTICK_DOWN",
     "BIND_MAP_RSTICK_LEFT", "BIND_MAP_RSTICK_UP", "BIND_MAP_RSTICK_RIGHT", "BIND_MAP_RSTICK_DOWN",
-    "BIND_ZL", "BIND_ZR", "BLOCK_VIEWS_3D", "CLOTH_REALTIME", "CMD_REC_FAST", "CMD_TRACK_FAST", "COLOR_BRIGHTNESS", "COLOR_CONTRAST", "COLOR_GAMMA", "COLOR_PRESET", "COLOR_SATURATION", "COPY_SHARDS", "DRAW_DISTANCE", "DECORATION_MARGIN", "CORE_DIAG", "CORE_WAITS", "CRIT", "CRUMB_BIND", "CRIT_OUT", "CRT_FILTER", "CUBEMAP_RATE", "CRT_LINES", "DEBUG_MENU", "DESC_C0_SERIAL", "DESC_KEEP", "DESC_SAMP_GEN", "DESC_STAGE_ORIGIN", "DESC_TD_HASH", "DESC_TEMPLATE", "DEVICE_PROFILE", "DLSS_LOG", "DLSS_MODE", "DLSS_PRE_TONEMAP", "DLSS_PRE_TONEMAP_DOF", "MUSIC_VOLUME", "PRESET", "DLSS_PRESET", "DLSS_WARM_FULL", "DRAW_FAST", "DRAW_MERGE", "DRAW_PROFILE", "DUMP", "DUMP_BUF", "DUMP_DIR", "DUMP_LOG", "DUMP_UBO", "DYN_KEEP", "DYN_UBO",
-    "EXEFS", "EXPERIMENTAL_GEOMETRY", "FEEDBACK", "FG_DUMP", "FIXED_STEP", "FIX_C0", "FIX_INDIRECT_RESET", "FIX_LQ_FOLD", "FIX_SCREEN_UV", "FIX_VS_FAULT", "FIX_ZERO", "FLIGHT", "FLIGHT_AT", "FLIGHT_DIR", "FNPROF", "FNPROF_OUT", "FLIGHT_FRAMES", "FLIGHT_SPIKE_MS",
-    "FLIGHT_THUMBS", "CONSOLE", "COOP", "COOP_PAD_DEVICE", "FMZ", "FMZ_SEL", "FOV", "FOV_PATCH", "FPS60", "FPS_LIMIT", "FRAME_GEN", "FRAME_GEN_BY", "FREEZE_IDLE", "FRZ_LAZY", "FRZ_WHOLE", "FSR3_SHADING_CHANGE", "FSR3_SHARPNESS", "FSR4FI_PACK", "FSR4_LDR", "FSR_DIR", "FREE_CORES", "FULLSCREEN", "GPL", "GPL_DRAW_BUILD", "GPU", "GPU_CHECKPOINTS", "GPU_HANG_S",
-    "GPU_INDEX", "GPU_NAME", "GPU_TIMESTAMPS", "GPU_WRITE_SNAP", "GS_STORAGE_WRITEBACK", "GYRO_AUTO_BIAS", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HDR", "HDR_GAME_NITS", "HDR_NATIVE", "HDR_PEAK_NITS", "HDR_SHOULDER", "HDR_TRACE", "HDR_UI_NITS", "HEADLESS", "HEAP_LAZY", "HIGHFPS_FIX", "HOLD_TAKEBACK", "HOSTFN_FAST", "HOST_PROPS_CACHE", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LAZY_CHUNK_KB", "LIB_PREBUILD",
-    "LIB_PREBUILD_KEEP", "LIB_PREBUILD_THREADS", "LIST_RESTART", "LOCALE", "LOCK_HOLDS", "LOD_BIAS", "LOD_GUARD", "LOOKAHEAD", "MAP_STATE", "MEMORY", "MEM_AVAIL_RESERVE_MB", "MEM_COMMIT_RESERVE_MB", "MEM_FAST", "MEM_REPORT", "MEM_TRIM", "MENU_HINT", "MENU_LANG", "MENU_SCALE", "MENU_THEME", "MENU_TEST", "MODS_DISABLED", "MODS_ORDER",
-    "MENU_TEST_DIR", "MENU_TEST_SET", "MERGE_STATS", "MINIMAL_LAYOUT", "MIRROR_BUDGET", "MIRROR_DIFF", "MIRROR_GAP", "MIRROR_OWN", "MIRROR_PRESNAP", "MIRROR_STAGED", "MOTION", "MOUSE_CAMERA", "MOUSE_SENS", "MOVIE_HOST", "MOVIE_PACE", "MTL_DUMP", "MUTEX_SPIN", "MVK_UPSCALE_BLIT", "NAN_GUARD", "NATIVE_GS", "NX2_READ_NOWAIT",
-    "NVN2_MODE_TRACE", "NVN2_MODE_TRACE_START_MS", "NVN2_MODE_TRACE_DURATION_MS", "OBJMV", "OBJMV_PROGS", "OBJMV_READ", "ONE_PER_CORE", "OPERATION_MODE", "OUT_COMPONENTS", "OUTPUT_RES", "PAD_BACKGROUND", "PAD_DEVICE", "PAD2_DEVICE", "PAD_FULLSCREEN_HOLD", "PAD_LAYOUT", "PAD_LIBUSB", "PAD_SHORTCUTS", "PAD_PROMPTS", "PAR_COLLECT_WALK", "PAR_DEFER", "PAR_DEFER_DEPTH", "PAR_FB", "PAR_FB_CHECK", "PAR_INDIRECT", "PASS_GPU", "PATCH_OUTPUT", "PATCH_SCENE", "PCACHE_GATE", "PCACHE_QUIET", "PERF_OVERLAY", "PERF_SLOW_GPU_MS", "PERF_SLOW_MS", "PIPELINE_CACHE", "PIPE_MEMO", "PIPE_PREBUILD", "PIPE_SKIP", "PIPE_SYNC", "PIPE_WAIT", "POOL_FINI_WAIT", "POOL_IMPORT_LOG", "POOL_LAZY",
-    "PRESENT_HOLD", "PREWARM_XLATE", "PROBE_MOVIE", "PROBE_MOVIE_SHOT", "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
-    "PROFILE_MAIN", "PROFILE_RENDER", "PROFILE_REPLAY", "PROFILE_SLOW", "PROFILE_VQ", "PUSH_SKIP", "PUSH_STAGE", "RDOC", "RDOC_DIR", "RDOC_DLL", "REACTIVE_MASK", "REALTIME", "REALTIME_MAX_FPS", "REC_BEGIN", "REC_END", "REC_SUBMIT", "REEXEC", "REFLEX",
-    "RENDER_SCALE", "RENHDRUM", "RENHDRUM_SPEAKER", "SCENE_RES", "SCHED_HANDOFF", "REPLAY_ASYNC", "REPLAY_HELPERS", "REPLAY_PAR", "REPLAY_THREADS", "CALL_REF", "RESET_BATCH", "RESET_CPU_LIST", "RESET_FAST",
-    "REPLAY_CHECK", "RESOLVE_CHECK", "ROMFS", "ROMFS_DIR", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_NUP", "ROMFS_PATCHES",
-    "ROMFS_PROOF_DIR", "ROMFS_VERIFY", "RUMBLE", "RUMBLE_CURVE", "RUMBLE_HD", "RUMBLE_STRENGTH", "RUMBLE_TRIGGERS", "SHADER_CACHE",
-    "SHADER_LOAD_QUEUE", "SHADER_MEMO", "SHADOW", "SHADOW_CMP", "SHADOW_CHECK", "SHADOW_FAR", "SHADOW_HIGH", "SHADOW_RATE", "SHADOW_RESYNC", "SHADOW_SNAP", "SHARED_FONTS", "SHARPNESS", "SHOTS", "SHOT_ASYNC", "SHOTS_DIR", "SHOTS_FULL", "SKIP_CS", "SKIP_FS", "SKIP_VS", "SMAA", "SMAA_BYPASS", "SPARSE_MIRROR_COPY", "SPEED_PROBE", "SPIRV_INLINE", "STALL_DUMP", "SPIN", "SPIN_HANDOFF_US", "SPLASH", "SPLASH_SHOTS", "SPLASH_TEST", "SPLASH_WATCH", "SPLIT_DRAWS", "SPLIT_US", "STAGED_BLK_CHECK", "STAGED_FETCH_TEST", "STAGED_INJECT", "STAGED_READ_PROBE", "STAGED_WB", "STAMP_BATCH", "STICK_DEADZONE", "TRIGGER_THRESHOLD", "SVC_SLOW", "SWITCH2", "SWKBD_ANSWER",
-    "SWKBD_TEST", "TEST_PAD", "TEST_PREPARE_SHADERS", "TEX_ALIAS", "TEX_CHECK_SHARE", "TEX_FRAME_EPOCH", "TEX_HASH", "TEX_MEMO", "TEX_REPEAT", "TEX_UMA_HOST", "CS_BARRIER", "TEX_VRAM_PRESSURE", "TIMER_1MS", "TOOLS_VERSION", "TOUCH_MAP", "REC_BATCH", "TRACE", "UBO_SNAPSHOT", "UPSCALER", "USNAP_DROP_LOCAL", "USNAP_FAST", "USNAP_LIST", "USNAP_LIST_CHECK", "USNAP_OPT", "VK_DYN_A2C", "VK_DYN_VERTEX", "VK_NO_FLOAT64",
-    "VK_PRESENT", "VK_RECORDER", "VK_SSBO_ALIGN", "VK_SUBGROUP", "VK_SUBGROUP_PIN", "VK_VALIDATION", "VOLUME", "VULKAN_DRIVER", "VRAM_HEADROOM", "VRAM_LIMIT", "VS_OUTS",
-    "ULTRAWIDE", "HUD_POSITION", "FENCE_EARLY", "WB_AHEAD", "WB_ASYNC", "WB_EARLY", "WB_EXACT", "WB_FENCE_LIMIT", "WB_LAZY", "WB_SAME", "WARM_THREADS", "WB_UNLOCKED", "WINDOW_FILTER", "WINDOW_MODE", "WINDOW_SIZE", "WW_SLOW_MS", "WW_FAST", "XLATE", "XLATE_ID", "XLATE_PROCS", "ZSTD_CHECK", "ZSTD_NATIVE",
+    "BIND_ZL", "BIND_ZR", "CLOTH_REALTIME", "CORE_DIAG", "CORE_WAITS", "CRIT", "CRIT_OUT", "DEBUG_MENU", "DEVICE_PROFILE", "MUSIC_VOLUME", "DUMP",
+    "EXEFS", "FIXED_STEP", "FNPROF", "FNPROF_OUT",
+    "CONSOLE", "COOP", "COOP_PAD_DEVICE", "FPS60", "FPS_LIMIT", "FRZ_LAZY", "FRZ_WHOLE", "FREE_CORES", "FULLSCREEN", "GPU",
+    "GPU_INDEX", "GYRO_AUTO_BIAS", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HDR", "HDR_GAME_NITS", "HDR_NATIVE", "HDR_PEAK_NITS", "HDR_TRACE", "HEADLESS", "HEAP_LAZY", "HIGHFPS_FIX", "HOSTFN_FAST", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LAZY_CHUNK_KB",
+    "LOCALE", "MEM_AVAIL_RESERVE_MB", "MEM_COMMIT_RESERVE_MB", "MEM_REPORT", "MENU_HINT", "MENU_LANG", "MENU_SCALE", "MENU_THEME", "MENU_TEST", "MODS_DISABLED", "MODS_ORDER",
+    "MENU_TEST_DIR", "MENU_TEST_SET", "MIRROR_STAGED", "MOTION", "MOUSE_CAMERA", "MOUSE_SENS", "MOVIE_HOST", "MOVIE_PACE", "MUTEX_SPIN",
+    "ONE_PER_CORE", "OPERATION_MODE", "PAD_BACKGROUND", "PAD_DEVICE", "PAD2_DEVICE", "PAD_FULLSCREEN_HOLD", "PAD_LAYOUT", "PAD_LIBUSB", "PAD_SHORTCUTS", "PAD_PROMPTS", "PERF_OVERLAY", "PERF_SLOW_MS",
+    "PROBE_MOVIE", "PROBE_MOVIE_SHOT", "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
+    "PROFILE_MAIN", "PROFILE_RENDER", "PROFILE_REPLAY", "PROFILE_SLOW", "PROFILE_VQ", "REALTIME", "REALTIME_MAX_FPS", "REEXEC",
+    "RENHDRUM", "RENHDRUM_SPEAKER", "SCHED_HANDOFF", "REPLAY_ASYNC",
+    "ROMFS", "ROMFS_DIR", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_NUP", "ROMFS_PATCHES",
+    "ROMFS_PROOF_DIR", "ROMFS_VERIFY", "RUMBLE", "RUMBLE_CURVE", "RUMBLE_HD", "RUMBLE_STRENGTH", "RUMBLE_TRIGGERS",
+    "SHARED_FONTS", "SPEED_PROBE", "STALL_DUMP", "SPIN", "SPIN_HANDOFF_US", "STAGED_READ_PROBE", "STAGED_WB", "STICK_DEADZONE", "TRIGGER_THRESHOLD", "SVC_SLOW", "SWITCH2", "SWKBD_ANSWER",
+    "SWKBD_TEST", "TEST_PAD", "TEX_HASH", "TIMER_1MS", "TOOLS_VERSION", "TOUCH_MAP", "TRACE",
+    "VK_PRESENT", "VK_VALIDATION", "VOLUME", "VULKAN_DRIVER",
+    "WINDOW_MODE", "WINDOW_SIZE", "WW_FAST", "ZSTD_CHECK", "ZSTD_NATIVE",
 };
 
 // The galaxy.ini section a key cfg_set may write goes to when the file lacks it (galaxy.ini.example's sections).
 static const struct { const char *key, *section; } sections[] = {
     {"FPS_LIMIT", "frame rate"}, {"FPS60", "frame rate"},
-    {"REALTIME", "frame rate"}, {"CLOTH_REALTIME", "frame rate"}, {"ANTILAG", "frame rate"}, {"REFLEX", "frame rate"}, {"HIGHFPS_FIX", "frame rate"},
+    {"REALTIME", "frame rate"}, {"CLOTH_REALTIME", "frame rate"}, {"HIGHFPS_FIX", "frame rate"},
     {"FULLSCREEN", "display"}, {"CONSOLE", "display"}, {"WINDOW_MODE", "display"}, {"WINDOW_SIZE", "display"}, {"PERF_OVERLAY", "display"}, {"VK_PRESENT", "display"}, {"HEADLESS", "display"},
-    {"GPU_INDEX", "display"}, {"VULKAN_DRIVER", "display"}, {"OUTPUT_RES", "display"}, {"RENDER_SCALE", "display"}, {"UPSCALER", "display"}, {"REACTIVE_MASK", "display"}, {"FSR3_SHADING_CHANGE", "display"}, {"FSR3_SHARPNESS", "display"}, {"WINDOW_FILTER", "display"}, {"DLSS_MODE", "display"}, {"DLSS_PRE_TONEMAP", "display"}, {"DLSS_PRE_TONEMAP_DOF", "display"}, {"PRESET", "display"}, {"DLSS_PRESET", "display"}, {"FSR_DIR", "display"}, {"FSR4_LDR", "display"}, {"SCENE_RES", "display"},
-    {"ULTRAWIDE", "display"}, {"HUD_POSITION", "display"},
-    {"LOD_BIAS", "display"}, {"OBJMV", "display"},
-    {"SHARPNESS", "display"}, {"SMAA", "display"}, {"AO", "display"}, {"DRAW_DISTANCE", "display"}, {"DECORATION_MARGIN", "display"}, {"SHADOW_HIGH", "display"}, {"SHADOW_FAR", "display"}, {"display"}, {"display"}, {"display"}, {"display"}, {"CRT_FILTER", "display"}, {"CRT_LINES", "display"}, {"FRAME_GEN", "display"}, {"FRAME_GEN_BY", "display"}, {"FSR4FI_PACK", "display"}, {"ASPECT", "display"}, {"FOV", "display"}, {"COLOR_PRESET", "display"},
-    {"COLOR_BRIGHTNESS", "display"}, {"COLOR_CONTRAST", "display"}, {"COLOR_SATURATION", "display"},
-    {"COLOR_GAMMA", "display"}, {"HDR", "display"}, {"HDR_PEAK_NITS", "display"}, {"HDR_GAME_NITS", "display"},
-    {"HDR_UI_NITS", "display"}, {"HDR_NATIVE", "display"},
-    {"DEVICE_PROFILE", "display"}, {"ASSUME_FOCUS", "display"}, {"SPLASH", "display"},
+    {"GPU_INDEX", "display"}, {"VULKAN_DRIVER", "display"},
+    {"ASPECT", "display"},
+    {"HDR", "display"}, {"HDR_PEAK_NITS", "display"}, {"HDR_GAME_NITS", "display"},
+    {"HDR_NATIVE", "display"},
+    {"DEVICE_PROFILE", "display"}, {"ASSUME_FOCUS", "display"},
     {"MODS_ORDER", "files"}, {"MODS_DISABLED", "files"}, {"AMIIBO", "files"}, {"AMIIBO_DIR", "files"}, {"AMIIBO_FOLDER", "files"},
     {"MENU_THEME", "menu"}, {"MENU_HINT", "menu"}, {"MENU_SCALE", "menu"}, {"DEBUG_MENU", "menu"}, {"MENU_LANG", "language"}, {"LANG", "language"}, {"OPERATION_MODE", "language"},
     {"VOLUME", "audio"}, {"MUSIC_VOLUME", "audio"}, {"AUDIO_CHANNELS", "audio"}, {"AUDIO_PERIOD", "audio"},
@@ -96,22 +87,13 @@ static const struct { const char *key, *section; } sections[] = {
     {"BIND_RIGHT", "input"}, {"BIND_DOWN", "input"}, {"BIND_LSTICK_LEFT", "input"}, {"BIND_LSTICK_UP", "input"},
     {"BIND_LSTICK_RIGHT", "input"}, {"BIND_LSTICK_DOWN", "input"}, {"BIND_RSTICK_LEFT", "input"},
     {"BIND_RSTICK_UP", "input"}, {"BIND_RSTICK_RIGHT", "input"}, {"BIND_RSTICK_DOWN", "input"},
-    {"ASYNC_PREEMPT", "performance"}, {"REPLAY_ASYNC", "performance"}, {"REPLAY_THREADS", "performance"}, {"CALL_REF", "performance"}, {"RESET_CPU_LIST", "performance"}, {"FREE_CORES", "performance"},
-    {"TIMER_1MS", "performance"}, {"PIPE_WAIT", "performance"}, {"PIPE_SKIP", "performance"},
-    {"LIB_PREBUILD", "performance"}, {"LIB_PREBUILD_THREADS", "performance"}, {"PIPE_PREBUILD", "performance"},
-    {"PREWARM_XLATE", "performance"}, {"GPL", "performance"}, {"ASTC", "performance"}, {"MEMORY", "performance"}, {"MIRROR_BUDGET", "performance"}, {"MIRROR_DIFF", "performance"}, {"WB_LAZY", "performance"}, {"FRZ_LAZY", "performance"},
-    {"EXPERIMENTAL_GEOMETRY", "performance"}, {"NATIVE_GS", "performance"}, {"GS_FALLBACK", "performance"}, {"GS_DEPTH", "performance"}, {"GS_BATCH", "performance"},
-    {"REC_BATCH", "performance"},
-    {"TEX_ALIAS", "performance"}, {"TEX_VRAM_PRESSURE", "performance"}, {"ASTC_BC", "performance"}, {"ASTC_BC1", "performance"}, {"LOD_GUARD", "performance"}, {"FIX_C0", "performance"}, {"FIX_INDIRECT_RESET", "performance"}, {"FIX_VS_FAULT", "performance"}, {"FIX_LQ_FOLD", "performance"}, {"FIX_ZERO", "performance"}, {"FIX_SCREEN_UV", "performance"}, {"LIST_RESTART", "performance"},
-    {"BIND_SKIP", "performance"}, {"SHADER_MEMO", "performance"}, {"PIPE_MEMO", "performance"}, {"TEX_MEMO", "performance"}, {"DESC_KEEP", "performance"}, {"LOOKAHEAD", "performance"}, {"DESC_TEMPLATE", "performance"},
-    {"DESC_C0_SERIAL", "performance"}, {"DESC_SAMP_GEN", "performance"}, {"DESC_TD_HASH", "performance"}, {"DESC_STAGE_ORIGIN", "performance"}, {"DYN_KEEP", "performance"}, {"DRAW_FAST", "performance"}, {"HOLD_TAKEBACK", "performance"}, {"TEX_REPEAT", "performance"}, {"CS_BARRIER", "performance"},
-    {"TEX_HASH", "performance"}, {"ZSTD_NATIVE", "performance"}, {"ZSTD_CHECK", "performance"}, {"MVK_UPSCALE_BLIT", "performance"}, {"SHADOW_RATE", "performance"}, {"TEX_FRAME_EPOCH", "performance"}, {"TEX_UMA_HOST", "performance"}, {"SMAA_BYPASS", "performance"}, {"CUBEMAP_RATE", "performance"},
-    {"PUSH_SKIP", "performance"}, {"SPLIT_DRAWS", "performance"}, {"SPLIT_US", "performance"}, {"VK_VALIDATION", "performance"},
-    {"VK_DYN_VERTEX", "performance"}, {"VK_DYN_A2C", "performance"}, {"VK_SUBGROUP_PIN", "performance"},
-    {"TRACE", "diagnostics"}, {"MEM_REPORT", "diagnostics"}, {"HEAP_LAZY", "diagnostics"}, {"FLIGHT", "diagnostics"}, {"FLIGHT_SPIKE_MS", "diagnostics"},
-    {"WB_FENCE_LIMIT", "diagnostics"}, {"WB_EXACT", "diagnostics"}, {"NX2_READ_NOWAIT", "diagnostics"}, {"WB_AHEAD", "diagnostics"}, {"FENCE_EARLY", "diagnostics"},
-    {"NVN2_MODE_TRACE", "diagnostics"}, {"STALL_DUMP", "diagnostics"}, {"HDR_TRACE", "diagnostics"}, {"HDR_SHOULDER", "diagnostics"},
-    {"NVN2_MODE_TRACE_START_MS", "diagnostics"}, {"NVN2_MODE_TRACE_DURATION_MS", "diagnostics"},
+    {"ASYNC_PREEMPT", "performance"}, {"REPLAY_ASYNC", "performance"}, {"FREE_CORES", "performance"},
+    {"TIMER_1MS", "performance"},
+    {"FRZ_LAZY", "performance"},
+    {"TEX_HASH", "performance"}, {"ZSTD_NATIVE", "performance"}, {"ZSTD_CHECK", "performance"},
+    {"VK_VALIDATION", "performance"},
+    {"TRACE", "diagnostics"}, {"MEM_REPORT", "diagnostics"}, {"HEAP_LAZY", "diagnostics"},
+    {"STALL_DUMP", "diagnostics"}, {"HDR_TRACE", "diagnostics"},
 };
 
 // The settings the menu shows: the value in effect when the key is unset, and what the key accepts. The only place a
@@ -130,71 +112,15 @@ static const CfgMeta metas[] = {
     // vk_driver_env.c sets VK_DRIVER_FILES from it before the loader runs.
     {"VULKAN_DRIVER", "", NULL, RESTART},
     {"PERF_OVERLAY", "off", "off|fps|full|breakdown|counter", LIVE},
-    {"SPLASH", "1", "0|1|2|3", RESTART},   // vk_splash.c: the start-up screen from the window's opening to the game's first picture; 1 the canyon at sunrise, 2 the cavern, 3 the dawn over the jungle
-    {"OUTPUT_RES", "1920x1080", NULL, RESTART}, {"RENDER_SCALE", "game", "game|50|59|67|75|77|100|125|150|200", RESTART},
-    {"SCENE_RES", "auto", "auto|full", RESTART},   // Bananza only (dkb_wide.c)
-    // UPSCALER fsr and bilinear both mean the game's own upscaler (bilinear is the older spelling of the plain linear
-    // window filter, kept as an alias: window_filter.h wf_resolve); dlss, fsr3 and fsr4 replace it. WINDOW_FILTER is
-    // how the finished picture is scaled to the window, with every upscaler (vk_present.c, vk_fsr.c); the menu shows
-    // the two settings as the Upscaling method and Window scaling filter rows (ui/menu.cpp rows_render_options).
-    {"UPSCALER", "fsr", "fsr|bilinear|dlss|fsr3|fsr4|xess", LIVE}, {"DLSS_PRESET", "auto", "auto|j|k|l|m", LIVE},   // vk_dlss.c preset_for
-    // Bananza: the 3D scene ratio of the temporal upscalers by name, when scene_res is auto (dkb_wide.c dkb_scene_ratio)
-    {"DLSS_MODE", "auto", "auto|dlaa|quality|balanced|performance|ultra_performance", RESTART},
-    {"DLSS_PRE_TONEMAP", "0", "0|1", LIVE},
-    {"DLSS_PRE_TONEMAP_DOF", "pre", "pre|post", LIVE},
-    // A defaults table by level, below the environment and galaxy.ini (cfg.c PRESETS); custom changes nothing
-    {"PRESET", "custom", "custom|recommended|1|2|3|4|5|lowspec", RESTART},
-    {"FSR4_LDR", "0", "0|1", RESTART},   // vk_fsr4.c: diagnosis, the colour is taken as perceptual up to 1
-    // vk_reactive.c: the reactive mask for FSR 3.1 (#580); view shows it in place of the picture, ab turns it on in
-    // the B blocks of DKB_AB only
-    {"REACTIVE_MASK", "off", "off|on|view|ab", LIVE},
-    {"FSR3_SHADING_CHANGE", "100", "0..100", LIVE},   // vk_fsr3.c evaluate: FSR 3.1's shading_change_scale in percent
-    {"FSR3_SHARPNESS", "0", "0..100", LIVE},   // vk_fsr3.c vk_fsr3_record: RCAS on FSR 3.1's picture, 0 = off
-    {"WINDOW_FILTER", "fsr1", "fsr1|linear|catmull_rom|lanczos", LIVE},
-    {"LOD_BIAS", "off", "off|auto|amd", LIVE},
-    // vk_objmv.c: the objects' own motion in the temporal upscalers' motion vectors, rigid meshes, terrain and
-    // skinned characters (#580); 1 the store alone, 2 the vectors, 3 also shown in place of the picture, 4 the
-    // consistency test, ab 2 with the pass in the B blocks of DKB_AB only; read at the first submission
-    {"OBJMV", "2", "0|1|2|3|4|ab", RESTART},
-    {"SHARPNESS", "80", "0..100", LIVE}, {"SMAA", "off", "off|low|medium|high|fxaa", LIVE}, {"AO", "off", "off|medium|high", LIVE},
-    // romfs.c draw_overlay: the procedural decoration's FarClipDistance in percent, read at start
-    {"DRAW_DISTANCE", "100", "25..400", RESTART},
-    // romfs.c draw_overlay: how far past the view's edges decoration is placed, in percent (0 the game's), read at start
-    {"DECORATION_MARGIN", "0", "0..200", RESTART},
-    // recomp/patches-dkb*.txt shadowhi: the sun's shadow map at twice the size, read at start
-    {"SHADOW_HIGH", "0", "0|1", RESTART},
-    // patches shadowfar: the sun's last shadow cascade ends at twice the far setting (700 m), read at start
-    {"SHADOW_FAR", "0", "0|1", RESTART},
-    // vk_crt.c: a CRT look on the finished SDR picture (Hookshot's filters); lines: the virtual raster's
-    {"CRT_FILTER", "off", "off|lottes_grille|lottes_tv|hyllian|zfast", LIVE}, {"CRT_LINES", "240", "240|480|720", LIVE},
-    {"FRAME_GEN", "off", "off|auto|2x|3x|4x|5x|6x|7x|8x", LIVE},   // vk_framegen.c, experimental
-    // 2x, opt-in: AMD FSR 3.1 (vk_fsr3fi.c), NVIDIA DLSS-G (vk_dlssg.cpp), AMD's ML frame generation from a pack
-    // (vk_fsr4fi.c; the device is made for it only when it is chosen as the game starts). The menu offers fsr4 off
-    // Windows only, where setup makes the pack (menu.cpp rows_frame_gen): it is last in the values so the Windows row's
-    // names keep matching the first ones, as PRESET does with lowspec.
-    {"FRAME_GEN_BY", "builtin", "builtin|fsr3|dlss|fsr4", LIVE},
-    // The pack folder of frame_gen_by = fsr4 ("~" expands); empty: fsr4fi-pack beside the executable. Read once.
-    {"FSR4FI_PACK", "", NULL, RESTART},
-    {"ASPECT", "fit", "fit|stretch", LIVE}, {"FOV", "100", "70..140", LIVE},
-    {"ULTRAWIDE", "0", "0|1", RESTART},
-    {"HUD_POSITION", "edges", "edges|centered", RESTART},
-    // colour adjustment (vk_color.c); the preset is the menu's, the four values are what the present uses
-    {"COLOR_PRESET", "default", "default|vivid|clarity|custom", LIVE}, {"COLOR_BRIGHTNESS", "0", "-30..30", LIVE},
-    {"COLOR_CONTRAST", "100", "70..150", LIVE}, {"COLOR_SATURATION", "100", "50..200", LIVE},
-    {"COLOR_GAMMA", "1", "0.8..1.2", LIVE},
-    // HDR output (vk_hdr.c, experimental): the swapchain format is chosen at start; the nits apply at once
+    {"ASPECT", "fit", "fit|stretch", LIVE},
+    // HDR (ov_gfx.c): what the game is told about the display; the window's swapchain is SDR for now (gfx_window_hdr10)
     {"HDR", "0", "0|1", RESTART}, {"HDR_PEAK_NITS", "1000", "400..10000", LIVE}, {"HDR_GAME_NITS", "203", "80..500", LIVE},
-    {"HDR_UI_NITS", "203", "80..500", LIVE},
-    // Native HDR (ov_gfx.c, docs/hdr-native-plan.md) and its diagnostics: the call trace, and the switch of
-    // the highlight rewrite (spirv_hdr_shoulder.c; 0 keeps the game's curve, about 1.36x paper white). Read at start.
+    // Native HDR (ov_gfx.c) and its call trace. Read at start.
     {"HDR_NATIVE", "0", "0|1", RESTART}, {"HDR_TRACE", "0", "0|1", RESTART},
-    {"HDR_SHOULDER", "1", "0|1", RESTART},
     {"DEVICE_PROFILE", "auto", "auto|desktop|deck|ally|legiongo|claw", RESTART},
     // Game
     {"FPS_LIMIT", "60", "30|40|45|60|90|120|144|display|match|unlimited", LIVE}, {"FPS60", "1", "0|1", LIVE},
     {"REALTIME", "1", "0|1", RESTART}, {"CLOTH_REALTIME", "1", "0|1", RESTART},
-    {"ANTILAG", "0", "0|1", LIVE},   // vk_antilag.c: AMD Anti-Lag 2, where the device has VK_AMD_anti_lag
-    {"REFLEX", "0", "0|1|2", LIVE},   // vk_reflex.c: NVIDIA Reflex (off|on|on + boost), where the device has VK_NV_low_latency2
     {"HIGHFPS_FIX", "1", "0|1", RESTART},
     {"LANG", "", "ja|en-US|fr|de|it|es|zh-CN|ko|nl|pt|ru|zh-TW|en-GB|fr-CA|es-419|zh-Hans|zh-Hant|pt-BR|pl|th", RESTART},
     {"OPERATION_MODE", "docked", "docked|handheld", RESTART},
@@ -227,52 +153,14 @@ static const CfgMeta metas[] = {
     {"MENU_HINT", "1", "0|1", LIVE},   // ui/menu.cpp menu_overlay_frame: the start-up hint about the settings menu
     // Advanced: scheduling
     {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "0", "0|1", RESTART},
-    {"REPLAY_THREADS", "", "0..16", RESTART},     // sliced passes (vk_exec.c par_threads): 0 off, else the recording threads; unset: 6 from 12 logical processors, 4 from 6, 3 from 4, on AMD only discrete GPUs on the proprietary driver or RADV (vk_caps.amd_slices), else 0
-    {"CALL_REF", "1", "0|1", RESTART},   // CallCommands of a recording without deferred records records an OP_CALL (nvn_api_cmd.c inline_recording)
-    {"RESET_CPU_LIST", "1", "0|1|2", RESTART},   // indirect-reset pointer lists read from guest memory (vk_exec_draw.c vk_exec_reset_indirect)
-    {"FREE_CORES", "0", "0|1", RESTART}, {"TIMER_1MS", "1", "0|1", RESTART}, {"REC_BATCH", "0", "0..64", RESTART},
-    // shaders and pipelines
-    {"PIPE_WAIT", "default", "default|draw", RESTART}, {"PIPE_SKIP", "fullscreen", "strict|any|fullscreen", RESTART},
-    {"LIB_PREBUILD", "1", "0|1", RESTART}, {"LIB_PREBUILD_THREADS", "", "1..64", RESTART},
-    {"PIPE_PREBUILD", "1", "0|1", RESTART}, {"PREWARM_XLATE", "", "1..64", RESTART}, {"GPL", "", "0|1", RESTART},
-    // textures and memory
-    {"ASTC", "auto", "auto|gpu|native|cpu", RESTART}, {"MEMORY", "auto", "auto|import|mirror|verify", RESTART},
-    {"MIRROR_BUDGET", "", NULL, RESTART},   // unset allows mirrors to use the normal device budget
-    {"MIRROR_DIFF", "", "0|1|ab", RESTART},   // vk_memory.c: differential mirror write-back and staged upload merge; unset is on only on NVIDIA
-    {"WB_LAZY", "0", "0|1", RESTART},   // vk_memory.c, the lazy write-back; Linux
+    {"FREE_CORES", "0", "0|1", RESTART}, {"TIMER_1MS", "1", "0|1", RESTART},
+    // memory
     {"FRZ_LAZY", "1", "0|1", RESTART},   // memory.c: freeze idle 2 MiB regions containing lazy-heap reserved holes as FRZ_HOLES
-    {"TEX_ALIAS", "1", "0|1", RESTART}, {"TEX_HASH", "1", "0|1", RESTART}, {"TEX_VRAM_PRESSURE", "90", "0..100", RESTART}, {"ASTC_BC", "0", "0|1", RESTART}, {"ASTC_BC1", "1", "0|1", RESTART}, {"ZSTD_NATIVE", "1", "0|1", RESTART}, {"ZSTD_CHECK", "0", "0|1", RESTART},
-    // render fixes
-    {"EXPERIMENTAL_GEOMETRY", "0", "0|1", RESTART}, {"NATIVE_GS", "1", "0|1", RESTART},
-    {"GS_FALLBACK", "1", "0|1", RESTART},   // vk_exec_draw.c gs_fallback: geometry stages as compute without a geometry stage (MoltenVK)
-    {"GS_DEPTH", "1", "0|1", RESTART},      // vk_exec_draw.c gs_fallback: draw the geometry stage's emitted triangles into depth
-    {"GS_BATCH", "1", "0|1", RESTART},      // vk_exec_draw.c gs_flush: a run of fallback draws shares one end of the pass
-    {"MVK_UPSCALE_BLIT", "1", "0|1", RESTART},   // on by default on MoltenVK only; 1 also on other GPUs (a blit in place of the game's upscaler)
-    {"CUBEMAP_RATE", "0", "0..60", RESTART},   // vk_exec.c resolve_rt: the same for the 128x128 cubemap face passes
-    {"SMAA_BYPASS", "0", "0|1", RESTART},   // vk_exec_draw.c smaa_bypass_draw: the game's SMAA passes become a copy
-    {"TEX_UMA_HOST", "0", "0..2", RESTART},   // vk_texture.c create_tex: on an integrated GPU, textures may use the host heap
-    {"TEX_FRAME_EPOCH", "0", "0|1", RESTART},   // vk_texture.c vk_texture_by_id_locked: check an uploaded texture once per frame
-    {"SHADOW_RATE", "0", "0..60", RESTART},   // vk_exec.c resolve_rt: render square depth-only passes one frame in N (0 or 1 every frame)
-    {"LOD_GUARD", "1", "0|1", RESTART}, {"FIX_C0", "1", "0|1", RESTART}, {"FIX_INDIRECT_RESET", "1", "0|1", RESTART}, {"FIX_VS_FAULT", "1", "0|1|all", RESTART}, {"FIX_LQ_FOLD", "1", "0|1|all", RESTART}, {"FIX_ZERO", "1", "0|1", RESTART}, {"FIX_SCREEN_UV", "1", "0|1", RESTART}, {"LIST_RESTART", "1", "0|1", RESTART},
-    {"BIND_SKIP", "1", "0|1", RESTART}, {"SHADER_MEMO", "1", "0|1", RESTART}, {"PIPE_MEMO", "1", "0|1", RESTART}, {"TEX_MEMO", "1", "0|1", RESTART},
-    {"DESC_KEEP", "1", "0|1|ab", RESTART}, {"LOOKAHEAD", "1", "0|1|ab", RESTART}, {"DESC_TEMPLATE", "1", "0|1", RESTART},
-    {"DESC_C0_SERIAL", "1", "0|1|ab", RESTART}, {"DESC_SAMP_GEN", "1", "0|1|ab", RESTART}, {"DESC_TD_HASH", "1", "0|1|ab", RESTART},
-    {"TEX_REPEAT", "1", "0|1|ab", RESTART},
-    {"CS_BARRIER", "0", "0|1|ab|game", RESTART},
-    {"DESC_STAGE_ORIGIN", "1", "0|1|ab", RESTART}, {"DYN_KEEP", "1", "0|1|ab", RESTART},
-    {"DRAW_FAST", "1", "0|1|ab", RESTART},
-    {"PUSH_SKIP", "1", "0|1", RESTART}, {"SPLIT_DRAWS", "64", "0..1000", RESTART},
-    {"SPLIT_US", "1000", "0..20000", RESTART},
+    {"TEX_HASH", "1", "0|1", RESTART}, {"ZSTD_NATIVE", "1", "0|1", RESTART}, {"ZSTD_CHECK", "0", "0|1", RESTART},
     // Vulkan
-    {"VK_VALIDATION", "0", "0|1", RESTART}, {"VK_DYN_VERTEX", "", "0|1", RESTART},
-    {"VK_DYN_A2C", "", "0|1", RESTART}, {"VK_SUBGROUP_PIN", "1", "0|1", RESTART},
+    {"VK_VALIDATION", "0", "0|1", RESTART},
     // diagnostics
-    {"TRACE", "", NULL, RESTART}, {"MEM_REPORT", "0", "0..1000000", RESTART}, {"STALL_DUMP", "5", "0..3600", RESTART}, {"HEAP_LAZY", "1", "0|1", RESTART}, {"FLIGHT", "0", "0|1", RESTART}, {"FLIGHT_SPIKE_MS", "100", "0..60000", RESTART},
-    {"WB_FENCE_LIMIT", "65536", "0..1073741824", RESTART}, {"WB_EXACT", "1", "0|1", RESTART},
-    {"NX2_READ_NOWAIT", "0", "0|1|ab", RESTART}, {"WB_AHEAD", "0", "0|1|ab", RESTART}, {"FENCE_EARLY", "0", "0|1|ab", RESTART},
-    {"NVN2_MODE_TRACE", "0", "0|1", RESTART},
-    {"NVN2_MODE_TRACE_START_MS", "0", "0..600000", RESTART},
-    {"NVN2_MODE_TRACE_DURATION_MS", "0", "0..600000", RESTART},
+    {"TRACE", "", NULL, RESTART}, {"MEM_REPORT", "0", "0..1000000", RESTART}, {"STALL_DUMP", "5", "0..3600", RESTART}, {"HEAP_LAZY", "1", "0|1", RESTART},
     {"INPUT_RECORD", "", NULL, RESTART},
     {"DEBUG_MENU", "0", "0|1", LIVE},   // ui/menu.cpp: the Debug tab of the settings menu, for testers a developer asked
     {"MODS_ORDER", "", NULL, RESTART}, {"MODS_DISABLED", "", NULL, RESTART},   // romfs.c romfs_mods_scan: mod folder names, comma-separated
@@ -391,13 +279,13 @@ int cfg_load(const char *path) {
 typedef struct { const char *name; struct { const char *key, *value; } kv[7]; } DeviceProfile;
 static const DeviceProfile PROFILES[] = {
     {"desktop", {{0}}},   // index 0: none
-    {"deck", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1280x800"}, {"OUTPUT_RES", "1280x800"}, {"RENDER_SCALE", "game"},
+    {"deck", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1280x800"},
               {"VK_PRESENT", "fifo"}, {"FPS_LIMIT", "40"}, {"MENU_SCALE", "120"}}},
-    {"ally", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1920x1080"}, {"OUTPUT_RES", "1920x1080"}, {"RENDER_SCALE", "game"},
+    {"ally", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1920x1080"},
               {"VK_PRESENT", "fifo"}, {"FPS_LIMIT", "40"}, {"MENU_SCALE", "120"}}},
-    {"legiongo", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1280x800"}, {"OUTPUT_RES", "1280x800"}, {"RENDER_SCALE", "game"},
+    {"legiongo", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1280x800"},
                   {"VK_PRESENT", "fifo"}, {"FPS_LIMIT", "40"}, {"MENU_SCALE", "120"}}},
-    {"claw", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1920x1080"}, {"OUTPUT_RES", "1920x1080"}, {"RENDER_SCALE", "game"},
+    {"claw", {{"FULLSCREEN", "1"}, {"WINDOW_SIZE", "1920x1080"},
               {"VK_PRESENT", "fifo"}, {"FPS_LIMIT", "40"}, {"MENU_SCALE", "120"}}},
 };
 #define N_PROFILES ((int)(sizeof PROFILES / sizeof *PROFILES))
@@ -456,119 +344,6 @@ static int profile_of(void) {
 
 const char *cfg_device_profile(void) { return PROFILES[profile_of()].name; }
 
-// The GPU probe lives in vk_device.c (vk.h); this weak stand-in answers "no GPU" in builds that link cfg.c alone (the
-// tests) or without the Vulkan back end.
-int vk_hw_probe(unsigned *vram_mib, int *integrated, int *nvidia) __attribute__((weak));
-int vk_hw_probe(unsigned *vram_mib, int *integrated, int *nvidia) {
-    *vram_mib = 0, *integrated = 0, *nvidia = 0;
-    return 0;
-}
-
-// vk_driver_env.c: sets VK_DRIVER_FILES from vulkan_driver (Linux); the probe below has to see the renderer's driver list.
-int vk_driver_env_apply(void) __attribute__((weak));
-int vk_driver_env_apply(void) { return 0; }
-
-// ---- performance presets: a defaults table per level, layered like the device profile (below the environment and
-// galaxy.ini, above the built-in table), so every key the player sets wins. preset = custom (the default) changes
-// nothing; 1..5 is Minimum, Low, Medium, High, Ultra; recommended picks the level the machine fits (cfg_preset_score).
-// A NULL cell leaves the key at the built-in default. On Bananza OUTPUT_RES is the game's virtual display (built-in
-// 2880x1620); the game draws its 3D smaller and upscales it unless SCENE_RES = full (level 4: DLAA with DLSS). No
-// frame limit here: below or above 60 it needs the experimental real-time step (frame_rate.c frame_limit_live).
-// "dlss|fsr3" is DLSS in the Windows and Linux builds on an NVIDIA GPU with its model next to the executable
-// (nvngx_dlss.dll, libnvidia-ngx-dlss.so.<version>), FSR 3.1 otherwise (cfg_preset_resolve). Not applied under a
-// device profile, which has its own table.
-static const struct { const char *key, *level[5]; } PRESETS[] = {
-    {"OUTPUT_RES", {"1280x720", "1920x1080", NULL, "2560x1440", "3840x2160"}},
-    {"SCENE_RES", {"auto", "auto", "auto", "full", "auto"}},
-    {"UPSCALER", {"fsr", "fsr", "dlss|fsr3", "dlss|fsr3", "dlss|fsr3"}},
-    {"ASTC_BC", {"1", "1", "0", "0", "0"}},
-    {"FRAME_GEN", {"off", "off", "off", "off", "auto"}},
-};
-// preset = lowspec (from evolis-game's low-spec fork, whose v1.1.0 galaxy.ini these values are; not a menu row): a table of
-// its own for an integrated GPU or a weak PC, below the environment and galaxy.ini like the levels. It leaves the
-// resolution, upscaler and frame rate alone. Every line is a setting of docs/dkb-lowend.md, "Low-spec options".
-#define PRESET_LOWSPEC 6
-static const struct { const char *key, *value; } LOWSPEC[] = {
-    {"ASTC", "gpu"}, {"ASTC_BC", "1"}, {"TEX_UMA_HOST", "1"}, {"TEX_VRAM_PRESSURE", "72"}, {"VRAM_HEADROOM", "0"},
-    {"SHADOW_RATE", "8"}, {"CUBEMAP_RATE", "6"}, {"REPLAY_THREADS", "2"},
-};
-static int preset = -1;   // 0 none, 1..5, PRESET_LOWSPEC; -1 until cfg_preset_resolve
-static int preset_nvidia;
-
-// The level a machine fits: the lowest of what its video memory (MiB), memory (MiB) and logical processors allow, an
-// integrated GPU at 2 at most. The cut-offs sit a little under the round sizes, as cards report slightly less than
-// their nominal memory (a "12 GB" card shows 11.9 GiB). parts (optional) gets the three single levels.
-int cfg_preset_score(unsigned vram_mib, unsigned ram_mib, unsigned cpus, int integrated, int parts[3]) {
-    int v = vram_mib < 4900 ? 1 : vram_mib < 6900 ? 2 : vram_mib < 9900 ? 3 : vram_mib < 11800 ? 4 : 5;
-    int r = ram_mib < 11000 ? 1 : ram_mib < 23000 ? 4 : 5;
-    int c = cpus <= 4 ? 2 : cpus < 8 ? 3 : cpus < 12 ? 4 : 5;
-    if (parts) parts[0] = v, parts[1] = r, parts[2] = c;
-    int l = v < r ? v : r;
-    if (c < l) l = c;
-    return integrated && l > 2 ? 2 : l;
-}
-
-void cfg_preset_resolve(void) {
-    const char *set = raw_get(PREFIX "PRESET");
-    int p = set && set[0] >= '1' && set[0] <= '5' && !set[1] ? set[0] - '0' : 0;
-    int recommended = set && !strcasecmp(set, "recommended");
-    if (set && !strcasecmp(set, "lowspec")) p = PRESET_LOWSPEC;
-    if (profile_of()) p = 0, recommended = 0;
-    unsigned vram = 0;
-    int integrated = 0, nvidia = 0, ok = 0;
-    int probe = recommended || (p >= 3 && p <= 5);
-    if (probe) vk_driver_env_apply();
-    if (probe) ok = vk_hw_probe(&vram, &integrated, &nvidia);   // the Vulkan device is not up yet here
-    preset_nvidia = CFG_HAS_DLSS && nvidia;
-    if (preset_nvidia) {   // DLSS only with its model next to the executable, where vk_dlss.c init looks for it
-#ifdef _WIN32
-        char path[1024] = "";
-        char *cut = plat_exe_path(path, sizeof path - 16) ? strrchr(path, '\\') : NULL;
-        if (!cut) cut = strrchr(path, '/');
-        FILE *f = NULL;
-        if (cut) strcpy(cut + 1, "nvngx_dlss.dll"), f = fopen(path, "rb");
-        if (f) fclose(f);
-        else preset_nvidia = 0;
-#elif defined(__linux__)
-        // and with the NGX core of the proprietary driver: NVK and nouveau report an NVIDIA GPU too, but have none,
-        // and there DLSS would leave the game's own upscaler running where FSR 3.1 could.
-        char path[PLAT_PATH_MAX + 64];
-        void *core = ngx_model_path("dlss", path, sizeof path) ? dlopen("libnvidia-ngx.so.1", RTLD_LAZY | RTLD_LOCAL) : NULL;
-        if (core) dlclose(core);
-        else preset_nvidia = 0;
-#endif
-    }
-    if (recommended) {
-        float used, total, proc;
-        plat_mem_info(&used, &total, &proc);
-        int parts[3];
-        p = cfg_preset_score(ok ? vram : 0, total > 0 ? (unsigned)total : 0, plat_cpu_usable(), integrated, parts);
-        rt_log("[host] preset: recommended -> %d (VRAM %.1f GiB -> %d, RAM %.0f GiB -> %d, %u logical -> %d%s)", p,
-               vram / 1024.0, parts[0], total / 1024.0, parts[1], plat_cpu_usable(), parts[2],
-               integrated ? ", integrated GPU caps at 2" : ok ? "" : ", no Vulkan GPU found");
-    } else if (p) {
-        if (p == PRESET_LOWSPEC) rt_log("[host] preset: lowspec");
-        else rt_log("[host] preset: %d", p);
-    }
-    __atomic_store_n(&preset, p, __ATOMIC_RELEASE);
-}
-
-static const char *preset_value(const char *key) {
-    int p = __atomic_load_n(&preset, __ATOMIC_ACQUIRE);
-    if (p <= 0) return NULL;
-    if (p == PRESET_LOWSPEC) {
-        for (size_t i = 0; i < sizeof LOWSPEC / sizeof *LOWSPEC; i++)
-            if (!strcasecmp(LOWSPEC[i].key, key)) return LOWSPEC[i].value;
-        return NULL;
-    }
-    for (size_t i = 0; i < sizeof PRESETS / sizeof *PRESETS; i++) {
-        if (strcasecmp(PRESETS[i].key, key)) continue;
-        const char *v = PRESETS[i].level[p - 1];
-        return v && !strcmp(v, "dlss|fsr3") ? (preset_nvidia ? "dlss" : "fsr3") : v;
-    }
-    return NULL;
-}
-
 static const char *env_of(const char *name) { return getenv(name); }
 
 static const char *raw_get(const char *name) {
@@ -583,7 +358,7 @@ static const char *raw_get(const char *name) {
 const char *cfg_get(const char *name) {
     const char *v = raw_get(name);
     if (v || strncmp(name, PREFIX, PREFIX_LEN)) return v;
-    if (!profile_of()) return preset_value(name + PREFIX_LEN);
+    if (!profile_of()) return NULL;
     const DeviceProfile *dp = &PROFILES[profile_of()];
     for (int i = 0; i < (int)(sizeof dp->kv / sizeof *dp->kv) && dp->kv[i].key; i++)
         if (!strcasecmp(dp->kv[i].key, name + PREFIX_LEN)) return dp->kv[i].value;
@@ -681,10 +456,6 @@ void cfg_each_active(void (*cb)(const char *key, const char *value, int from_env
 
 const CfgMeta *cfg_meta_at(int i) {
     if (i < 0 || (size_t)i >= sizeof metas / sizeof *metas) return NULL;
-    // Bananza's virtual display is 2880x1620; keep its stock resolution when
-    // no setting is present, including the menu's default marker and Reset.
-    static const CfgMeta dkb_output = {"OUTPUT_RES", "2880x1620", NULL, RESTART};
-    if (!rt_game_version && !strcmp(metas[i].key, "OUTPUT_RES")) return &dkb_output;
     // Bananza timing is experimental; TotK retains its established default.
     static const CfgMeta dkb_realtime = {"REALTIME", "0", "0|1", RESTART};
     if (!rt_game_version && !strcmp(metas[i].key, "REALTIME")) return &dkb_realtime;
@@ -1013,7 +784,6 @@ static void log_legacy_env(void) {
 void cfg_init(void) {
     log_legacy_env();
     load_ini();
-    cfg_preset_resolve();
     if (profile_of())
         rt_log("cfg: the %s profile supplies defaults for the keys the settings file does not set (DKB_DEVICE_PROFILE=desktop "
                "turns it off)", cfg_device_profile());

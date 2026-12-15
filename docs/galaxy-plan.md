@@ -118,7 +118,8 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         `--seconds S` now ends a Galaxy run (10 s: 601 frames, 0 validation errors). File select still at 26 s.
   - [ ] The NVN tools: tools/xlate, the shader census, cache and replay scripts, fsr4fi, flight_view, the native
         asset converters, and their tests.
-  - [ ] Menu texts (ui_text) and cfg keys left without a reader.
+  - [x] Menu texts (ui_text) and cfg keys left without a reader: 248 cfg keys and the preset table out, 257 text ids
+        (1027 entries) out, galaxy.ini.example 276 lines shorter. File select at 26 s, 0 validation errors, F1 tabs draw.
   - [ ] The TotK targets and patches, and boot.c's TotK checkpoints.
   - [ ] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_`.
   - [ ] Rewrite what still says Bananza or DKB in comments and docs.

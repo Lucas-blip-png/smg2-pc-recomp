@@ -1548,13 +1548,10 @@ static void tab_debug(float scale, const MenuTarget &target) {
     opt_button("##dbg_build", UI_MENU_DBG_BUILD, UI_MENU_DBG_COUNTER_DESC, v);
 
     opt_group(UI_MENU_DBG_GROUP_SWITCHES);
-    static const UiTextId vsf[] = {UI_MENU_OFF, UI_MENU_ON, UI_MENU_DBG_FIX_VS_FAULT_ALL};   // 0|1|all
-    opt_choice("DKB_FIX_VS_FAULT", UI_MENU_DBG_FIX_VS_FAULT, vsf, 3, UI_MENU_DBG_FIX_VS_FAULT_DESC);
     if (!validation_layer_present() && !cfg_bool("DKB_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
     opt_toggle("DKB_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
     opt_slider("DKB_STALL_DUMP", UI_MENU_DBG_STALL_DUMP, 0, 60, UI_MENU_DBG_STALL_DUMP_DESC, 1, "%.0f s");
     row_set_or_not("DKB_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
-    opt_toggle("DKB_FLIGHT", UI_MENU_FLIGHT, UI_MENU_FLIGHT_DESC);
 
     opt_group(UI_MENU_DBG_GROUP_ACTIONS);
     if (opt_button("##dbg_report", UI_MENU_SAVE_REPORT, UI_MENU_SAVE_REPORT_DESC,
@@ -1626,15 +1623,7 @@ static void perf_picture(const MenuTarget *t, const ImVec4 &c) {
     snprintf(v[0], sizeof v[0], menu_text(UI_MENU_OV_FMT_SIZE), t->width, t->height);
     snprintf(v[1], sizeof v[1], menu_text(UI_MENU_OV_FMT_SIZE), (unsigned)t->image_w, (unsigned)t->image_h);
     snprintf(v[2], sizeof v[2], "%s", menu_text(UI_MENU_OV_NO_UPSCALER));   // the game renders at its own size
-    if (t->scaler >= 2) {   // FSR 1 or the scaling pass: the filter's name and the slider
-        static const UiTextId filters[] = {UI_MENU_FILTER_FSR1, UI_MENU_FILTER_LINEAR, UI_MENU_FILTER_CATMULL_ROM,
-                                           UI_MENU_FILTER_LANCZOS};
-        int s = cfg_int("DKB_SHARPNESS");
-        snprintf(v[3], sizeof v[3], menu_text(UI_MENU_OV_FMT_SHARP), menu_text(filters[ImClamp(t->scaler - 2, 0, 3)]),
-                 s < 0 ? 0 : s > 100 ? 100 : s);
-    } else {
-        snprintf(v[3], sizeof v[3], "%s", menu_text(t->scaler ? UI_MENU_OV_SCALE_BILINEAR : UI_MENU_OV_SCALE_NONE));
-    }
+    snprintf(v[3], sizeof v[3], "%s", menu_text(t->scaler ? UI_MENU_OV_SCALE_BILINEAR : UI_MENU_OV_SCALE_NONE));
     if (!rt_game_version && !frame_step_realtime()) {
         snprintf(v[4], sizeof v[4], "%s", menu_text(UI_MENU_OV_GAME_TIMING));
     } else {

@@ -17,20 +17,10 @@
 # cloth_realtime = 1
 # Fix for physics that bounce at high frame rates.
 # highfps_fix = 1
-# AMD Anti-Lag 2 (experimental, off by default): on an AMD GPU whose driver has VK_AMD_anti_lag, the driver starts each
-# frame as late as it can, for less delay from input to the screen. The row appears in Display > Frame rate only where
-# the device has it. On Linux, Mesa's RADV has it through the layer VK_LAYER_MESA_anti_lag, which the game loads when
-# antilag = 1 at start (so on RADV, turning it on needs a restart), unless you set ENABLE_LAYER_MESA_ANTI_LAG or
-# DISABLE_LAYER_MESA_ANTI_LAG yourself. Elsewhere changes while the game runs take effect at once.
-# antilag = 0
-# NVIDIA Reflex (off by default): on an NVIDIA GPU whose driver has VK_NV_low_latency2, the driver starts each frame as
-# late as it can, for less delay from input to the screen; 1 is on, 2 is on + boost. The row appears in Display > Frame
-# rate only where the device has it. Not used with frame generation. Changes while the game runs take effect at once.
-# reflex = 0
 
 [performance]
 # The keys of this section and of [diagnostics] are for testing and troubleshooting, and take effect at the next start.
-# The Advanced tab of the settings menu (F1) shows all of them except zstd_native and zstd_check.
+# The Advanced tab of the settings menu (F1) shows some of them.
 
 # Scheduling.
 # A thread waiting for a virtual core interrupts the owner when it runs game code: 1 = on, 2 = priority inheritance
@@ -44,103 +34,14 @@
 # Windows timer resolution of 1 ms for steadier frame pacing (0 = the Windows default).
 # timer_1ms = 1
 
-# Shaders and pipelines.
-# Draws whose pipeline is still building: default waits on a reserved worker; draw is the previous scheduling.
-# pipe_wait = default
-# Which draws are dropped instead of waiting for their pipeline: strict (only draws into per-frame passes), any (also
-# draws into passes whose target the previous frame rendered) or fullscreen (those and full-screen draws).
-# pipe_skip = fullscreen
-# Build shader stage libraries in the background ahead of time, and the threads for it (1 to 16; default: a quarter of
-# the CPU threads).
-# lib_prebuild = 1
-# lib_prebuild_threads = 4
-# Build known pipelines ahead of time.
-# pipe_prebuild = 1
-# Threads that translate known shaders at start (1 to 64; default: half the CPU threads, at most 16).
-# prewarm_xlate = 8
-# Vulkan graphics pipeline library, 0 or 1. Default: on, except on AMD's driver for RDNA 1 and 2 (RX 5000 and 6000).
-# gpl = 1
-
-# Textures and memory.
-# ASTC texture decoding: native (the GPU's own ASTC support), gpu (a compute shader), cpu, or auto (native when the GPU
-# has it, gpu otherwise).
-# astc = auto
-# Game memory shared with the GPU: auto (mirror on a discrete GPU, import on an integrated one), import (host memory
-# imported into Vulkan), mirror (pools used as buffers get a copy in video memory) or verify (mirror plus a check of
-# every copy; slow).
-# memory = auto
-# A ceiling on the video memory all mirrors take together, so that they leave room for textures on a small card:
-# unset (the default) none, auto (a quarter of the card and at most 3 GiB; an eighth on a card of 4.5 GiB or less) or a
-# number of MiB. A pool refused a mirror is read by the GPU from host memory. Read at start.
-# mirror_budget = auto
-# Linux: copy a shader's storage write back to the game's memory only when the game's code touches it (0 or 1;
-# default 0).
-# wb_lazy = 0
-# A new texture created over a live texture's memory starts with that content instead of empty.
-# tex_alias = 1
-# Drop or release cached textures when VRAM usage rises above this percentage (0 to 100; 0 = off). Default: 90.
-# tex_vram_pressure = 90
 # Host zstd decoder in place of the game's (0 = the game's), and a check that decodes every call both ways and logs
 # the differences (1 = on; slow).
 # zstd_native = 1
 # zstd_check = 0
 
-# Render fixes.
-# Wait for the game to finish rewriting level-of-detail data before the GPU reads it: stops objects flashing in the
-# wrong place and a flat far field for a frame.
-# lod_guard = 1
-# Fill the driver-reserved constant bank c0 (storage sizes, dispatch size, point size, base instance) instead of zeros.
-# fix_c0 = 1
-# Bananza on NVIDIA: skip the light-quad draws that fault the GPU after the first guide movie (#9).
-# fix_vs_fault = 1
-# New GPU memory pools start zero-filled, as Switch memory does.
-# fix_zero = 1
-# Primitive restart on triangle-list draws, as the Switch does (needs primitiveTopologyListRestart). Without it the
-# restart indices are fetched as vertices and draw long stretched triangles (Bananza's map).
-# list_restart = 1
-# Optimisations, 0 turns each off: skip bindings that did not change, remember shader lookups, reuse the previous
-# draw's pipeline when its state repeats, remember texture descriptors between draws, update descriptors in bulk,
-# skip push constants that did not change.
-# bind_skip = 1
-# shader_memo = 1
-# pipe_memo = 1
-# tex_memo = 1
-# desc_template = 1
-# push_skip = 1
-# Submit GPU work in parts every N draws between passes so the GPU starts earlier (0 to 1000; 0 = off), each part at
-# least split_us microseconds long (0 to 20000).
-# split_draws = 64
-# split_us = 1000
-
-# Low-spec options, all off by default (from evolis-game's low-spec fork; docs/dkb-lowend.md, "Low-spec options").
-# Render each shadow map one frame in N (2 to 60; 0 or 1 = every frame). The map keeps its last content in between, so
-# shadows lag by up to N frames. Applies from frame 120.
-# shadow_rate = 0
-# The same for the dynamic cubemap faces (reflections): rendered one frame in N of every 6 (2 to 60; 0 or 1 = every frame).
-# cubemap_rate = 0
-# Replace the game's own SMAA passes (edge detection, blend weights, blend) with a copy of its input, 0 or 1.
-# smaa_bypass = 0
-# Integrated GPU only: let textures use the host-visible heap when video memory fills (0 off, 1 above 74% of the budget,
-# or 50% for compressed ones, 2 for every compressed one), instead of crowding the shared memory twice.
-# tex_uma_host = 0
-# Check an uploaded texture's storage for guest writes once per frame instead of once per submit, 0 or 1.
-# tex_frame_epoch = 0
-# Replace the game's upscaler compute shader with a linear blit of its input on any GPU (on by default on MoltenVK only), 0 or 1.
-# With 1 the blit also takes priority over upscaler = dlss or fsr3 for the game's upscaler dispatch.
-# mvk_upscale_blit = 0
-
 # Vulkan.
 # Vulkan validation layer: checks every call and slows the game down a lot. Needs the layer installed (Vulkan SDK).
 # vk_validation = 0
-# A thread of its own makes the Vulkan calls of each frame, 0 or 1. Default: on.
-# vk_recorder = 1
-# Dynamic vertex input, 0 or 1. Default: on, except on Intel's older integrated GPU drivers (Vulkan 1.3.215 and older).
-# vk_dyn_vertex = 1
-# Dynamic alpha to coverage, 0 or 1. Default: on, except on AMD's driver for RDNA 2 and older (RX 400 to RX 6000),
-# which applies alpha to coverage while the dynamic state says off and draws the characters black.
-# vk_dyn_a2c = 1
-# Pin the shader subgroup size to 32 when the GPU allows it.
-# vk_subgroup_pin = 1
 
 [display]
 # Device profile: auto (the handheld the firmware names), desktop (none), deck, ally, legiongo or claw. Under a profile the
@@ -170,174 +71,17 @@
 # frame limit) or counter (the frame rate as a large outlined number with no background). F10 cycles the modes in
 # game, as do both stick clicks (L3 + R3) on a controller.
 # perf_overlay = off
-# The start-up screen: from the moment the window opens to the game's first picture, the window shows a scene of
-# its own with what the start prepares (the shaders, the pipelines earlier runs met), how far each step is and, on a
-# long start, about how long it has left. 1 draws it in a canyon at sunrise, 2 in a cavern deep under the ground,
-# lit by a shaft of light from far above, 3 over a dawn above a jungle ridge; 0 opens the window at the game's first
-# frame instead, as before. Read at start.
-# splash = 1
 # Which GPU to use: its index in the log, or part of its name. Default: the first discrete GPU with Vulkan 1.3.
 # gpu_index = 0
-# gpu_name = NVIDIA
 # Linux: a Vulkan driver of your own for this game only, such as a Mesa build outside the system's folders: the path of
 # its ICD .json file ("~" expands), for example ~/.local/mesa/share/vulkan/icd.d/radeon_icd.x86_64.json. Empty uses the
 # system's drivers. A VK_DRIVER_FILES or VK_ICD_FILENAMES already set in the environment wins. Read at start.
 # vulkan_driver =
-# Game resolution: the size the game draws its picture and interface in (1280x720 to 7680x4320). Above 1920x1080 the
-# game's texture heap and memory pool grow with it. Another shape than 16:9, such as 3440x1440 on a 21:9 monitor or
-# the Steam Deck's 1280x800 (16:10), gives the camera's view that shape and lays the HUD out for it. The installer
-# prepares the UI layout for ten sizes: 2560x1080, 3440x1440, 3840x1600, 5120x2160 (21:9), 3840x1080, 5120x1440 (32:9),
-# 1280x800, 1680x1050, 1920x1200 and 2560x1600 (16:10). Any other size
-# gets the camera's view but a 16:9 HUD, stretched over the picture, unless you build its layout with
-# tools/make_romfs_patches.py --aspect WxH. Read at start.
-# Sizes from 640x360 (from evolis-game's low-spec fork) to 7680x4320 are accepted on Bananza.
-# output_res = 1920x1080
-# 3D render scale: the scene's size relative to the game resolution, game (5/6, the game's own 1600x900 at 1080p) or
-# a percentage (25 to 400, at most 4096 pixels a side); above 100 supersamples the scene (anti-aliasing). Read at start.
-# TotK only: Bananza draws at the game's own size, and the HUD and galaxy.log report its upscaler's input and output sizes.
-# render_scale = game
-# What scales the 3D picture up (the menu's Upscaling method row): fsr and bilinear are both the game's own upscaler;
-# dlss, fsr3 and fsr4 below replace it. bilinear is also the older spelling of window_filter = linear, honoured only
-# while window_filter is not set. Changes while the game runs take effect at once.
-# upscaler = dlss (experimental, NVIDIA RTX only, read at start) also replaces the game's own upscaler with NVIDIA DLSS
-# and leaves the window to window_filter; it needs the DLSS model next to the game (nvngx_dlss.dll on Windows,
-# libnvidia-ngx-dlss.so.<version> on Linux, docs/dkb-dlss.md) and falls back to the
-# game's upscaler, with a "dlss:" line in the log, when anything is missing.
-# upscaler = fsr3 (experimental, any GPU with push descriptors and extended storage formats, read each frame) does the same
-# with AMD FSR 3.1's temporal upscaler, from the same jitter, scene depth and camera motion DLSS gets; frames without a scene
-# at the input size go to the game's upscaler. The log has "fsr3:" lines (a summary every 1800 frames and at exit).
-# upscaler = fsr4 (experimental) runs AMD FSR 4 from the same inputs, through AMD's own signed DLLs
-# (amd_fidelityfx_loader_vk.dll and amd_fidelityfx_upscaler_vk.dll next to galaxy.exe, docs/dkb-dlss.md) or, on Linux, a Vulkan
-# FSR 4 library named amd_fidelityfx_upscaler_vk.so (set upscaler = fsr4 before the start there); without them, or on a GPU
-# with no FSR 4 (NVIDIA), the log has one "fsr4:" line saying why and FSR 3.1 runs instead.
-# upscaler = fsr
-# The folder AMD's FSR 4 library is looked for in first (upscaler = fsr4); the game's program's folder comes after it.
-# fsr_dir =
-# While FSR 3.1 upscales (upscaler = fsr3): a mask of what moves on its own while the camera holds still (a face
-# turning, a mouth talking), where FSR 3.1 trusts its history less, against the ghosting of issue #580
-# (docs/dkb-dlss.md): off (the default), on, view (the mask in red over the picture in grey, in place of the picture)
-# or ab (on in the B blocks of DKB_AB only). Takes effect at once.
-# reactive_mask = off
-# While FSR 3.1 upscales (upscaler = fsr3): AMD's RCAS sharpening of its picture before the game's HUD is drawn, 0 (off,
-# the default) to 100 (most). Applies on top of sharpness, which sharpens the finished frame when the window is larger
-# than it. Takes effect at once.
-# fsr3_sharpness = 0
-# While FSR 3.1 upscales (upscaler = fsr3, or fsr4 without AMD's library; experimental): AMD's shading-change scale in
-# whole percent, 100 (the default: AMD's own value, nothing changes) to 0. A lower value keeps FSR 3.1's history where
-# the shading changes, which removes the speckle on fine bright edges: under the Canyon Layer title, 309 changed pixels
-# a frame in a patch of sunlit path at 100, 165 at 50, 27 at 25 and 15 at 10 (FSR 4: 11). At 25 faces ghosted with
-# objmv = 0 and not with objmv = 2, so pair low values with objmv = 2. reactive_mask = on brings the speckle back (897
-# at 25). A fraction such as 0.25 is not a whole number and reads as 100. Takes effect at once and keeps FSR 3.1's
-# history.
-# fsr3_shading_change = 100
-# How the finished picture is scaled to the window, with any upscaler (the menu's Window scaling filter row): fsr1 (the
-# default: AMD FSR 1 where the window is larger than the game's picture, as before, and nothing else), or linear,
-# catmull_rom or lanczos, which also sharpen with Sharpness at any window size and scale the game's own HDR picture
-# (hdr_native) on its PQ code values. A window smaller than the picture is filtered over the pixels each window pixel
-# covers. Takes effect at once.
-# window_filter = fsr1
-# The objects' own motion in the motion vectors of upscaler = dlss, fsr3 and fsr4, for the rigid meshes, terrain and
-# skinned characters that move by themselves, against their smear (issue #580, docs/dkb-dlss.md; experimental): 0, the
-# default, off; 2 on; 1 keeps the objects' transforms without drawing them, 3 also shows the vectors as colours in place
-# of the picture, 4 is a consistency test, ab is 2 with the pass in the B blocks of DKB_AB only. Meshes drawn only
-# blended, particles and objects that moved too far in one frame keep the camera's vectors. Read at start.
-# objmv = 0
-# Bananza only: auto keeps the game's dynamic 3D resolution (usually two thirds of output_res on each side; on update
-# 3.2.0 with upscaler = dlss, fsr3 or fsr4 and dlss_mode = auto, output_res divided by 2.25, see dlss_mode), full draws
-# the 3D scene at output_res (sharper, more GPU cost; no upscaler then, except that on update 3.2.0 upscaler = fsr3,
-# fsr4 or dlss runs at that size as native anti-aliasing, docs/dkb-testing.md), a ratio from 1.0 to 4.0 draws it at
-# output_res divided by that ratio and upscales it to output_res (1.5 with upscaler = dlss: DLSS Quality at output_res).
-# Read at start.
-# scene_res = auto
-# Bananza only: the 3D scene ratio of upscaler = dlss, fsr3 or fsr4 by name, used while scene_res is auto: dlaa (1.0),
-# quality (1.5), balanced (1.724), performance (2.0) or ultra_performance (3.0). auto on update 3.2.0 draws the scene at
-# output_res divided by 2.25 (about the size the game's own control settles on) and the upscaler writes the whole
-# output_res, where the game would write two thirds of it and stretch it 1.5x (#649); with another upscaler, or on
-# 1.0.0, auto leaves the game's resolution alone. Read at start: a change of upscaler applies at the next start.
-# dlss_mode = auto
-# Run DLSS on the linear HDR scene buffer before bloom and tonemapping (0 = legacy post-tonemap, 1 = pre-tonemap HDR).
-# dlss_pre_tonemap = 0
-# Which DLSS model upscales: auto (K, and L in Ultra Performance), j, k, l or m. J and K are DLSS 4's transformers, L and M
-# DLSS 4.5's; M is sharper but costs about three times the GPU time of K. Applies at the next upscale.
-# dlss_preset = auto
-# Depth of field timing when dlss_pre_tonemap = 1 (pre = run at render resolution before DLSS, post = defer after DLSS).
-# dlss_pre_tonemap_dof = pre
-# A set of defaults for a class of PC (output_res, scene_res, upscaler, astc_bc, fps_limit, frame_gen): custom (nothing
-# changes), recommended (from your GPU memory, RAM and processors) or 1 Minimum, 2 Low, 3 Medium, 4 High, 5 Ultra
-# (docs/dkb-testing.md), or lowspec: the integrated GPU profile of docs/dkb-lowend.md (astc = gpu, astc_bc = 1,
-# tex_uma_host = 1, tex_vram_pressure = 72, vram_headroom = 0, shadow_rate = 8, cubemap_rate = 6, replay_threads = 2).
-# A key you set here wins over it. Read at start.
-# preset = custom
-# auto chooses mip levels for the upscaled size with a temporal upscaler below full scene resolution; amd is the rule of
-# AMD's FSR documentation, one stop sharper than auto (log2(render / display) - 1.0), applied with any temporal upscaler
-# as auto is. Restart to apply.
-# lod_bias = off
-# Sharpening of the finished picture, 0 (off) to 100, at any window size, the game resolution's size included, and on the
-# game's own HDR picture too. Takes effect at once.
-# sharpness = 80
-# SMAA 1x anti-aliasing of the final picture: off (the default), low, medium or high. It runs after the picture is scaled to
-# the window (window_filter) and before the menu is drawn, so the game's HUD is smoothed as well. Changes while the game
-# runs take effect at once.
-# smaa = off
-# Bananza only: the HUD's counters (gold, chips, items, return balloons, life and adrenaline bottles, cannon barrels), its
-# objective line and its hearts: shown (the default), dynamic (faded out, back for 4 s when a counter's number changes, 8 s
-# when the objective's text changes, 4 s after damage and while health is low) or hidden. Changes while the game runs take
-# effect at once; cutscenes and photo mode still hide the HUD.
-# hud_counters = shown
-# hud_objective = shown
-# hud_hearts = shown
-# CRT filter on the finished picture, the game's HUD included, after scaling and SMAA and before the menu: off (the
-# default), lottes_grille (Timothy Lottes' aperture grille), lottes_tv (the same, curved, with a shadow mask), hyllian
-# (Hyllian Fast) or zfast (zfast CRT). crt_lines is its virtual screen's lines: 240 (the default), 480 or 720, at most
-# half the window's height. SDR only: the game's own HDR picture (hdr_native) bypasses it, and the log says so once.
-# Changes take effect at once.
-# crt_filter = off
-# crt_lines = 240
-# Frame generation (experimental, Donkey Kong Bananza only): off (the default), auto, or 2x to 8x. Frames are made between
-# each two of the game's, from their motion. At 2x one is made and shown first, then the game's own frame half a frame
-# later, so a game at 30 fps is shown at 60. auto gives each refresh of the display between two game frames a frame, up
-# to 4 a game frame (the refresh over 30 fps), shown one game frame later. 3x to 8x make that many frames for each of the
-# game's, and no more than the display can show: a game at 60 fps on a 165 Hz display gets 2 whatever the multiplier. The
-# menu overlay is drawn on every shown frame and is never interpolated. No frame is made after a gap of over 100 ms,
-# when the picture's size changes, when at 2x the display's refresh is below the doubled rate, or unless vk_present is
-# mailbox or immediate. The game's own HDR picture (hdr_native) gets made frames too. Changes while the game runs take
-# effect at once.
-# The Display tab of the settings menu (F1) has this as Frame generation.
-# frame_gen = off
-# What makes the frames of frame_gen = 2x (experimental): builtin, the default, from the picture alone; fsr3, AMD FSR 3.1's
-# frame interpolation, which also uses the scene's depth and motion; dlss (Windows only), NVIDIA's DLSS Frame Generation
-# from the same inputs, on an RTX 40 or newer (NGX decides); fsr4, AMD's machine-learning frame generation from a pack
-# made from your own copy of AMD's library (by the Linux setup, or by hand with tools/fsr4fi), which takes effect after
-# a restart (docs/dkb-framegen.md). fsr3 and dlss run only while a temporal upscaler (upscaler =
-# dlss, fsr3 or fsr4) draws the 3D below the output size, at 2x, with the display's refresh over twice the game's rate; a
-# frame they cannot make (no depth or motion, a camera cut, the first frame after a gap) gets the built-in one, and the other
-# frame_gen values always use the built-in one, as does the game's own HDR picture (hdr_native), which neither
-# takes. Both are given the picture copied before the game draws its HUD, so the HUD is not moved with the
-# scene. Changes while the game runs take effect at once.
-# The menu's Frame generation made by row shows while frame_gen is 2x.
-# frame_gen_by = builtin
-# The pack folder of frame_gen_by = fsr4 ("~" expands): what the Linux setup made (a plan for each of its sizes) or
-# what tools/fsr4fi/mkpack.py wrote for your output size. Empty, the default, is the folder fsr4fi-pack beside the
-# executable, where setup makes it. Read once, when the first 2x frame is made, for that frame's output size.
-# fsr4fi_pack =
 # Picture shape when the window's shape differs from the game resolution's (a 16:9 picture in a 21:9 fullscreen
 # window): fit, the default, keeps the shape, with black bars at the sides or above and below, so a 16:9 game in a wider
 # window is no longer stretched as it used to be; stretch fills the window. Changes while the game runs take effect at
 # once.
 # aspect = fit
-# Field of view, in percent of the game's own: 70 to 140, 100 (the default) leaves the camera as it is. Higher shows
-# more of the world around the character. Bananza (1.0.0 and 3.2.0) and TotK 1.4.3. Changes while the game runs take
-# effect at once.
-# fov = 100
-# Colour adjustment of the picture, HUD included, before it is scaled to the window: brightness (-30 to 30, added in %),
-# contrast and saturation (70 to 150 and 50 to 200 %), gamma (0.8 to 1.2, below 1 brightens dark tones). At 0, 100,
-# 100 and 1 nothing runs. color_preset is the menu's profile (default, vivid, clarity, custom), which sets the four.
-# Changes while the game runs take effect at once.
-# color_preset = default
-# color_brightness = 0
-# color_contrast = 100
-# color_saturation = 100
-# color_gamma = 1
 
 # HDR output (experimental): hdr = 1 sends the picture as HDR10 (needs HDR on in Windows, "Use HDR", or a Wayland
 # compositor with colour management; without it the picture stays SDR). The game's SDR picture is lifted in a last
@@ -348,7 +92,6 @@
 # hdr = 0
 # hdr_peak_nits = 1000
 # hdr_game_nits = 203
-# hdr_ui_nits = 203
 # Bananza 3.2.0 only (untested on 1.0.0, where it stays off), read at start: with hdr = 1,
 # hdr_native = 1 lets the game make its own HDR10 picture (the console's HDR mode) instead of lifting the SDR one, while
 # the swapchain is HDR10; hdr_peak_nits and hdr_game_nits are what it is told the display has. The game caps its peak
@@ -527,28 +270,6 @@
 # amiibo_folder =
 
 [diagnostics]
-# Experimental Switch 2 reads of up to 4 KiB without waiting for a GPU write still in flight, with either replay. Opt-in
-# only: its background write-back can overwrite mapped CPU writes made after invalidate returns. Keep 0 for
-# synchronous read-back.
-# nx2_read_nowait = 0
-# Copies the render targets the CPU reads back every frame right behind the submission that rendered them, so a read
-# whose render has completed waits for that copy alone instead of the work queued since (docs/dkb-testing.md,
-# DKB_WB_AHEAD). Measured as a gain only together with nx2_read_nowait = 1.
-# wb_ahead = 0
-# Signals the game's frame fence before the temporal upscaler (FSR 4, FSR 3.1, DLSS) and the passes after it, when they
-# write nothing the game reads, so the next frame does not wait for them (docs/dkb-testing.md, DKB_FENCE_EARLY). Only
-# with the replay on the submitting thread, shadow storage (Linux) and objmv = 0. 0 off, 1 on, ab alternates with DKB_AB's
-# blocks.
-# fence_early = 0
 # Extra lines in the log, comma separated: svc, host, ipc, fs, gfx, perf, sched, audio, present or all. The menu's
 # Performance log sets perf (frame timings). Default: none.
 # trace = perf
-# Flight recorder: keeps the last frames and saves them to a flight folder next to the folder of galaxy.exe when a frame
-# takes longer than flight_spike_ms (0 to 60000).
-# flight = 0
-# flight_spike_ms = 100
-# Largest render target (bytes, 0 to 1073741824) that goes back to its game memory when the game waits for a GPU fence.
-# A game that reads a larger target without invalidating it sees stale bytes at the default. With trace = gfx the log
-# names each dirty target over the limit that stays on the GPU ("fence write-back skipped-for-size") and each one over
-# 65536 bytes that went back ("over-default"). Raising it costs a copy per such target and wait.
-# wb_fence_limit = 65536
