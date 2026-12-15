@@ -26,9 +26,6 @@ from . import layout as layouts
 from . import state as statefile
 from . import exefs_patch
 from . import ini
-from . import dlss
-from . import fsr4
-from . import fsr4fi
 from . import renhdrum
 from .events import LauncherReporter, Reporter, render
 from .runner import Context, InstallError, Step, run_steps
@@ -1610,221 +1607,9 @@ class PadPrompts(Step):
                             for name in (*PROMPT_ARGS, *XBOX_PROMPT_ARGS, KEYBOARD_FOLDER)}}
 
 
-def fsr4_platform():
-    """AMD publishes the FSR 4 libraries for Windows only (docs/dkb-dlss.md)."""
-    return os.name == 'nt'
-
-
-def fsr4fi_platform():
-    """Where setup makes the FSR 4 frame generation pack: installer/fsr4fi.py platform()."""
-    return fsr4fi.platform()
-
-
-def fsr4fi_choice(state, choice, reporter):
-    """state['fsr4fi'] from --fsr4fi: accept records fsr4.TAG (the user accepted AMD's license of that release), off
-    drops it, no option keeps it, unless it names another release, whose license is then to be accepted again."""
-    if choice == 'accept':
-        state['fsr4fi'] = fsr4.TAG
-    elif choice == 'off':
-        state.pop('fsr4fi', None)
-    elif state.get('fsr4fi') not in (None, fsr4.TAG):
-        state.pop('fsr4fi', None)
-        reporter.warning('warn.dkb_fsr4fi_new_release', release=fsr4.TAG)
-
-
 def renhdrum_platform():
     """Where setup fetches RenHDrum's library: Windows and Linux."""
     return os.name == 'nt' or sys.platform.startswith('linux')
-
-
-class Fsr4(Step):
-    """AMD FSR 4's Vulkan libraries next to galaxy.exe (installer/fsr4.py), only when the user asked for them and accepted
-    AMD's license of the pinned release: --fsr4 accept (the window asks first), recorded as state['fsr4'] = that release
-    so a later setup keeps them. --fsr4 off stops fetching them; files already there stay, and upscaler = fsr4 is still
-    the user's choice either way. A failed download warns and setup goes on with FSR 3.1; the next setup tries again."""
-    id = 'dkb_fsr4'
-
-    def key(self, ctx):
-        return digest('fsr4', ctx.state.get('fsr4') or 'off')
-
-    def current(self, ctx, record):
-        if not ctx.state.get('fsr4') or not fsr4_platform():
-            return True
-        try:   # sizes only here; verify hashes them
-            return record.get('files') is True and all(
-                (ctx.dest / name).stat().st_size == size for _, name, size, _ in (fsr4.LICENSE, *fsr4.FILES))
-        except OSError:
-            return False
-
-    def verify(self, ctx, record):
-        return not ctx.state.get('fsr4') or not fsr4_platform() or fsr4.installed(ctx.dest)
-
-    def run(self, ctx):
-        if not ctx.state.get('fsr4'):
-            return {'files': False}
-        if not fsr4_platform():
-            ctx.reporter.log('fsr4: AMD publishes no library for this system; nothing fetched')
-            return {'files': False}
-        for _, name, _, _ in (fsr4.LICENSE, *fsr4.FILES):
-            ensure_plain(ctx.dest / name)
-            ensure_plain(ctx.dest / (name + '.part'))
-        total = fsr4.total_bytes()
-        ctx.reporter.progress(self.id, 'dkb_fetch', 0, total, 'bytes', force=True)
-        try:
-            fsr4.fetch(ctx.dest, lambda done: ctx.reporter.progress(self.id, 'dkb_fetch', done, total, 'bytes'))
-        except fsr4.FetchError as error:
-            ctx.reporter.warning('warn.dkb_fsr4_failed', file=error.args[0], detail=error.args[1])
-            return {'files': False}   # not current: the next setup tries again
-        return {'files': True, 'tag': fsr4.TAG}
-
-
-class Fsr4fi(Step):
-    """The FSR 4 frame generation pack beside the game (installer/fsr4fi.py), on Linux, only when the user asked for it
-    and accepted AMD's license of the pinned release: --fsr4fi accept (the window asks first), recorded as
-    state['fsr4fi'] = that release so a later setup keeps it. AMD's DLL file is fetched into the work folder (nothing
-    loads it) and tools/fsr4fi/static.py makes the pack from it and its description in tools/fsr4fi/desc/.
-
-    --fsr4fi off stops; the pack stays, and so does the record of the files setup made, so a later accept takes the
-    folder as setup's own again. Each failure (the download, spirv-as or spirv-dis missing, no description, a pack the
-    description refuses, a folder setup did not make) is a warning of its own and setup goes on: the game then uses its
-    built-in interpolation, and the step is not current, so the next setup tries again. A refused pack leaves the old
-    one as it was (static.py writes beside it and renames).
-
-    A pack --fsr4fi-pack made before setup installed the folder carries its record in the pack (fsr4fi.MARK): the step
-    goes by it when its own record lists no files (fsr4fi.record_for), so it takes that pack as its own."""
-    id = 'dkb_fsr4fi'
-
-    def key(self, ctx):
-        if not ctx.state.get('fsr4fi'):
-            return digest('fsr4fi', 'off')
-        return digest('fsr4fi', ctx.state['fsr4fi'], fsr4.FG_FILE[3], fsr4fi.description_digest(ctx.layout.tools))
-
-    def current(self, ctx, record):
-        if not ctx.state.get('fsr4fi') or not fsr4fi_platform():
-            return True
-        files = record.get('files')
-        if record.get('pack') is not True or not isinstance(files, dict):
-            return False
-        try:   # sizes only here; verify hashes them. The names are the description's: its digest is in the key.
-            return (ctx.dest / fsr4.LICENSE[1]).stat().st_size == fsr4.LICENSE[2] and all(
-                (ctx.dest / fsr4fi.PACK / name).stat().st_size == size for name, size in files.items())
-        except OSError:
-            return False
-
-    def verify(self, ctx, record):
-        if not ctx.state.get('fsr4fi') or not fsr4fi_platform():
-            return True
-        desc = fsr4fi.load_description(ctx.layout.tools)
-        try:
-            license_ok = sha256(ctx.dest / fsr4.LICENSE[1]) == fsr4.LICENSE[3]
-        except OSError:
-            license_ok = False
-        return (record.get('pack') is True and desc is not None and license_ok
-                and fsr4fi.matches(ctx.layout.tools, ctx.dest / fsr4fi.PACK, desc))
-
-    def run(self, ctx):
-        old = fsr4fi.record_for(ctx.dest, ctx.record(self.id) or {})   # with no files of its own: the mark's
-        kept = {k: old[k] for k in fsr4fi.KEPT if k in old}   # who made the folder, from what
-        if not ctx.state.get('fsr4fi'):
-            return {'pack': False, **kept}
-        if not fsr4fi_platform():
-            ctx.reporter.log('fsr4fi: setup makes the frame generation pack on Linux only; nothing done')
-            return {'pack': False, **kept}
-        pack = ctx.dest / fsr4fi.PACK
-        if fsr4fi.owner(pack, old) == 'hand':
-            ctx.reporter.warning('warn.dkb_fsr4fi_foreign', path=str(pack))
-            return {'pack': False, **kept}
-        tools = ctx.layout.tools
-        desc = fsr4fi.load_description(tools)
-        if desc is None:
-            ctx.reporter.warning('warn.dkb_fsr4fi_description', release=fsr4.TAG,
-                                 path=str(fsr4fi.description_path(tools)))
-            return {'pack': False, **kept}
-        static = fsr4fi.static(tools)
-        # spirv-as and spirv-dis: the setup's own bin when it has them, else PATH. The AppImage carries them
-        # (tools/make_release_linux.py build_spirv_tools); the source package asks for the spirv-tools package
-        # (tools/release/setup.sh --check).
-        bin_dir = ctx.layout.root / 'bin'
-        bin_dir = str(bin_dir) if bin_dir.is_dir() else None
-        try:   # before the download: without the tools the file is of no use
-            static.find_tools(bin_dir)
-        except static.ToolsMissing as error:
-            ctx.reporter.warning('warn.dkb_fsr4fi_tools', missing=' '.join(error.missing), folder=bin_dir or '-')
-            return {'pack': False, **kept}
-        work = ctx.temp / fsr4fi.WORK
-        for path in (work / fsr4.LICENSE[1], work / fsr4.FG_FILE[1], ctx.dest / fsr4.LICENSE[1]):
-            ensure_plain(path)
-            ensure_plain(path.with_name(path.name + '.part'))
-        for name in (fsr4fi.PACK, fsr4fi.PACK + '.tmp', fsr4fi.PACK + '.old'):
-            ensure_plain(ctx.dest / name)
-        total = fsr4.fg_total_bytes()
-        ctx.reporter.progress(self.id, 'dkb_fetch', 0, total, 'bytes', force=True)
-        try:   # a file already in the work folder with the pinned hash is kept
-            dll = fsr4.fetch_fg(work, lambda done: ctx.reporter.progress(self.id, 'dkb_fetch', done, total, 'bytes'))
-        except fsr4.FetchError as error:
-            ctx.reporter.warning('warn.dkb_fsr4fi_fetch_failed', file=error.args[0], detail=error.args[1])
-            return {'pack': False, **kept}
-        ctx.reporter.progress(self.id, 'dkb_pack', force=True)
-        try:
-            report = static.make(str(dll), desc, str(pack), tools=bin_dir)
-        except static.ToolsMissing as error:
-            ctx.reporter.warning('warn.dkb_fsr4fi_tools', missing=' '.join(error.missing), folder=bin_dir or '-')
-            return {'pack': False, **kept}
-        except static.Refused as error:
-            ctx.reporter.warning('warn.dkb_fsr4fi_refused', detail=str(error))
-            return {'pack': False, **kept}
-        files = {name: (pack / name).stat().st_size for name in desc['pack']}
-        try:
-            fsr4fi.place_license(work, ctx.dest)
-        except fsr4.FetchError as error:
-            ctx.reporter.warning('warn.dkb_fsr4fi_fetch_failed', file=error.args[0], detail=error.args[1])
-            return {**kept, 'pack': False, 'files': files, 'made': fsr4fi.made(tools)}
-        ctx.reporter.log(f'fsr4fi: made {pack} for {" ".join(report["sizes"])}: {report["pipelines"]} pipelines')
-        return {**kept, 'pack': True, 'tag': fsr4.TAG, 'dll': fsr4.FG_FILE[3], 'sizes': report['sizes'],
-                'files': files, 'made': fsr4fi.made(tools)}
-
-
-class Dlss(Step):
-    """NVIDIA's DLSS files of this OS next to the game (installer/dlss.py: nvngx_dlss.dll and nvngx_dlssg.dll on
-    Windows, libnvidia-ngx-dlss.so.<version> on Linux), only when the user asked for them and accepted NVIDIA's license
-    of the pinned release: --dlss accept (the window asks first), recorded as
-    state['dlss'] = that release so a later setup keeps them. --dlss off stops fetching them; files already there stay.
-    A failed download warns and setup goes on; the next setup tries again. DLSS needs an NVIDIA RTX GPU; setup does not
-    check for one."""
-    id = 'dkb_dlss'
-
-    def key(self, ctx):
-        return digest('dlss', ctx.state.get('dlss') or 'off')
-
-    def current(self, ctx, record):
-        if not ctx.state.get('dlss') or not dlss.supported():
-            return True
-        try:   # sizes only here; verify hashes them
-            return record.get('files') is True and all(
-                (ctx.dest / name).stat().st_size == size for _, name, size, _ in (dlss.LICENSE, *dlss.FILES))
-        except OSError:
-            return False
-
-    def verify(self, ctx, record):
-        return not ctx.state.get('dlss') or not dlss.supported() or dlss.installed(ctx.dest)
-
-    def run(self, ctx):
-        if not ctx.state.get('dlss'):
-            return {'files': False}
-        if not dlss.supported():
-            ctx.reporter.log('dlss: NVIDIA publishes DLSS for Windows and Linux only; nothing fetched')
-            return {'files': False}
-        for _, name, _, _ in (dlss.LICENSE, *dlss.FILES):
-            ensure_plain(ctx.dest / name)
-            ensure_plain(ctx.dest / (name + '.part'))
-        total = dlss.total_bytes()
-        ctx.reporter.progress(self.id, 'dkb_fetch', 0, total, 'bytes', force=True)
-        try:
-            dlss.fetch(ctx.dest, lambda done: ctx.reporter.progress(self.id, 'dkb_fetch', done, total, 'bytes'))
-        except dlss.FetchError as error:
-            ctx.reporter.warning('warn.dkb_dlss_failed', file=error.args[0], detail=error.args[1])
-            return {'files': False}   # not current: the next setup tries again
-        return {'files': True, 'tag': dlss.TAG}
 
 
 class Renhdrum(Step):
@@ -1910,8 +1695,8 @@ class Cleanup(Step):
 
 
 def all_steps():
-    return [Check(), Data(), AocFolder(), Translator(), Lift(), Compile(), Shaders(), WideLayouts(), PadPrompts(), Fsr4(), Fsr4fi(),
-            Dlss(), Renhdrum(), Prepare(), Cleanup()]
+    return [Check(), Data(), AocFolder(), Translator(), Lift(), Compile(), Shaders(), WideLayouts(), PadPrompts(),
+            Renhdrum(), Prepare(), Cleanup()]
 
 
 def cancel(*_):
@@ -2226,23 +2011,6 @@ def main(options):
                                     'dll_dir': str(layout.dlls[0].parent) if layout.dlls else None,
                                     'dotnet': str(info['dotnet'])}
         ctx.state['lang'] = ini.canonical_language(options.lang or ctx.state.get('lang') or 'en-US')
-        choice = getattr(options, 'fsr4', None)   # accept: the user accepted AMD's license of fsr4.TAG
-        if choice == 'accept':
-            ctx.state['fsr4'] = fsr4.TAG
-        elif choice == 'off':
-            ctx.state.pop('fsr4', None)
-        elif ctx.state.get('fsr4') not in (None, fsr4.TAG):
-            ctx.state.pop('fsr4', None)   # accepted for another release: its license is to be accepted again
-            rep.warning('warn.dkb_fsr4_new_release', release=fsr4.TAG)
-        fsr4fi_choice(ctx.state, getattr(options, 'fsr4fi', None), rep)   # accept: AMD's license of fsr4.TAG
-        choice = getattr(options, 'dlss', None)   # accept: the user accepted NVIDIA's license of dlss.TAG
-        if choice == 'accept':
-            ctx.state['dlss'] = dlss.TAG
-        elif choice == 'off':
-            ctx.state.pop('dlss', None)
-        elif ctx.state.get('dlss') not in (None, dlss.TAG):
-            ctx.state.pop('dlss', None)   # accepted for another release: its license is to be accepted again
-            rep.warning('warn.dkb_dlss_new_release', release=dlss.TAG)
         choice = getattr(options, 'renhdrum', None)   # on (the default) or off: recorded, so a later setup keeps it
         if choice == 'off':
             ctx.state['renhdrum'] = 'off'

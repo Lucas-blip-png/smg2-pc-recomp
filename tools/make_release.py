@@ -128,9 +128,8 @@ GAME = 'totk'
 GAMES = {'totk': dict(lifted=('v121', 'v143'), name='TotK-Setup'), 'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
 DKB_TOOLS_FILES = ['build_xlate.py', 'dkb_pack_romfs.py', 'dkb_shader_census.py', 'dkb_wide_layout.py',
                    'extract_nup.py', 'extract_nx.py', 'dkb_ps_prompts.py']   # extract_nup, extract_nx: .nup and .nx input
-# vendor/ryujinx, xlate: the translator identity hashes these. fsr4fi: the FSR 4 frame generation pack maker and the
-# description of AMD's file, which installer/fsr4fi.py loads from the release's tools/ (static.py and what it imports).
-DKB_TOOLS_DIRS = ['vendor/ryujinx', 'xlate', 'fsr4fi']
+# vendor/ryujinx, xlate: the translator identity hashes these.
+DKB_TOOLS_DIRS = ['vendor/ryujinx', 'xlate']
 
 PROBES = ['--probe-kernel', '--probe-vkexec', '--probe-nvn-tex', '--probe-shader']
 
@@ -481,7 +480,7 @@ def runtime_lib(out, llvm):
 
 
 def copy_tools(out):
-    """The tools/ files and folders of the release folder out, for GAME (tests/release_fsr4fi_test.py)."""
+    """The tools/ files and folders of the release folder out, for GAME."""
     for f in TOOLS_FILES:
         (out / 'tools').mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
