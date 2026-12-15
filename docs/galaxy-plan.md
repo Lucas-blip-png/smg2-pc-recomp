@@ -65,8 +65,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 - [x] Device features and extensions (#3): extensions the host lacks are dropped; the RTX 5060 Ti takes the rest.
 - Also needed on the way (#3): AudioOut HLE (`runtime/ov_audio_out.c`, PCM16 48 kHz 6 ch), `movie::MediaData`
   stubs, and 42 spin-wait gates (`recomp/patches-smg2v131.txt`, the DSPInit wait at main+0x53fa44 hung without one).
-- [ ] 0 validation errors: 83 in a 30 s run (game SPIR-V, query/copy/barrier inside render passes, render pass
-      layouts, one-time command buffers submitted twice); with validation on, the NVIDIA driver crashes after ~30 s.
+- [x] 0 validation errors: 83 in a 30 s run before, 0 in a 65 s run now (runtime/vk_guest.c: render passes split
+      around copies, query resets and barriers; every image layout made GENERAL; game SPIR-V layout and dual-source
+      fixes; mapped ranges aligned). The NVIDIA driver no longer crashes with validation on.
 - **Milestone:** first picture (Nintendo logo or title screen) with 0 validation errors.
 
 ## F3 — Shaders
