@@ -2,16 +2,16 @@
 GitHub release: renhdrum.dll on Windows, librenhdrum.so on Linux. runtime/input.c loads it from the game's folder when
 renhdrum = auto (runtime/third_party/renhdrum/).
 
-RenHDrum is MIT OR Apache-2.0, so unlike installer/fsr4.py and installer/dlss.py there is no license to accept: the
+RenHDrum is MIT OR Apache-2.0, so there is no license to accept: the
 release is pinned (TAG) and so is each file's size and SHA-256, and the two license texts and the NOTICE of that tag go
-next to the library, as the licenses ask of copies. The download and hash check are installer/fsr4.py's; a failure is a
+next to the library, as the licenses ask of copies. The download and hash check are installer/fetch.py's; a failure is a
 warning and setup goes on without the library. A newer release is taken by bumping TAG and the hashes: the pin is what
 lets setup check each file. --renhdrum off (the window's checkbox) fetches nothing and leaves files already there alone.
 """
 import sys
 from pathlib import Path
 
-from .fsr4 import FetchError, _get, _sha256
+from .fetch import FetchError, _get, _sha256
 
 TAG = 'v0.7.2'
 RELEASE = 'https://github.com/trzz1214/RenHDrum/releases/download/' + TAG + '/'

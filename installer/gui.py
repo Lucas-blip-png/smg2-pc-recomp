@@ -34,9 +34,6 @@ except ImportError:
 
 from . import amiibo
 from . import bananza
-from . import dlss
-from . import fsr4
-from . import fsr4fi
 from . import ini
 from . import layout as layouts
 from . import update
@@ -194,16 +191,10 @@ class App:
         self.bound = []                  # (widget, option, id, params) retranslated on a language switch
         self.vars = {n: tk.StringVar() for n in ('base', 'update', 'keys', 'nup', 'exefs', 'romfs', 'package', 'dest')}
         self.vars['lang'] = tk.StringVar()
-        self.fsr4_var = tk.BooleanVar(value=False)   # Bananza: AMD FSR 4 wanted
-        self.fsr4_accepted = False                   # the license of fsr4.TAG was accepted in this window
-        self.fsr4fi_var = tk.BooleanVar(value=False)   # Bananza, Linux: the FSR 4 frame generation pack wanted
-        self.fsr4fi_accepted = False                 # as fsr4_accepted, for the pack's download
-        self.dlss_var = tk.BooleanVar(value=False)   # Bananza: NVIDIA DLSS wanted
         self.renhdrum_var = tk.BooleanVar(value=True)   # Bananza: RenHDrum wanted (the default)
         self.renhdrum_touched = False                # ticked or cleared here: the install's record no longer sets it
         self.wide_layouts_var = tk.BooleanVar(value=True)  # Bananza: generate optional UltraWide and 16:10 UI layouts
         self.wide_layouts_touched = False
-        self.dlss_accepted = False                   # the license of dlss.TAG was accepted in this window
         self.in_place_var = tk.BooleanVar(value=False)   # Bananza: read the RomFS folder in place, no packed copy
         self.in_place_touched = False                    # ticked or cleared here: the install's record no longer sets it
         self.lang_code = default_game_language(ui_lang)
@@ -421,18 +412,6 @@ class App:
                                   command=lambda: setattr(self, 'in_place_touched', True))
             self.bind_text(box, 'text', 'dkb.ui.romfs_in_place')
             box.pack(anchor='w', pady=(8, 0))
-        if self.game == 'bananza' and os.name == 'nt':   # AMD's libraries are for Windows only
-            self.fsr4_box = ttk.Checkbutton(f, variable=self.fsr4_var, command=self.toggle_fsr4)
-            self.bind_text(self.fsr4_box, 'text', 'dkb.ui.fsr4')
-            self.fsr4_box.pack(anchor='w', pady=(8, 0))
-        if self.game == 'bananza' and dlss.supported():   # NVIDIA publishes DLSS for Windows and Linux
-            self.dlss_box = ttk.Checkbutton(f, variable=self.dlss_var, command=self.toggle_dlss)
-            self.bind_text(self.dlss_box, 'text', 'dkb.ui.dlss')
-            self.dlss_box.pack(anchor='w', pady=(8, 0))
-        if self.game == 'bananza' and bananza.fsr4fi_platform():   # the pack made from AMD's DLL file, on Linux
-            self.fsr4fi_box = ttk.Checkbutton(f, variable=self.fsr4fi_var, command=self.toggle_fsr4fi)
-            self.bind_text(self.fsr4fi_box, 'text', 'dkb.ui.fsr4fi')
-            self.fsr4fi_box.pack(anchor='w', pady=(8, 0))
         if self.game == 'bananza' and bananza.renhdrum_platform():
             self.renhdrum_box = ttk.Checkbutton(f, variable=self.renhdrum_var,
                                                 command=lambda: setattr(self, 'renhdrum_touched', True))
@@ -991,14 +970,7 @@ class App:
                 on_phase=lambda phase: self.later(self.enter_precompile_phase, phase),
                 on_progress=lambda done, total: self.later(self.update_precompile_progress, done, total),
                 cancelled=self.precompile_stop)
-            note = None
-            if status in ('ready', 'ok') and not self.precompile_stop.is_set():
-                # after the warm-up: the frame generation pack from a DLL file the player put in (installer/fsr4fi.py)
-                note = fsr4fi.before_play(dest, self.layout,
-                                          lambda phase: self.later(self.enter_precompile_phase, phase))
-                if self.precompile_stop.is_set() and not self.precompile_skip:
-                    status = 'cancelled'   # Cancel while the pack was made (it cannot be stopped): back, no game
-            self.later(self.finish_precompile, status, detail, note)
+            self.later(self.finish_precompile, status, detail, None)
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -1016,137 +988,17 @@ class App:
         return Form(base=self.vars['base'].get(), update=self.vars['update'].get(), keys=self.vars['keys'].get(),
                     lang=self.selected_lang(), dest=self.vars['dest'].get(), game=self.game,
                     exefs=self.vars['exefs'].get(), romfs=self.vars['romfs'].get(), package=self.vars['package'].get(),
-                    nup=self.vars['nup'].get(), fsr4=self.fsr4_choice(), fsr4fi=self.fsr4fi_choice(),
-                    dlss=self.dlss_choice(), renhdrum=self.renhdrum_choice(),
+                    nup=self.vars['nup'].get(), renhdrum=self.renhdrum_choice(),
                     wide_layouts=self.wide_layouts_var.get(), romfs_in_place=self.in_place_var.get())
-
-    # AMD FSR 4 (installer/fsr4.py). Ticking the box shows AMD's license of the pinned release, fetched from AMD's
-    # repository; only "I accept" leaves it ticked. A folder whose setup recorded that release starts ticked.
-    def fsr4_recorded(self):
-        state = Form(dest=self.vars['dest'].get(), game=self.game).installed_state()
-        return bool(state) and state.get('fsr4') == fsr4.TAG
-
-    def fsr4_choice(self):
-        if self.game != 'bananza' or os.name != 'nt':
-            return ''
-        if self.fsr4_var.get():
-            return 'accept' if self.fsr4_accepted else ''
-        return 'off' if self.fsr4_recorded() else ''
-
-    # The FSR 4 frame generation pack (installer/fsr4fi.py), on Linux: the same license window, for AMD's frame
-    # generation library of the same release.
-    def fsr4fi_recorded(self):
-        state = Form(dest=self.vars['dest'].get(), game=self.game).installed_state()
-        return bool(state) and state.get('fsr4fi') == fsr4.TAG
-
-    def fsr4fi_choice(self):
-        if self.game != 'bananza' or not bananza.fsr4fi_platform():
-            return ''
-        if self.fsr4fi_var.get():
-            return 'accept' if self.fsr4fi_accepted else ''
-        return 'off' if self.fsr4fi_recorded() else ''
-
-    def dlss_recorded(self):
-        state = Form(dest=self.vars['dest'].get(), game=self.game).installed_state()
-        return bool(state) and state.get('dlss') == dlss.TAG
-
-    def dlss_choice(self):   # as fsr4_choice, for NVIDIA DLSS
-        if self.game != 'bananza' or os.name != 'nt':
-            return ''
-        if self.dlss_var.get():
-            return 'accept' if self.dlss_accepted else ''
-        return 'off' if self.dlss_recorded() else ''
 
     def renhdrum_choice(self):
         if self.game != 'bananza' or not bananza.renhdrum_platform():
             return ''
         return 'on' if self.renhdrum_var.get() else 'off'
 
-    def toggle_fsr4(self):
-        if not self.fsr4_var.get() or self.fsr4_accepted or self.fsr4_recorded():
-            return
-        self.fsr4_var.set(False)   # ticked only by "I accept"
-        self.license_window(fsr4, 'fsr4', self.fsr4_var, 'fsr4_accepted')
-
-    def toggle_fsr4fi(self):
-        if not self.fsr4fi_var.get() or self.fsr4fi_accepted or self.fsr4fi_recorded():
-            return
-        self.fsr4fi_var.set(False)   # ticked only by "I accept"
-        self.license_window(fsr4, 'fsr4fi', self.fsr4fi_var, 'fsr4fi_accepted')
-
-    def toggle_dlss(self):
-        if not self.dlss_var.get() or self.dlss_accepted or self.dlss_recorded():
-            return
-        self.dlss_var.set(False)
-        self.license_window(dlss, 'dlss', self.dlss_var, 'dlss_accepted')
-
-    def license_window(self, mod, key, var, accepted_attr):
-        """Shows the license of mod.TAG (mod.license_text) and ticks var, setting accepted_attr, only on "I accept"."""
-        win = tk.Toplevel(self.root)
-        win.title(self.cat(f'dkb.ui.{key}_title'))
-        win.configure(bg=BARK)
-        win.transient(self.root)
-        win.grab_set()
-        bar = ttk.Frame(win)
-        bar.pack(side='bottom', fill='x', padx=12, pady=12)
-        accept = ttk.Button(bar, text=self.cat(f'dkb.ui.{key}_accept'), style='Accent.TButton', state='disabled')
-        accept.pack(side='right')
-        ttk.Button(bar, text=self.cat(f'dkb.ui.{key}_decline'), command=win.destroy).pack(side='right', padx=(0, 8))
-        ttk.Label(win, text=self.cat(f'dkb.ui.{key}_intro', release=mod.TAG), wraplength=640,
-                  justify='left').pack(anchor='w', padx=12, pady=(12, 8))
-        box = ttk.Frame(win)
-        box.pack(fill='both', expand=True, padx=12)
-        text = tk.Text(box, height=22, width=90, wrap='word', font=(self.mono_font, 9), bg=FIELD, fg=CREAM,
-                       relief='flat', highlightthickness=2, highlightbackground=BORDER, highlightcolor=BORDER)
-        scroll = ttk.Scrollbar(box, command=text.yview)
-        text.configure(yscrollcommand=scroll.set)
-        scroll.pack(side='right', fill='y')
-        text.pack(side='left', fill='both', expand=True)
-        text.insert('end', self.cat(f'dkb.ui.{key}_loading'))
-        text.configure(state='disabled')
-        result = {}
-
-        def fetch():   # a worker thread: Tk is touched only from show(), which waits for result
-            try:
-                result['text'] = mod.license_text()
-            except mod.FetchError as error:
-                result['error'] = error.args[1]
-            except Exception as error:   # anything else must not leave the window loading with Accept disabled
-                result['error'] = f'{type(error).__name__}: {error}'
-
-        def show():
-            if not win.winfo_exists():
-                return
-            if not result:
-                win.after(100, show)
-                return
-            text.configure(state='normal')
-            text.delete('1.0', 'end')
-            if 'text' in result:
-                text.insert('end', result['text'])
-                accept.configure(state='normal')
-            else:
-                text.insert('end', self.cat(f'dkb.ui.{key}_fetch_failed', detail=result['error'], url=mod.PAGE))
-            text.configure(state='disabled')
-
-        def accepted():
-            setattr(self, accepted_attr, True)
-            var.set(True)
-            win.destroy()
-
-        accept.configure(command=accepted)
-        threading.Thread(target=fetch, daemon=True).start()
-        win.after(100, show)
-
     def refresh_form(self):
         form = self.form()
         state = form.installed_state()
-        if self.game == 'bananza' and not self.fsr4_accepted:
-            self.fsr4_var.set(bool(state) and state.get('fsr4') == fsr4.TAG)
-        if self.game == 'bananza' and not self.fsr4fi_accepted:
-            self.fsr4fi_var.set(bool(state) and state.get('fsr4fi') == fsr4.TAG)
-        if self.game == 'bananza' and not self.dlss_accepted:
-            self.dlss_var.set(bool(state) and state.get('dlss') == dlss.TAG)
         if self.game == 'bananza' and not self.renhdrum_touched:
             self.renhdrum_var.set(not (state and state.get('renhdrum') == 'off'))
         if self.game == 'bananza' and not self.wide_layouts_touched:
@@ -1709,10 +1561,6 @@ def play_now(dest, layout=None):
             _run_precompile_proc(warm_command(dest_path), dest_path, on_line=lambda line: print(line, end='', flush=True))
         except OSError as e:
             print(f'--play: {e}', file=sys.stderr)
-    note = fsr4fi.before_play(dest_path, layout)   # after the warm-up; never raises, the game starts anyway
-    if note:
-        from .events import load_catalog, render
-        print(f'--play: {render(load_catalog(), *note)}', file=sys.stderr)
     try:
         return subprocess.call(play_command(dest), cwd=dest, env=play_env(layout))
     except OSError as e:
@@ -1724,7 +1572,7 @@ def play_now(dest, layout=None):
 # arguments, so a frontend that passes one of these gets `python -m installer` (cli.py) with the whole command line
 # instead of a window that rejects it (#402).
 CLI_OPTIONS = ('--dest', '--source', '--prepare', '--nup', '--exefs', '--romfs', '--keys', '--update', '--dlc', '--verify', '--clean',
-               '--uninstall', '--fsr4fi-pack')
+               '--uninstall')
 
 
 def prefill_form(app, args):
