@@ -12,17 +12,17 @@
   repeat only: the completed first-visit bundle folder to reuse.
 
 .PARAMETER Exe
-  galaxy.exe to run, relative to the repo root (default build\dkb100\galaxy.exe, where docs/dkb-testing.md builds it). Its folder's runtime files (exe, DLLs, *.bin, galaxy.ini) are copied into
+  galaxy.exe to run, relative to the repo root (default build\smg2v131\galaxy.exe). Its folder's runtime files (exe, DLLs, *.bin, galaxy.ini) are copied into
   the bundle's bin\ folder and the copy runs, so the game's logs land in bin\logs\galaxy.log and the source folder is
   not written to.
 
 .PARAMETER Exefs
   The extracted ExeFS folder (main, sdk), relative to the repo root or absolute. The default is where
-  `tools\extract_nup.py <game>.nup --out build\extracted\dkb100-dump` writes it (docs/dkb-testing.md).
+  the setup's extraction of your game writes it.
 
 .PARAMETER Romfs
   The packed RomFS folder (it holds romfs.bin and index.json), relative to the repo root or absolute
-  (default build\extracted\dkb100\romfs).
+  (default build\extracted\smg2v131\romfs).
 
 .PARAMETER Seconds
   Wall-clock length of the run before the game window is closed (default 180).
@@ -55,9 +55,9 @@
 param(
     [ValidateSet('first', 'repeat')] [string]$Visit = 'first',
     [string]$From = '',
-    [string]$Exe = 'build\dkb100\galaxy.exe',
-    [string]$Exefs = 'build\extracted\dkb100-dump\exefs',
-    [string]$Romfs = 'build\extracted\dkb100\romfs',
+    [string]$Exe = 'build\smg2v131\galaxy.exe',
+    [string]$Exefs = 'build\extracted\smg2v131\exefs',
+    [string]$Romfs = 'build\extracted\smg2v131\romfs',
     [int]$Seconds = 180,
     [int]$SampleSeconds = 5,
     [int]$WarmAfter = 60,
@@ -100,7 +100,7 @@ function New-Script([string]$kind, [int]$ticks) {
 }
 
 # ---------------------------------------------------------------- 1. guard: nothing else of ours may be running
-$others = @(Get-Process -Name 'dkb' -ErrorAction SilentlyContinue)
+$others = @(Get-Process -Name 'galaxy' -ErrorAction SilentlyContinue)
 if ($others.Count -gt 0) {
     throw ("galaxy.exe is already running (PID {0}, started {1}). Not launching and not stopping it. Run again after it exits." -f
         ($others.Id -join ', '), (($others | ForEach-Object { $_.StartTime }) -join ', '))

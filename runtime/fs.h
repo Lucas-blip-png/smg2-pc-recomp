@@ -37,8 +37,8 @@ uint32_t romfs_entry_type(int *out, const char *path);
 uint32_t romfs_list(const char *path, int (*fn)(const char *name, int kind, uint64_t size, void *arg), void *arg);
 uint64_t romfs_file_count(void);                           // files in the index (fs_init first)
 const char *romfs_entry(uint64_t i, uint64_t *offset, uint64_t *size);   // path, image offset and size of index row i
-const char *romfs_image_path(void);                        // the romfs.bin path fs_init opened (a .nup's, a folder's in place)
-int romfs_in_place(void);                                  // 1 when the files are read from a folder or .nup files: no romfs.bin
+const char *romfs_image_path(void);                        // the romfs.bin path fs_init opened (a folder's in place)
+int romfs_in_place(void);                                  // 1 when the files are read from a folder: no romfs.bin
 size_t romfs_overlay_count(void);
 const char *romfs_overlay(size_t k, const char **file, uint64_t *size, int *is_added);   // RomFS path of overlay k
 void fs_trace(const char *what, const char *path);         // DKB_TRACE=fs: one line per open

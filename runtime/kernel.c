@@ -2522,7 +2522,7 @@ int kern_svc(Cpu *c, uint32_t imm) {
         // the main thread waits. One of them, a loader at priority 47, adds a job and its edges to the description of
         // the main thread's per-frame job graph (3.2.0 f_700056b6dc) without a lock; given cores 0-2 it did so while
         // the main thread built the graph from that description, and the build met edges to a job it had not made
-        // (#317, recomp/patches-dkb458752.txt main+0x111674).
+        // (#317).
         int prio = (int)x[4], core = (int)x[5] == -2 ? MAIN_CORE : (int)x[5];
         if (!x[1] || !x[3] || prio < 28 || prio > 59 || core < 0 || core >= NCORE) {
             x[0] = R_BAD_STATE;
