@@ -105,7 +105,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       6 channels), not the audio renderer. The level log (#25) shows the game's sound arriving in real time: the first
       sound 5.6 s after the first buffer, then 469-471 buffers of 1,024 frames per 10 s, peaks 16,494-20,529 of
       32,768 on the title and the file select. Runs stay muted; the mix has not been judged by ear.
-- [ ] Saves.
+- [x] Saves. A new game file goes through the host save (`profile-smg2v131/save`, committed with each nn::fs Commit):
+      from the file select (D-pad right and A, "create a new file?" Yes, an icon) the game wrote MarioGalaxy/GameData.bin
+      (12,448 bytes, 3 commits of 5-9 ms) and started the storybook prologue; the next run's file select shows file 1
+      with Mario's icon. 0 validation errors. The file select also answers the D-pad without the pointer.
 - [ ] Movies: `movie::` HLE with a host H.264 decoder, as `runtime/ov_codec.c` does for `nn::codec`.
 - **Milestone:** title screen to the end of the first galaxy.
 
