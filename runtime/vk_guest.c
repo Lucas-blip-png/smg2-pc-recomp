@@ -138,7 +138,6 @@ FWD(vkCmdSetViewport, -1)
 FWD(vkCmdSetScissor, -1)
 FWD(vkCmdDraw, -1)
 FWD(vkCmdDrawIndexed, -1)
-FWD(vkCmdPipelineBarrier, -1)
 FWD(vkCmdCopyImage, -1)
 FWD(vkCmdCopyImageToBuffer, -1)
 #undef FWD
@@ -447,7 +446,8 @@ static void ov_queue_present(Cpu *c) {
         if (pi->pResults) pi->pResults[k] = VK_SUCCESS;
     }
     plat_mutex_unlock(&G.qlock);
-    __atomic_add_fetch(&gfx_counters.frames, 1, __ATOMIC_RELAXED);
+    uint64_t n = __atomic_add_fetch(&gfx_counters.frames, 1, __ATOMIC_RELAXED);
+    if (n == 1 || n % 3600 == 0) rt_log("vk guest: %llu presents", (unsigned long long)n);
     ret_x(c, VK_SUCCESS);
 }
 
@@ -478,6 +478,54 @@ HOST_OVERRIDE("vkAcquireNextImageKHR", ov_acquire);
 HOST_OVERRIDE("vkQueuePresentKHR", ov_queue_present);
 HOST_OVERRIDE("vkQueueSubmit", ov_queue_submit);
 HOST_OVERRIDE("vkDestroySurfaceKHR", ov_destroy_surface);
+
+// ---- barriers
+// The stages that can perform each access (Vulkan's "supported access types" table), for the ones the game uses.
+static VkPipelineStageFlags access_stages(VkAccessFlags a) {
+    VkPipelineStageFlags s = 0;
+    const VkPipelineStageFlags shaders = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+                                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+    if (a & VK_ACCESS_INDIRECT_COMMAND_READ_BIT) s |= VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
+    if (a & (VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT)) s |= VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
+    if (a & (VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT)) s |= shaders;
+    if (a & VK_ACCESS_INPUT_ATTACHMENT_READ_BIT) s |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    if (a & (VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT))
+        s |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    if (a & (VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT))
+        s |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+    if (a & (VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT)) s |= VK_PIPELINE_STAGE_TRANSFER_BIT;
+    if (a & (VK_ACCESS_HOST_READ_BIT | VK_ACCESS_HOST_WRITE_BIT)) s |= VK_PIPELINE_STAGE_HOST_BIT;
+    return s;
+}
+
+// stages, widened so that every access bit of a is supported by one of them
+static VkPipelineStageFlags widen(VkPipelineStageFlags stages, VkAccessFlags a) {
+    if (stages & VK_PIPELINE_STAGE_ALL_COMMANDS_BIT) return stages;
+    for (VkAccessFlags bit = 1; bit && bit <= a; bit <<= 1) {
+        VkPipelineStageFlags need = (a & bit) ? access_stages(bit) : 0;
+        if (need && !(stages & need)) stages |= need;
+    }
+    return stages;
+}
+
+// void vkCmdPipelineBarrier(cb, srcStageMask, dstStageMask, dependencyFlags, memoryBarrierCount, pMemoryBarriers,
+// bufferMemoryBarrierCount, pBufferMemoryBarriers, imageMemoryBarrierCount, pImageMemoryBarriers): the game names
+// accesses its stage masks cannot perform (a transfer write after the HOST stage, a shader read before the TRANSFER
+// stage), which the NVIDIA driver accepts and validation rejects. The stage masks are widened to the stages those
+// accesses need, which only orders more work and keeps every dependency the game asked for.
+static void ov_pipeline_barrier(Cpu *c) {
+    VkAccessFlags src = 0, dst = 0;
+    const VkMemoryBarrier *m = arg_p(c, 5);
+    const VkBufferMemoryBarrier *b = arg_p(c, 7);
+    const VkImageMemoryBarrier *im = arg_p(c, 9);
+    for (uint32_t i = 0; i < (uint32_t)arg_x(c, 4); i++) src |= m[i].srcAccessMask, dst |= m[i].dstAccessMask;
+    for (uint32_t i = 0; i < (uint32_t)arg_x(c, 6); i++) src |= b[i].srcAccessMask, dst |= b[i].dstAccessMask;
+    for (uint32_t i = 0; i < (uint32_t)arg_x(c, 8); i++) src |= im[i].srcAccessMask, dst |= im[i].dstAccessMask;
+    vkCmdPipelineBarrier((VkCommandBuffer)arg_p(c, 0), widen((VkPipelineStageFlags)arg_x(c, 1), src),
+                         widen((VkPipelineStageFlags)arg_x(c, 2), dst), (VkDependencyFlags)arg_x(c, 3),
+                         (uint32_t)arg_x(c, 4), m, (uint32_t)arg_x(c, 6), b, (uint32_t)arg_x(c, 8), im);
+}
+HOST_OVERRIDE("vkCmdPipelineBarrier", ov_pipeline_barrier);
 
 // ---- validation (DKB_VK_VALIDATION)
 static VKAPI_ATTR VkBool32 VKAPI_CALL validation_cb(VkDebugUtilsMessageSeverityFlagBitsEXT sev,

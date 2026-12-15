@@ -1,5 +1,5 @@
 {
-  "_comment": "Super Mario Galaxy 2 1.3.1 ExeFS. Hashes only; no game data.",
+  "_comment": "Super Mario Galaxy 2 1.3.1 ExeFS and RomFS (base merged with the update). Hashes only; no game data.",
   "title_id": "0100FD8022DAA000",
   "display_version": "1.3.1",
   "exefs_sha256": {
@@ -12,5 +12,7 @@
     "subsdk2": "c4e25de2e700f54c27e1dded88ea9a33b21b479844ea2a9d2b96f0228a0e3195",
     "subsdk3": "d83b3de095427d04d0a2b20c812b191f9fd1e072f7f31bbf30371dbc81588c59",
     "subsdk4": "9d7b958f58dcfbe013b3dbd0f126096a6b85452249f09fb7841247e348c2f46d"
-  }
+  },
+  "romfs_file_count": 6757,
+  "romfs_sha256": "6e8e682de7b5e7bde46d49b35900844978115bd6ca8233b2d5598411e74ffe4e"
 }
