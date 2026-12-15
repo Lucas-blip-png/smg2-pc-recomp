@@ -1373,7 +1373,10 @@ static uint32_t stack_move(int unmap, uint64_t dst, uint64_t src, uint64_t n) {
     if (!inside(dst, n, L.stack)) return R_INVALID_REGION;
     int in_heap = inside(src, n, (RtRange){L.heap.base, heap_size});
     int in_alias = inside(src, n, L.alias);
-    if (!in_heap && !in_alias) return R_INVALID_REGION;
+    // Module data and bss are aliasable on Horizon too: Super Mario Galaxy 2 keeps its thread stacks in main's bss.
+    // The module window also holds code, which is read-only, so the commit and protect below fail loudly on it.
+    int in_module = inside(src, n, (RtRange){mods_lo, mods_hi - mods_lo});
+    if (!in_heap && !in_alias && !in_module) return R_INVALID_REGION;
     plat_mutex_lock(&lock);
     uint32_t r = R_OK;
     if (in_alias && !alias_all_mapped(src, n)) {
@@ -1404,7 +1407,7 @@ static uint32_t stack_move(int unmap, uint64_t dst, uint64_t src, uint64_t n) {
                 goto out;
             }
         commit(dst, n, "moved stack");
-        if (in_heap) mem_touch(src, n);   // protect() below fails on a page the lazy heap never committed
+        if (!in_alias) mem_touch(src, n);   // protect() below fails on a page the lazy heap or bss never committed
         memcpy((void *)(uintptr_t)dst, (const void *)(uintptr_t)src, n);
         protect(src, n, PLAT_PROT_NONE, "moved stack source");
         stack_maps[nstack_maps++] = (StackMap){dst, src, n};

@@ -32,23 +32,26 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 ## F0 — CPU: lifter and build
 
 - [x] Repo `repo/` (branch `galaxy`) from DKB Recomp `bananza` 2c63badc, history kept; GPL-3.0-or-later.
-- [ ] Game pinning: `tools/data/expected-smg2v0.json` and `expected-smg2v131.json` (title id, ExeFS hashes,
-      RomFS file count); `tools/extract.py` and `tools/build_game.py` know the two versions.
-- [ ] Lift `main` + `sdk` + `subsdk2` of 1.3.1 (not subsdk1/3/4: NVIDIA's compiler and drivers; subsdk0 is replaced
-      by HLE). Census of unsupported instructions.
-- [ ] Support whatever the census finds, each class with a differential test against Unicorn.
-- [ ] Imports of the skipped modules (`vk*`, `movie::`, `nv::`, `nnPcm`) resolve to host stubs so the link closes.
-- **Milestone:** all of `main` + `sdk` + `subsdk2` lift with no unsupported instruction, compile and link.
+- [x] Game pinning (#1): `tools/data/expected-smg2v0.json` and `expected-smg2v131.json` (title id, ExeFS hashes,
+      base RomFS file count 6,751), written by `tools/game_expected.py`. `tools/extract.py` still knows only DKB's titles
+      (installer item, F5).
+- [x] Lift `main` + `sdk` + `subsdk2` of 1.3.1 (not subsdk0/1/3/4): 46,564 + 39,761 + 58 functions, 248 MB of C in
+      38 s, **0 unsupported instructions**.
+- [x] Support whatever the census finds: nothing to add, the DKB lifter covers SMG2's code.
+- [x] Imports of the skipped modules resolve at load time: unresolved ones become stubs that stop with their name.
+- **Milestone reached (15/12/2026):** 251 objects compile in 75.9 s and link in 0.4 s into a 91.6 MiB exe.
 
 ## F1 — OS: Horizon
 
-- [ ] Loader and memory layout with the 2.8 GB bss (`recomp/layout.py`, guest = host addresses below 2^39).
-- [ ] DKB's host (threads, IPC, fs/RomFS, time, account, applet, hid) with the services SMG2 asks for; log every
-      unknown call.
-- [ ] `nv::InitializeGraphics`/`SetGraphicsAllocator` as host no-ops; `vi` layer and native window as the host
-      window.
-- **Milestone:** the game leaves `nnMain`, mounts the RomFS, reads `hagi.config` and reaches its first
-  `vkCreateInstance`.
+- [x] Memory layout with the 2.8 GB bss: the module window is 4 GiB (kernel region and host-function window moved
+      to 0x71_0000_0000), the dispatch table covers 4 GiB of guest span, and MapMemory takes thread stacks from module
+      bss.
+- [x] DKB's host with what SMG2 asks for: `oe` recording, `account` open users, RomFS cache size and directory
+      listing, cache storage 0, directory entry count/clean/rename, and the hid calls for touch, six-axis, hold type
+      and single `GetNpadState`.
+- [x] `nv::InitializeGraphics`/`SetGraphicsAllocator`: DKB's overrides already cover them.
+- **Milestone reached (15/12/2026):** the game leaves `nnMain`, mounts the RomFS, save and cache storage, opens
+  the user and the controllers and stops at its first Vulkan call, `vkGetInstanceProcAddr`.
 
 ## F2 — Vulkan by forwarding
 
