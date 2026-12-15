@@ -45,25 +45,6 @@ NUP_SELECT = ('latest', 'base')
 POSIX = os.name != 'nt'
 EXE = '.exe' if os.name == 'nt' else ''
 CHUNK = 8 << 20
-WIDE_SIZES = ('2560x1080', '3440x1440', '3840x1600', '5120x2160', '3840x1080', '5120x1440')
-# 16:10 screens: the UI keeps a centred 16:9 area and the overlay fills the bands above and below it; no edge HUD.
-TALL_SIZES = ('1280x800', '1680x1050', '1920x1200', '2560x1600')
-# The PlayStation prompt overlays and the face buttons each is made for (runtime/romfs.c ps_prompts_init): the two pad
-# layouts, and each with A and B on the other layout's buttons (bind_ lines that swap X and Y over the Xbox table, or A
-# and B over the Nintendo one; positions of A, B, X, Y in tools/dkb_ps_prompts.py).
-PS_FOLDERS = {'romfs-patches-ps': 'xbox', 'romfs-patches-ps-nintendo': 'nintendo', 'romfs-patches-ps-senw': 'senw',
-              'romfs-patches-ps-eswn': 'eswn'}
-# The Switch-letter overlays for a pad whose face buttons are not where the game's letters say (runtime/romfs.c
-# keys_prompts_init): the A, B, X, Y glyphs with their letters permuted, each folder named by what it shows
-# (tools/dkb_ps_prompts.py --keys). ABYX swaps X and Y, BAXY A and B, BAYX both (pad_layout = xbox_prompts).
-KEY_FOLDERS = {'romfs-patches-keys-ABYX': 'ABYX', 'romfs-patches-keys-BAXY': 'BAXY', 'romfs-patches-keys-BAYX': 'BAYX'}
-PROMPT_ARGS = {**{name: ('--layout', layout) for name, layout in PS_FOLDERS.items()},
-               **{name: ('--keys', keys) for name, keys in KEY_FOLDERS.items()}}
-XBOX_PROMPT_ARGS = {f'romfs-patches-xbox-keys-{keys}': ('--xbox-keys', keys)
-                    for keys in ('ABXY', *KEY_FOLDERS.values())}
-WIDE_FOLDERS = (tuple(f'romfs-patches-{size}{suffix}' for size in WIDE_SIZES for suffix in ('', '-hud-edges')) +
-                tuple(f'romfs-patches-{size}' for size in TALL_SIZES))
-KEYBOARD_FOLDER = 'romfs-patches-keyboard'   # the key each button has (tools/dkb_ps_prompts.py --keyboard, pad_prompts = keyboard)
 COMMIT_WARN_GIB = 24   # the game commits about 14 GB; README asks for 16 GB of RAM plus a large page file
 
 
@@ -119,8 +100,7 @@ def plain_destination(dest, dlls=()):
     files = (STATE, STATE + '.tmp', DEST_OWNER, DEST_OWNER + '.tmp', SAVES_OWNER, '.dkb-setup.lock', PREPARE_DONE, PREPARE_DONE + '.tmp',
              'galaxy.ini', 'galaxy.ini.tmp', 'totk.ini',
              'totk.ini.tmp', 'romfs-index.bin', 'seed-nvn2.bin', 'galaxy' + EXE, *(p.name for p in dlls))
-    for name in ('exefs', 'romfs', *WIDE_FOLDERS, *PROMPT_ARGS, *XBOX_PROMPT_ARGS, KEYBOARD_FOLDER,
-                 *files, *(name + '.setup-part' for name in files)):
+    for name in ('exefs', 'romfs', *files, *(name + '.setup-part' for name in files)):
         plain_tree(dest / name)
 
 
@@ -731,8 +711,7 @@ def preflight(layout, options, dest, temp, rep):
                            *([layout.tools / 'extract_nup.py'] if nup_arg else []),
                            *([layout.tools / 'extract_nx.py'] if nup_arg and any(
                                p.suffix.lower() == '.nx' for p in nup_arg) else []),
-                           layout.tools / 'dkb_wide_layout.py', layout.tools / 'ultrawide_layout.py',
-                           layout.tools / 'dkb_ps_prompts.py', layout.tools / 'data' / f'expected-{game}.json')
+                           layout.tools / 'data' / f'expected-{game}.json')
                if not p.is_file()]
     # The release compiles nvn2_lower.cpp into libgalaxyrt.a, so it is not needed when the library is present.
     if prebuilt_runtime(layout) is None and not (layout.runtime / 'nvn2_lower.cpp').is_file():
@@ -1293,131 +1272,6 @@ class Compile(Step):
         return {'sha256': sha256(ctx.dest / ('galaxy' + EXE)), 'index_sha256': sha256(ctx.dest / 'romfs-index.bin')}
 
 
-class WideLayouts(Step):
-    """Validate both HUD variants for every wide menu preset before publishing any overlay."""
-    id = 'dkb_wide'
-
-    def enabled(self, ctx):
-        return ctx.state.get('wide_layouts') != 'off'
-
-    def on_skip(self, ctx, reason):
-        if reason == 'disabled':
-            ctx.reporter.info('dkb.info.wide_layouts_skipped')
-
-    def key(self, ctx):
-        return digest(ctx.keys['dkb_data'], ctx.info['game'], WIDE_SIZES, TALL_SIZES,
-                      source_key(ctx.layout, 'tools/dkb_wide_layout.py', 'tools/ultrawide_layout.py'))
-
-    def current(self, ctx, record):
-        try:
-            return (set(record.get('outputs', {})) == set(WIDE_FOLDERS) and
-                    all((ctx.dest / name / 'manifest.tsv').is_file() and
-                        tree_key(ctx.dest / name) == record['outputs'][name] for name in WIDE_FOLDERS))
-        except OSError:
-            return False
-
-    def verify(self, ctx, record):
-        return self.current(ctx, record)
-
-    def run(self, ctx):
-        plain_outputs(ctx)
-        staged = ctx.temp / 'build' / 'wide-overlays'
-        owned_dir(ctx, staged)
-        try:
-            run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'dkb_wide_layout.py',
-                                    '--version', ctx.info['game'],
-                                    '--romfs', ctx.dest / 'romfs', '--out', staged,
-                                    '--installer-workspace', ctx.temp, '--presets', *WIDE_SIZES, *TALL_SIZES])
-        except InstallError as error:
-            if error.id != 'dkb.tool_failed':   # path/ownership failures still stop setup
-                raise
-            ctx.reporter.warning('warn.dkb_wide_failed', code=error.params.get('code'),
-                                 log=str(error.params.get('log')))
-            # These assets are optional for 16:9 play. Publish nothing on failure, retain any installed overlays,
-            # and leave outputs unrecorded so the next setup run can retry generation.
-            return {'prepared': False}
-        plain_outputs(ctx)
-        # Every preset has been validated. Publish each manifest last, so an interrupted copy is detected by
-        # the runtime's resource hashes and the next install repairs it without recompiling the game.
-        for name in WIDE_FOLDERS:
-            folder = staged / name
-            for source in sorted(folder.rglob('*')):
-                if source.is_file() and source.name != 'manifest.tsv':
-                    copy_file(source, ctx.dest / name / source.relative_to(folder))
-            copy_file(folder / 'manifest.tsv', ctx.dest / name / 'manifest.tsv')
-        return {'outputs': {name: tree_key(ctx.dest / name) for name in WIDE_FOLDERS}}
-
-
-def bind_lines(ctx):
-    """The bind_ lines of the install's galaxy.ini, in order because later bindings can override earlier ones.
-    Ignore bind_skip, which is no key binding. No galaxy.ini means the default keys."""
-    try:
-        text = (ctx.dest / 'galaxy.ini').read_text(encoding='utf-8-sig', errors='replace')
-    except OSError:
-        return []
-    return [line for line in map(str.strip, text.splitlines())
-            if line.lower().startswith('bind_') and not line.lower().startswith('bind_skip')]
-
-
-class PadPrompts(Step):
-    """Generate PlayStation, Switch-letter, Xbox and keyboard button overlays from the user's font."""
-    id = 'dkb_prompts'
-
-    def variants(self, ctx):
-        ini_file = ctx.dest / 'galaxy.ini'
-        return {KEYBOARD_FOLDER: ('--keyboard', str(ini_file) if ini_file.is_file() else '')}
-
-    def key(self, ctx):
-        return digest(ctx.keys['dkb_data'], ctx.info['game'], PROMPT_ARGS, XBOX_PROMPT_ARGS,
-                      source_key(ctx.layout, 'tools/dkb_ps_prompts.py'), bind_lines(ctx))
-
-    def current(self, ctx, record):
-        try:
-            folders = PROMPT_ARGS.keys() | XBOX_PROMPT_ARGS.keys() | {KEYBOARD_FOLDER}
-            return (set(record.get('outputs', {})) == folders and
-                    all((ctx.dest / name / 'manifest.tsv').is_file() and
-                        tree_key(ctx.dest / name) == record['outputs'][name] for name in folders))
-        except OSError:
-            return False
-
-    def verify(self, ctx, record):
-        return self.current(ctx, record)
-
-    def prepare(self, ctx, staged, variants):
-        try:
-            for name, (option, value) in variants.items():
-                run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'dkb_ps_prompts.py',
-                                        '--romfs', ctx.dest / 'romfs', '--out', staged / name, option, value,
-                                        '--installer-workspace', ctx.temp],
-                         name=(f'{self.id}-xbox-{value}' if option == '--xbox-keys' else
-                               f'{self.id}-keyboard' if option == '--keyboard' else f'{self.id}-{value}'))
-        except InstallError as error:
-            if error.id != 'dkb.tool_failed':   # path/ownership failures still stop setup
-                raise
-            ctx.reporter.warning('warn.dkb_prompts_failed', code=error.params.get('code'),
-                                 log=str(error.params.get('log')))
-            return False
-        plain_outputs(ctx)
-        for name in variants:   # each manifest last, as WideLayouts
-            folder = staged / name
-            for source in sorted(folder.rglob('*')):
-                if source.is_file() and source.name != 'manifest.tsv':
-                    copy_file(source, ctx.dest / name / source.relative_to(folder))
-            copy_file(folder / 'manifest.tsv', ctx.dest / name / 'manifest.tsv')
-        return True
-
-    def run(self, ctx):
-        plain_outputs(ctx)
-        staged = ctx.temp / 'build' / 'ps-prompts'
-        owned_dir(ctx, staged)
-        # Publish the original overlays before building the optional Xbox and keyboard sets.
-        if (not self.prepare(ctx, staged, PROMPT_ARGS) or not self.prepare(ctx, staged, XBOX_PROMPT_ARGS) or
-                not self.prepare(ctx, staged, self.variants(ctx))):
-            return {'prepared': False}
-        return {'outputs': {name: tree_key(ctx.dest / name)
-                            for name in (*PROMPT_ARGS, *XBOX_PROMPT_ARGS, KEYBOARD_FOLDER)}}
-
-
 def renhdrum_platform():
     """Where setup fetches RenHDrum's library: Windows and Linux."""
     return os.name == 'nt' or sys.platform.startswith('linux')
@@ -1488,7 +1342,7 @@ class Cleanup(Step):
     def run(self, ctx):
         # Update 458752 keeps generated C and objects so a second install does not relift or recompile.
         keep = ctx.info['game'] != GAME
-        for name in ('data', 'build/wide-overlays') if keep else ('data', 'gen', 'build'):
+        for name in ('data',) if keep else ('data', 'gen', 'build'):
             p = ctx.temp / name
             if p.exists():
                 owned_dir(ctx, p)
@@ -1496,8 +1350,7 @@ class Cleanup(Step):
 
 
 def all_steps():
-    return [Check(), Data(), AocFolder(), Lift(), Compile(), WideLayouts(), PadPrompts(),
-            Renhdrum(), Prepare(), Cleanup()]
+    return [Check(), Data(), AocFolder(), Lift(), Compile(), Renhdrum(), Prepare(), Cleanup()]
 
 
 def cancel(*_):
@@ -1815,11 +1668,6 @@ def main(options):
             ctx.state['renhdrum'] = 'off'
         elif choice == 'on':
             ctx.state.pop('renhdrum', None)
-        choice = getattr(options, 'wide_layouts', None)
-        if choice == 'off':
-            ctx.state['wide_layouts'] = 'off'
-        elif choice == 'on':
-            ctx.state.pop('wide_layouts', None)
         unpack_mod_zips(dest, rep)   # before the steps: a zip's code patches count in this run
         steps = all_steps()
         rep.emit('start', release=layout.release, mode=ctx.mode, dev=layout.dev, dest=str(dest), log=str(log),

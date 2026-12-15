@@ -487,18 +487,16 @@ static void overlay_load_loose(const char *dir) {
         rt_log("RomFS mods: %zu files from %s (%zu replace, %zu add)", s.replace + s.add, dir, s.replace, s.add);
 }
 
-// Loads and checks one overlay folder. A failed check stops the game, except with optional set (the Xbox prompts
-// folder): the folder is dropped, the reason logged, and 0 returned. Returns 1 when the folder is loaded or has no
-// manifest.
-static int overlay_load(const char *dir, int optional) {
-#define BAD(...) do { if (!optional) rt_fatal(__VA_ARGS__); rt_log(__VA_ARGS__); goto bad; } while (0)
+// Loads and checks one overlay folder. A failed check stops the game.
+static void overlay_load(const char *dir) {
+#define BAD(...) rt_fatal(__VA_ARGS__)
     char path[2100];
     need(snprintf(path, sizeof path, "%s/manifest.tsv", dir) < (int)sizeof path, "overlay path");
     FILE *m = fopen(path, "rb");
     if (!m) {
         if (plat_fs_kind(dir) == PLAT_FS_DIR) overlay_load_loose(dir);
         else rt_log("RomFS overlay: none (%s)", path);
-        return 1;
+        return;
     }
     char line[8192];
     size_t first = noverlay;
@@ -553,15 +551,6 @@ static int overlay_load(const char *dir, int optional) {
                                       noverlay - first - 16);
     if (noverlay > first) rt_log("RomFS overlay: %s checked, %zu files, %.1f MiB hashed in %.2f s", dir,
                                  noverlay - first, hashed / 1048576.0, now_s() - t0);
-    return 1;
-bad:
-    fclose(m);
-    for (size_t k = first; k < noverlay; k++) {
-        free((void *)overlays[k].path);
-        free((void *)overlays[k].name);
-    }
-    noverlay = first;
-    return 0;
 #undef BAD
 }
 
@@ -597,202 +586,8 @@ static void added_init(void) {
     rt_log("RomFS overlay: %zu files added to the RomFS", nadded);
 }
 
-static int xbox_prompts_ready;    // romfs-patches-xbox/manifest.tsv was next to romfs-index.bin at start
-static int xbox_prompts_active;   // and overlay_init loaded it
-
-int romfs_xbox_prompts_ready(void) { return xbox_prompts_ready; }
-int romfs_xbox_prompts_active(void) { return xbox_prompts_active; }
-
-// Bananza's PlayStation button prompts (tools/dkb_ps_prompts.py): the button font of each Font archive with a cross,
-// circle, square and triangle, L1 to R2, Options and Create. pad_prompts = auto (default) takes them when a DualShock or
-// DualSense pad is connected at start, playstation always, switch never. The game reads its fonts once at boot, so a
-// pad connected later changes them at the next start. Each face-button glyph must name the button that does it, which
-// pad_layout and the bind_ lines decide (input_map_face_spec_cfg gives A, B, X, Y as positions): romfs-patches-ps for
-// the Xbox table (auto and xbox: Switch A on the bottom button, the cross), romfs-patches-ps-nintendo for the Nintendo
-// one (nintendo and xbox_prompts: Switch A on the right one, the circle), romfs-patches-ps-<positions> for bind_ lines
-// that move the face buttons (the setup makes senw and eswn, either table with one pair swapped). Without that folder
-// the layout's own folder loads and the log says so. They replace only the Font archives, so they load
-// next to the other overlays (the wide layouts replace Layout archives); when a mod already replaces one of their
-// Font archives, the prompts are skipped and the mod's file stays (ps_prompts_init).
-static int ps_prompts_active;
-int romfs_ps_prompts_active(void) { return ps_prompts_active; }
-static int prompt_layout = -1;
-int romfs_prompt_layout(void) { return prompt_layout; }
-static const char *prompt_style;
-const char *romfs_prompt_style(void) { return prompt_style; }
-
-// Loads a Font-archive overlay (the PlayStation or Switch-letter prompts) next to the other overlays: 1 loaded, 0 failed
-// its check, -1 a mod or patch already replaces one of its archives (logged; the mod wins and nothing of the overlay stays).
-static int font_overlay_load(const char *dir) {
-    size_t before = noverlay;
-    int active = overlay_load(dir, 1) && noverlay > before;
-    for (size_t k = before; active && k < noverlay; k++)
-        for (size_t j = 0; j < before; j++)
-            if (overlays[j].index == overlays[k].index && overlays[k].index != ADDED) {
-                rt_log("RomFS overlay: %s replaces %s, which a mod or patch already replaces; the mod wins and Switch prompts stay",
-                       dir, overlays[k].name);
-                for (size_t d = before; d < noverlay; d++) {
-                    free(overlays[d].path);
-                    free(overlays[d].name);
-                }
-                noverlay = before;
-                return -1;
-            }
-    return active;
-}
-
-static void ps_prompts_init(void) {
-    const char *want = cfg_value("DKB_PAD_PROMPTS");
-    int always = !strcasecmp(want, "playstation");
-    if (!always && strcasecmp(want, "auto")) return;
-    const char *layout = cfg_value("DKB_PAD_LAYOUT");
-    int nintendo = input_pad_layout_pick(layout, 0) == PAD_LAYOUT_NINTENDO;   // auto: a Sony pad has no A on the right
-    char spec[5], dir[2100], manifest[2200];
-    input_map_face_spec_cfg(nintendo ? PAD_LAYOUT_NINTENDO : PAD_LAYOUT_XBOX, spec);
-    char want_dir[16];   // the folder suffix for these bindings; '?' (a face button on none) keeps the layout's
-    snprintf(want_dir, sizeof want_dir, "-%s", spec);
-    const char *home = nintendo ? "-nintendo" : "";
-    const char *suffix = !strcmp(spec, "sewn") ? "" : !strcmp(spec, "esnw") ? "-nintendo" : strchr(spec, '?') ? home : want_dir;
-    int missing = 0;   // the bindings' own folder is not there: the layout's loads instead
-    if (suffix == want_dir) {
-        if (snprintf(manifest, sizeof manifest, "%s/romfs-patches-ps%s/manifest.tsv", index_dir, suffix) >= (int)sizeof manifest)
-            return;
-        if ((missing = !plat_file_exists(manifest))) suffix = home;
-    }
-    if (snprintf(dir, sizeof dir, "%s/romfs-patches-ps%s", index_dir, suffix) >= (int)sizeof dir) return;
-    snprintf(manifest, sizeof manifest, "%s/manifest.tsv", dir);
-    if (!plat_file_exists(manifest)) {
-        if (!always) return;   // auto: nothing to apply, so skip the pad probe's wait
-        rt_log("RomFS overlay: PlayStation prompts wanted (pad_prompts = %s), but %s is missing (run the setup again); "
-               "Switch prompts stay", want, manifest);
-        return;
-    }
-    if (!always && !input_sony_pad_present()) return;
-    if (missing)
-        rt_log("RomFS overlay: the bind_ lines put Switch A, B, X, Y on the %s face buttons (s/e/w/n), but "
-               "there is no romfs-patches-ps%s (the setup makes senw and eswn: run it again if it is older); the prompts "
-               "name the pad_layout's buttons", spec, want_dir);
-    int loaded = font_overlay_load(dir);
-    if (loaded < 0) return;
-    ps_prompts_active = loaded;
-    rt_log("RomFS overlay: %s", ps_prompts_active ? "PlayStation button prompts" : "PlayStation prompts failed their check; Switch prompts stay");
-    if (ps_prompts_active)
-        rt_log("RomFS overlay: PlayStation prompts for pad_layout = %s: Switch A, B, X, Y on the %s buttons (%s)", layout,
-               spec, dir + strlen(index_dir) + 1);
-}
-
-// The keyboard prompts (romfs-patches-keyboard) against the bindings now: 0 made for them, 1 the folder is missing, 2 made
-// for other bind_ lines (the first line of its manifest.tsv ends in binds=<hex>, tools/dkb_ps_prompts.py bind_hash). The
-// manifest is read once; the bindings are hashed on each call (the menu's remapping rows change them live).
-int romfs_keyboard_prompts_state(void) {
-    static int read, found;
-    static uint64_t made_for;
-    if (!read) {
-        read = 1;
-        char path[2200];
-        uint64_t size = 0;
-        if (snprintf(path, sizeof path, "%s/romfs-patches-keyboard/manifest.tsv", index_dir) < (int)sizeof path) {
-            char *data = (char *)plat_file_read(path, &size);
-            if (data) {
-                found = 1;
-                char head[512];
-                size_t len = 0;
-                while (len < size && len < sizeof head - 1 && data[len] != '\n') head[len] = data[len], len++;
-                head[len] = 0;
-                const char *tag = strstr(head, "binds=");
-                if (tag) made_for = strtoull(tag + 6, NULL, 16);
-                else found = 2;   // made before the hash was recorded
-                free(data);
-            }
-        }
-    }
-    return !found ? 1 : found == 2 || made_for != input_bind_hash_cfg() ? 2 : 0;
-}
-
-// Bananza's Switch letters on a pad whose face buttons do not sit where the game's letters say: an X/Y or A/B swap in the
-// bind_ lines, or pad_layout = xbox_prompts. Glyph A, B, X, Y of the button font must show the label printed on the
-// button that now does that Switch button, so tools/dkb_ps_prompts.py --keys made romfs-patches-keys-<letters> (ABYX,
-// BAXY, BAYX; the setup builds them). The labels are the Xbox ones for xbox, xbox_prompts and auto (a Nintendo pad
-// is only known once it connects, after the archives are read), the Nintendo ones for nintendo
-// (input_map_face_keys). Runs only when the PlayStation prompts did not load; ABXY loads nothing.
-static void keys_prompts_init(void) {
-    const char *layout = cfg_value("DKB_PAD_LAYOUT");
-    // Bananza has no romfs-patches-xbox (that folder is Tears of the Kingdom's): for pad_layout = xbox_prompts the menu's
-    // "files missing" and "after restart" notes (menu.cpp pad_layout_note) follow the letter folder loaded here, or the
-    // PlayStation prompts, which name the buttons by their own symbols.
-    int want_xbox = !strcasecmp(layout, "xbox_prompts");
-    if (want_xbox) xbox_prompts_ready = xbox_prompts_active = ps_prompts_active;
-    if (ps_prompts_active) return;
-    char spec[5], keys[5], dir[2100], manifest[2200];
-    input_map_face_spec_cfg(input_pad_layout_pick(layout, 0), spec);
-    const char *style = cfg_value("DKB_PAD_PROMPTS");
-    if (!strcasecmp(style, "keyboard")) {   // the key each button has, from tools/dkb_ps_prompts.py --keyboard
-        if (romfs_keyboard_prompts_state() == 2) {
-            rt_log("RomFS overlay: keyboard prompts were made for other bindings. Run setup again to rebuild them");
-            return;
-        }
-        if (snprintf(dir, sizeof dir, "%s/romfs-patches-keyboard", index_dir) < (int)sizeof dir &&
-            snprintf(manifest, sizeof manifest, "%s/manifest.tsv", dir) < (int)sizeof manifest &&
-            plat_file_exists(manifest)) {
-            int loaded = font_overlay_load(dir);
-            if (loaded >= 0)
-                rt_log("RomFS overlay: %s", loaded ? "keyboard prompts (the keys bound when it was made)" : "keyboard prompts failed their check; Switch prompts stay");
-            return;
-        }
-        rt_log("RomFS overlay: pad_prompts = keyboard, but %s/romfs-patches-keyboard has no manifest.tsv (tools/dkb_ps_prompts.py "
-               "--keyboard); Switch prompts stay", index_dir);
-        return;
-    }
-    // Explicit letter styles choose the lettering independently of the layout. Automatic and older settings retain
-    // their original letter selection, including the combined xbox_prompts layout.
-    int nintendo_letters = !strcasecmp(style, "nintendo") ||
-                           (strcasecmp(style, "xbox") && !strcasecmp(layout, "nintendo"));
-    input_map_face_keys(spec, nintendo_letters, keys);
-    int original_letters = !strcmp(keys, "ABXY");
-    int swapped_letters = !strcmp(keys, "ABYX") || !strcmp(keys, "BAXY") || !strcmp(keys, "BAYX");
-    if (!strcasecmp(style, "xbox")) {
-        const char *xbox_keys = swapped_letters ? keys : "ABXY";
-        if (snprintf(dir, sizeof dir, "%s/romfs-patches-xbox-keys-%s", index_dir, xbox_keys) < (int)sizeof dir &&
-            snprintf(manifest, sizeof manifest, "%s/manifest.tsv", dir) < (int)sizeof manifest &&
-            plat_file_exists(manifest)) {
-            int loaded = font_overlay_load(dir);
-            if (loaded < 0) return;
-            if (loaded > 0) {
-                rt_log("RomFS overlay: Xbox button prompts (LB/RB/LT/RT; face letters %s)", xbox_keys);
-                if (!original_letters && !swapped_letters)
-                    rt_log("RomFS overlay: no face-letter overlay for bindings %s; using the original face letters", keys);
-                return;
-            }
-        }
-        rt_log("RomFS overlay: full Xbox prompts unavailable; keeping the face-letter prompts (run the setup again)");
-    }
-    if (original_letters) {   // the labels already match the Switch letters: nothing to load
-        if (want_xbox) xbox_prompts_ready = xbox_prompts_active = 1;
-        return;
-    }
-    if (!swapped_letters) {
-        rt_log("RomFS overlay: pad_layout = %s and the bind_ lines put the letters %s on the glyphs A, B, X, Y; no prompt "
-               "folder covers that, so the prompts name the Switch letters", layout, keys);
-        return;
-    }
-    if (snprintf(dir, sizeof dir, "%s/romfs-patches-keys-%s", index_dir, keys) >= (int)sizeof dir ||
-        snprintf(manifest, sizeof manifest, "%s/manifest.tsv", dir) >= (int)sizeof manifest)
-        return;
-    if (!plat_file_exists(manifest)) {
-        rt_log("RomFS overlay: the face buttons need the letters %s, but %s is missing (run the setup again); the prompts "
-               "name the Switch letters", keys, manifest);
-        return;
-    }
-    if (want_xbox) xbox_prompts_ready = 1;
-    int loaded = font_overlay_load(dir);
-    if (want_xbox) xbox_prompts_active = loaded > 0;
-    if (loaded >= 0)
-        rt_log("RomFS overlay: %s", loaded ? "Switch letters follow the face buttons" : "Switch letters failed their check; the Switch letters stay");
-    if (loaded > 0) rt_log("RomFS overlay: glyphs A, B, X, Y show %s (%s)", keys, dir + strlen(index_dir) + 1);
-}
-
 static void overlay_init(void) {
-    // DKB_ROMFS_PATCHES unset: romfs-patches next to romfs-index.bin if it has a manifest (tools/make_romfs_patches.py).
+    // DKB_ROMFS_PATCHES unset: romfs-patches next to romfs-index.bin if it has a manifest.
     char def[2100];
     const char *patches = cfg_get("DKB_ROMFS_PATCHES");
     if (!patches && snprintf(def, sizeof def, "%s/romfs-patches/manifest.tsv", index_dir) < (int)sizeof def &&
@@ -803,11 +598,7 @@ static void overlay_init(void) {
     const char *mods = mods_root = mods_dir();
     const char *dirs[2] = {patches, mods};
     for (int i = 0; i < 2; i++)
-        if (dirs[i] && *dirs[i] && strcmp(dirs[i], "0")) overlay_load(dirs[i], 0);
-    prompt_layout = input_pad_layout_pick(cfg_value("DKB_PAD_LAYOUT"), 0);
-    prompt_style = cfg_value("DKB_PAD_PROMPTS");
-    ps_prompts_init();
-    keys_prompts_init();
+        if (dirs[i] && *dirs[i] && strcmp(dirs[i], "0")) overlay_load(dirs[i]);
     added_init();
     if (noverlay) qsort(overlays, noverlay, sizeof *overlays, overlay_order);
     for (size_t k = 1; k < noverlay; k++)

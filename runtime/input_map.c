@@ -274,65 +274,6 @@ void input_map_configure(void) {
     if (map_any) steal_from_others(&map_map, over);
 }
 
-static int line_cmp(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
-
-uint64_t input_bind_hash(const char *const *lines, int n) {
-    const char *sorted[ACTION_COUNT];
-    if (n > ACTION_COUNT) n = ACTION_COUNT;
-    memcpy(sorted, lines, (size_t)n * sizeof *sorted);
-    qsort(sorted, (size_t)n, sizeof *sorted, line_cmp);
-    uint64_t h = 0xcbf29ce484222325ull;
-    for (int i = 0; i < n; i++) {
-        for (const char *c = sorted[i]; *c; c++) h = (h ^ (uint8_t)*c) * 0x100000001b3ull;
-        h = (h ^ '\n') * 0x100000001b3ull;
-    }
-    return h;
-}
-
-uint64_t input_bind_hash_cfg(void) {
-    char text[ACTION_COUNT][320];
-    const char *lines[ACTION_COUNT];
-    int n = 0;
-    for (int a = 0; a < ACTION_COUNT; a++) {
-        char var[32];
-        snprintf(var, sizeof var, "DKB_BIND_%s", action_names[a]);
-        const char *v = cfg_get(var);
-        if (!v || !*v) continue;
-        snprintf(text[n], sizeof text[n], "BIND_%s=%s", action_names[a], v);
-        lines[n] = text[n];
-        n++;
-    }
-    return input_bind_hash(lines, n);
-}
-
-void input_map_face_spec(const InputMap *m, int layout, char out[5]) {
-    static const char letter[PAD_COUNT] = {[PAD_SOUTH] = 's', [PAD_EAST] = 'e', [PAD_WEST] = 'w', [PAD_NORTH] = 'n'};
-    static const int face[4] = {B_A, B_B, B_X, B_Y};
-    for (int i = 0; i < 4; i++) {
-        uint8_t p[INPUT_PAD_BINDING_MAX];
-        int n = input_map_pads_of(m, face[i], layout, p, INPUT_PAD_BINDING_MAX);
-        out[i] = '?';
-        for (int k = n - 1; k >= 0; k--)   // the first face button in the list
-            if (letter[p[k]]) out[i] = letter[p[k]];
-    }
-    out[4] = 0;
-}
-
-void input_map_face_spec_cfg(int layout, char out[5]) {
-    InputMap m;   // a copy: the input thread may be reading input_map
-    build_from_cfg(&m, 0);
-    input_map_face_spec(&m, layout, out);
-}
-
-void input_map_face_keys(const char spec[5], int nintendo_labels, char out[5]) {
-    const char *labels = nintendo_labels ? "BAYX" : "ABXY";   // printed at s, e, w, n
-    for (int i = 0; i < 4; i++) {
-        const char *at = spec[i] ? strchr("sewn", spec[i]) : NULL;
-        out[i] = at ? labels[at - "sewn"] : '?';
-    }
-    out[4] = 0;
-}
-
 int input_map_set_key(InputMap *m, int action, int slot, int key) {
     uint8_t list[INPUT_BINDING_MAX];
     int n = input_map_keys_of(m, action, list, INPUT_BINDING_MAX), lost = -1;
@@ -442,7 +383,7 @@ void input_map_line(const InputMap *m, int action, char *out, size_t n) {
 }
 
 int input_pad_layout_pick(const char *setting, int east_labelled_a) {
-    if (setting && (!strcasecmp(setting, "nintendo") || !strcasecmp(setting, "xbox_prompts"))) return PAD_LAYOUT_NINTENDO;
+    if (setting && !strcasecmp(setting, "nintendo")) return PAD_LAYOUT_NINTENDO;
     if (setting && !strcasecmp(setting, "xbox")) return PAD_LAYOUT_XBOX;
     return east_labelled_a ? PAD_LAYOUT_NINTENDO : PAD_LAYOUT_XBOX;
 }

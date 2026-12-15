@@ -182,8 +182,6 @@ class App:
         self.vars['lang'] = tk.StringVar()
         self.renhdrum_var = tk.BooleanVar(value=True)   # Bananza: RenHDrum wanted (the default)
         self.renhdrum_touched = False                # ticked or cleared here: the install's record no longer sets it
-        self.wide_layouts_var = tk.BooleanVar(value=True)  # Bananza: generate optional UltraWide and 16:10 UI layouts
-        self.wide_layouts_touched = False
         self.in_place_var = tk.BooleanVar(value=False)   # Bananza: read the RomFS folder in place, no packed copy
         self.in_place_touched = False                    # ticked or cleared here: the install's record no longer sets it
         self.lang_code = default_game_language(ui_lang)
@@ -400,11 +398,6 @@ class App:
                                                 command=lambda: setattr(self, 'renhdrum_touched', True))
             self.bind_text(self.renhdrum_box, 'text', 'dkb.ui.renhdrum')
             self.renhdrum_box.pack(anchor='w', pady=(8, 0))
-        self.wide_layouts_box = ttk.Checkbutton(
-            f, variable=self.wide_layouts_var,
-            command=lambda: setattr(self, 'wide_layouts_touched', True))
-        self.bind_text(self.wide_layouts_box, 'text', 'dkb.ui.wide_layouts')
-        self.wide_layouts_box.pack(anchor='w', pady=(8, 0))
         self.update_hint = ttk.Label(f, wraplength=620, justify='left')
         self.update_hint.pack(anchor='w', pady=(8, 0))
         # Shown once the install folder holds an installation (refresh_form): the setup window opened by the Linux
@@ -809,7 +802,7 @@ class App:
         return Form(lang=self.selected_lang(), dest=self.vars['dest'].get(),
                     exefs=self.vars['exefs'].get(), romfs=self.vars['romfs'].get(), package=self.vars['package'].get(),
                     nup=self.vars['nup'].get(), renhdrum=self.renhdrum_choice(),
-                    wide_layouts=self.wide_layouts_var.get(), romfs_in_place=self.in_place_var.get())
+                    romfs_in_place=self.in_place_var.get())
 
     def renhdrum_choice(self):
         if not bananza.renhdrum_platform():
@@ -821,8 +814,6 @@ class App:
         state = form.installed_state()
         if not self.renhdrum_touched:
             self.renhdrum_var.set(not (state and state.get('renhdrum') == 'off'))
-        if not self.wide_layouts_touched:
-            self.wide_layouts_var.set(not (state and state.get('wide_layouts') == 'off'))
         if not self.in_place_touched:
             self.in_place_var.set(bool(state) and bool(state.get('sources', {}).get('romfs_in_place')))
         if state is not None:

@@ -59,10 +59,6 @@ int rt_patch_set(const char *name);
 extern const char rt_game_target[];   // build target: dkb100, dkb458752 or a TotK one
 int hdr_native_on(void);       // ov_gfx.c: the game's own HDR picture is in effect (3.2.0, hdr and hdr_native)
 int gfx_window_hdr10(void);    // gfx.h: the swapchain is HDR10 now (the CRT row's bypass note)
-// fs.h (romfs.c): romfs-patches-xbox was next to romfs-index.bin at start, and was loaded.
-int romfs_prompt_layout(void);
-const char *romfs_prompt_style(void);
-int romfs_keyboard_prompts_state(void);   // 0 made for the bindings now, 1 folder missing, 2 other bind_ lines
 extern const char rt_port_version[];
 extern const char rt_game_display[];
 const char *rt_stale_tools(void);   // main.c: the setup tools' version when it differs from this build's, else NULL
@@ -747,12 +743,6 @@ static void tab_sound(float scale) {
     opt_end();
 }
 
-static bool pad_layout_prompts_pending(void) {
-    const int boot_layout = romfs_prompt_layout();
-    return boot_layout >= 0 &&
-           boot_layout != input_pad_layout_pick(cfg_value("DKB_PAD_LAYOUT"), 0);
-}
-
 // Automatic shows the active mapping.
 static const char *pad_layout_note(void) {
     int got = input_pad_layout();
@@ -836,32 +826,10 @@ static void row_controller_device(bool player2) {
 }
 
 static void rows_controller_layout(void) {
-    const bool legacy = !strcasecmp(cfg_value("DKB_PAD_LAYOUT"), "xbox_prompts");
-    const char *style = cfg_value("DKB_PAD_PROMPTS");
     static const char *const layouts[] = {"nintendo", "xbox"};
     const char *layout_names[] = {menu_text(UI_MENU_PAD_LAYOUT_NINTENDO), menu_text(UI_MENU_PAD_LAYOUT_XBOX)};
-    const bool pending = pad_layout_prompts_pending();
-    const char *layout_note = pending ? menu_text(UI_MENU_PAD_LAYOUT_PROMPTS_RESTART) : pad_layout_note();
-    const char *layout_status = pending ? menu_text(UI_MENU_DKB_PAD_LAYOUT_RESTART_DETAIL) : nullptr;
-    const bool layout_changed = opt_choice_list("DKB_PAD_LAYOUT", UI_MENU_PAD_LAYOUT, layouts, layout_names, 2,
-                                                UI_MENU_DKB_PAD_LAYOUT_DESC, legacy ? 0 : -1, layout_note,
-                                                layout_status, menu_text(UI_MENU_AUTO));
-    if (layout_changed && legacy && !strcasecmp(style, "switch") && !cfg_from_env("DKB_PAD_PROMPTS")) {
-        cfg_set("DKB_PAD_PROMPTS", "xbox");   // keep the letter style when leaving the old combined setting
-        style = cfg_value("DKB_PAD_PROMPTS");
-    }
-
-    static const char *const styles[] = {"auto", "nintendo", "xbox", "playstation", "keyboard"};
-    const char *style_names[] = {menu_text(UI_MENU_AUTO), menu_text(UI_MENU_PAD_PROMPTS_NINTENDO),
-                                 menu_text(UI_MENU_PAD_PROMPTS_XBOX), menu_text(UI_MENU_PAD_PROMPTS_PLAYSTATION),
-                                 menu_text(UI_MENU_PAD_PROMPTS_KEYBOARD)};
-    const bool keyboard_stale = !strcasecmp(style, "keyboard") && romfs_keyboard_prompts_state() != 0;
-    int current = !strcasecmp(style, "switch") ? (legacy && !layout_changed ? 2 : 1) : -1;
-    const char *boot_style = romfs_prompt_style();
-    const bool restart = boot_style && strcasecmp(style, boot_style) != 0;
-    opt_choice_list("DKB_PAD_PROMPTS", UI_MENU_PAD_PROMPTS, styles, style_names, 5, UI_MENU_PAD_PROMPTS_DESC,
-                    current, keyboard_stale ? menu_text(UI_MENU_PAD_PROMPTS_KEYBOARD_SETUP) : nullptr, nullptr, nullptr,
-                    restart);
+    opt_choice_list("DKB_PAD_LAYOUT", UI_MENU_PAD_LAYOUT, layouts, layout_names, 2, UI_MENU_DKB_PAD_LAYOUT_DESC, -1,
+                    pad_layout_note(), nullptr, menu_text(UI_MENU_AUTO));
 }
 
 static void rows_controller(void) {

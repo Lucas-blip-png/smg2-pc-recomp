@@ -865,7 +865,7 @@ class WindowLogicTest(unittest.TestCase):
         self.assertEqual(self.g.install_state(str(dest)), 'ready')
         # A later setup run that reran only steps the check does not depend on: the runner skips the check, the run is
         # finished and Play must stay (it once stayed off for good, since every later run skipped the check again)
-        for later in ('dkb_wide', 'dkb_prompts', 'dkb_data'):
+        for later in ('dkb_renhdrum', 'dkb_data'):
             steps[later] = {'finished': '2026-11-19T08:00:00Z'}
         (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'ready')

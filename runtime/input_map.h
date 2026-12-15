@@ -96,25 +96,7 @@ int input_map_screen_set(int open);
 // *m = the tables the map screen reads (the normal ones when no map line is set). The menu's map rows (ui/binds_page.cpp).
 void input_map_copy_map(InputMap *m);
 
-// For Switch A, B, X and Y in that order, the face button of its first gamepad binding in layout: s(outh), e(ast),
-// w(est) or n(orth), '?' for none. "sewn" for the Xbox table, "esnw" for the Nintendo one; bind_ lines that move the face
-// buttons give the same letters in both. The PlayStation prompt overlay made for these letters names every face button
-// by the one that does it (runtime/romfs.c ps_prompts_init, tools/dkb_ps_prompts.py --layout). Pure.
-void input_map_face_spec(const InputMap *m, int layout, char out[5]);
-// FNV-1a 64 over the n 'BIND_<ACTION>=<value>' lines, sorted and each ended by a newline: what tools/dkb_ps_prompts.py
-// bind_hash writes into the keyboard overlay's manifest. input_bind_hash_cfg takes the lines from the DKB_BIND_* settings
-// that have a value. Pure apart from the cfg read.
-uint64_t input_bind_hash(const char *const *lines, int n);
-uint64_t input_bind_hash_cfg(void);
-// The same for the defaults with the DKB_BIND_* lines applied, built on a copy (input_map is left alone).
-void input_map_face_spec_cfg(int layout, char out[5]);
-// The letter each Switch-letter glyph A, B, X, Y must show for a face spec (as above): the label printed at the
-// position of its button, from the Xbox labels (s A, e B, w X, n Y) or the Nintendo ones (s B, e A, w Y, n X); '?' for
-// an unbound button. "ABXY" is the game's own; "BAYX" is xbox_prompts (romfs.c keys_prompts_init). Pure.
-void input_map_face_keys(const char spec[5], int nintendo_labels, char out[5]);
-
-// The layout for a DKB_PAD_LAYOUT value: "nintendo" or "xbox" (any case); "xbox_prompts" is the Nintendo layout with
-// the A/B and X/Y prompts swapped (runtime/romfs.c overlay_init), so the buttons map as "nintendo". Anything else
+// The layout for a DKB_PAD_LAYOUT value: "nintendo" or "xbox" (any case). Anything else
 // ("auto", NULL) picks Nintendo when the pad's east button is labelled A (a Switch Pro Controller, a GuliKit) and Xbox
 // otherwise.
 int input_pad_layout_pick(const char *setting, int east_labelled_a);

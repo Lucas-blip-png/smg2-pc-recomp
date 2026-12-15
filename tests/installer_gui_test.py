@@ -37,10 +37,10 @@ def fold(*events):
 
 class ParseTest(unittest.TestCase):
     def test_bananza_info_event_appears_in_the_window_log(self):
-        event = {'type': 'info', 'id': 'dkb.info.wide_layouts_skipped', 'params': {}}
-        self.assertEqual(
-            describe_event(Catalog('en'), event),
-            'INFO: UltraWide & 16:10 layout generation skipped by user; existing folders are preserved.')
+        event = {'type': 'info', 'id': 'info.dkb_exefs_patch_applied',
+                 'params': {'mod': 'm', 'file': 'f', 'module': 'main', 'writes': 2, 'bytes': 8}}
+        self.assertEqual(describe_event(Catalog('en'), event),
+                         'Code patch m/f applied to main: 2 writes, 8 bytes.')
 
     def test_event_line(self):
         self.assertEqual(parse_line('{"type": "step", "step": "check", "state": "started"}\n')['step'], 'check')
@@ -241,13 +241,6 @@ class FormTest(unittest.TestCase):
         self.assertEqual(cmd[cmd.index('--renhdrum') + 1], 'off')
         self.assertNotIn('--renhdrum', Form(dest=str(self.dir / 'out')).command('py.exe'))
 
-    def test_command_wide_layouts_off(self):
-        form = Form(dest=str(self.dir / 'out'), wide_layouts=False)
-        cmd = form.command('py.exe')
-        self.assertEqual(cmd[cmd.index('--wide-layouts') + 1], 'off')
-        default_cmd = Form(dest=str(self.dir / 'out')).command('py.exe')
-        self.assertEqual(default_cmd[default_cmd.index('--wide-layouts') + 1], 'on')
-
     def test_installed_folder_needs_only_itself(self):
         out = self.dir / 'out'
         statefile.save(self._mkdir(out), statefile.empty('r0') | {'lang': 'ru'})
@@ -255,7 +248,7 @@ class FormTest(unittest.TestCase):
         self.assertTrue(form.update_mode())
         self.assertEqual(form.problems(), [])
         cmd = form.command('py.exe')
-        self.assertEqual(cmd, ['py.exe', '-m', 'installer', '--game', 'bananza', '--dest', str(out), '--wide-layouts', 'on'])
+        self.assertEqual(cmd, ['py.exe', '-m', 'installer', '--game', 'bananza', '--dest', str(out)])
 
     def test_installed_folder_still_checks_given_files(self):
         out = self.dir / 'out'

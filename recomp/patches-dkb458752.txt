@@ -1,5 +1,4 @@
-# Code patches for Donkey Kong Bananza 458752 main (recomp/patches.py), ported from dkb100 by
-# tools/port_patches.py. Each original word is checked against main. Offsets inside comments, and
+# Code patches for Donkey Kong Bananza 458752 main (recomp/patches.py), ported from dkb100. Each original word is checked against main. Offsets inside comments, and
 # "[1.0.0 xxx]" tags, are dkb100 addresses. hidproxy is gone: the controller constructor calls
 # InitializeNpad directly (main+0x758650, a 458752 address) and the host overrides that.
 
@@ -190,8 +189,7 @@ site render3d main 79024 bd41b100 @page:x10 bd412140  # ldr s0, [x10, #0x120] in
 site render3d main 79028 bd41b501 bd412541  # ldr s1, [x10, #0x124] in place of ldr s1, [x8, #0x1b4]
 
 # Text box per-character transform setter main+0x86d848 (1.0.0 main+0x84cd40, same 15 words): the null +0x150
-# block guards of patches-dkb100.txt (issues 157, 206, 173), placed by hand because tools/port_patches.py does not
-# port guards. Opt-out: DKB_FIX_FLCT_GUARD=0.
+# block guards of patches-dkb100.txt (issues 157, 206, 173), placed by hand (the port tool did not port guards). Opt-out: DKB_FIX_FLCT_GUARD=0.
 set flctguard DKB_FIX_FLCT_GUARD 1
 guard flctguard main 86d858 86d868 ptr x8 bd000100
 guard flctguard main 86d870 86d880 ptr x8 bd000500
@@ -299,8 +297,8 @@ site dkbnative main 325d10 b9401289 52800049  # ldr w9, [x20, #0x10] -> mov w9, 
 
 # The game's zstd stream through the host's libzstd (runtime/ov_zstd.c, dkb_continue), as in patches-dkb100.txt: the
 # stream object at main+38c734 calls ZSTD_decompressContinue (its copy at main+38caa0) and ZSTD_decompressBegin_usingDDict
-# (main+1677430); the DCtx layout is 1.0.0's (`expected` +0x7068, stage +0x70a4). Ported with tools/port_patches.py
-# (strict matches). The BLs assume the patch page at main+0x2810000 (recomp/layout.py).
+# (main+1677430); the DCtx layout is 1.0.0's (`expected` +0x7068, stage +0x70a4). Ported from dkb100 with strict
+# matches. The BLs assume the patch page at main+0x2810000 (recomp/layout.py).
 set zstd     DKB_ZSTD_NATIVE    0
 site zstd   main 38c7bc 940000b9 94920ebd   # bl ZSTD_decompressContinue -> page+0x2b0  [1.0.0 3ce44c]
 site zstd   main 38c84c 94000095 94920e99   # bl ZSTD_decompressContinue -> page+0x2b0  [1.0.0 3ce4dc]

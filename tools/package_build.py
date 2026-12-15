@@ -64,7 +64,7 @@ def main():
     fonts = a.extracted.resolve().parent / 'firmware' / 'shared-fonts'
     exefs = a.extracted.resolve() / 'exefs'
     romfs = a.extracted.resolve() / 'romfs' / 'romfs.bin'
-    need = [exe, exefs, fonts, build / 'romfs-patches'] + [build / d for d in DLLS] + [build / 'romfs-index.bin']
+    need = [exe, exefs, fonts] + [build / d for d in DLLS] + [build / 'romfs-index.bin']
     if a.with_romfs:
         need.append(romfs)
     missing = [str(p) for p in need if not p.exists()]
@@ -84,10 +84,7 @@ def main():
             copy(build / f, out / f)
         else:
             print(f'package_build: {f} not in {build}, skipped')
-    n = copy_tree(build / 'romfs-patches', out / 'romfs-patches')
-    if (build / 'romfs-patches-xbox').is_dir():   # pad_layout = xbox_prompts (make_romfs_patches.py --xbox-prompts)
-        n += copy_tree(build / 'romfs-patches-xbox', out / 'romfs-patches-xbox')
-    n += copy_tree(exefs, out / 'exefs')
+    n = copy_tree(exefs, out / 'exefs')
     n += copy_tree(fonts, out / 'shared-fonts')
     (out / 'profile').mkdir(exist_ok=True)
     if a.with_romfs:
