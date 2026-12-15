@@ -146,9 +146,37 @@ static void ov_close(Cpu *c) {
     plat_mutex_unlock(&A.lock);
 }
 
+// The loudest sample of a buffer (0..32768). The level is measured before DKB_VOLUME, so muted runs show it too.
+static int peak_of(const AudioOutBuffer *b) {
+    const int16_t *s = (const int16_t *)(uintptr_t)b->buffer;
+    int peak = 0;
+    for (uint64_t i = 0; i < b->size / 2; i++) {
+        int v = s[i] < 0 ? -s[i] : s[i];
+        if (v > peak) peak = v;
+    }
+    return peak;
+}
+
+// The game's level in the log: when the first buffer with sound arrives, then the loudest sample of every 10 s.
+static void level_log(const AudioOutBuffer *b) {
+    static uint64_t t0, window, buffers;
+    static int peak, heard;
+    uint64_t now = plat_now_ns();
+    int p = peak_of(b);
+    if (!t0) t0 = window = now;
+    if (p && !heard) heard = 1, rt_log("audio out: first sound %.1f s after the first buffer (peak %d)", (now - t0) / 1e9, p);
+    if (p > peak) peak = p;
+    buffers++;
+    if (now - window >= 10000000000ull) {
+        rt_log("audio out: %llu buffers in 10 s, peak %d of 32768", (unsigned long long)buffers, peak);
+        window = now, buffers = 0, peak = 0;
+    }
+}
+
 // bool AppendAudioOutBuffer(AudioOut *, AudioOutBuffer *)
 static void ov_append(Cpu *c) {
     AudioOutBuffer *b = arg_p(c, 1);
+    if (b && b->buffer) level_log(b);
     plat_mutex_lock(&A.lock);
     int ok = A.nqueued < QUEUE;
     if (ok) A.queued[A.nqueued++] = b;
