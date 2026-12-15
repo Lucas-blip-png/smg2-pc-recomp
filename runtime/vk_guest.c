@@ -23,6 +23,7 @@
 #include "gfx_wsys.h"
 #include "host.h"
 #include "platform/platform.h"
+#include "ui/menu.h"
 #include "vk.h"
 
 typedef uint64_t (VKAPI_PTR *VkFn10)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
@@ -516,8 +517,9 @@ HOST_OVERRIDE("vkUpdateDescriptorSets", ov_update_descriptor_sets);
 // ---- the virtual swapchain
 // The game's device, its one queue and the window's surface and real swapchain. The queue is shared by the game's
 // submits and the ones made here (acquire and present may run on a thread other than the game's submitting one), so
-// every vkQueueSubmit and vkQueuePresentKHR on it holds qlock.
+// every vkQueueSubmit and vkQueuePresentKHR on it holds the queue lock (vk_queue_lock, which the menu's uploads take too).
 static struct {
+    VkInstance inst;
     VkPhysicalDevice pd;
     VkDevice dev;
     VkQueue queue;
@@ -528,10 +530,10 @@ static struct {
     VkExtent2D real_extent;
     uint32_t nreal;
     VkImage real_img[8];
+    VkImageView real_view[8];   // for the menu overlay, drawn after the blit
     VkSemaphore rendered[8];   // per real image: the blit into it is done, the present waits for it
     VkCommandPool pool;
-    PlatMutex qlock;
-} G = {.qlock = PLAT_MUTEX_INIT};
+} G;
 
 #define MAX_IMAGES 8
 typedef struct {
@@ -557,11 +559,14 @@ static uint32_t memory_type(uint32_t bits, VkMemoryPropertyFlags want) {
     rt_fatal("vk guest: no memory type for the swapchain images");
 }
 
-// The real swapchain of the window at its current size; none while the window is minimised. Under qlock.
+// The real swapchain of the window at its current size; none while the window is minimised. Under the queue lock.
 static void real_destroy(void) {
     if (!G.real) return;
     vkQueueWaitIdle(G.queue);
-    for (uint32_t i = 0; i < G.nreal; i++) vkDestroySemaphore(G.dev, G.rendered[i], NULL);
+    for (uint32_t i = 0; i < G.nreal; i++) {
+        vkDestroySemaphore(G.dev, G.rendered[i], NULL);
+        vkDestroyImageView(G.dev, G.real_view[i], NULL);
+    }
     vkDestroySwapchainKHR(G.dev, G.real, NULL);
     G.real = VK_NULL_HANDLE, G.nreal = 0;
 }
@@ -588,7 +593,13 @@ static int real_create(void) {
     G.nreal = 8;
     check(vkGetSwapchainImagesKHR(G.dev, G.real, &G.nreal, G.real_img), "the window's swapchain images");
     VkSemaphoreCreateInfo si = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-    for (uint32_t i = 0; i < G.nreal; i++) check(vkCreateSemaphore(G.dev, &si, NULL, &G.rendered[i]), "a semaphore");
+    for (uint32_t i = 0; i < G.nreal; i++) {
+        check(vkCreateSemaphore(G.dev, &si, NULL, &G.rendered[i]), "a semaphore");
+        VkImageViewCreateInfo vi = {.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = G.real_img[i],
+                                    .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = pick.format,
+                                    .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+        check(vkCreateImageView(G.dev, &vi, NULL, &G.real_view[i]), "a window image view");
+    }
     G.real_format = pick.format, G.real_extent = caps.currentExtent;
     rt_log("vk guest: window swapchain %ux%u, %u images, format %d", ci.imageExtent.width, ci.imageExtent.height,
            G.nreal, (int)pick.format);
@@ -694,9 +705,9 @@ static void ov_create_swapchain(Cpu *c) {
                 VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
     check(vkEndCommandBuffer(cb), "ending the swapchain setup");
     VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &cb};
-    plat_mutex_lock(&G.qlock);
+    vk_queue_lock();
     check(vkQueueSubmit(G.queue, 1, &si, s->done[0]), "submitting the swapchain setup");
-    plat_mutex_unlock(&G.qlock);
+    vk_queue_unlock();
     rt_log("vk guest: game swapchain %ux%u, %u images, format %d, usage %#x", in->imageExtent.width,
            in->imageExtent.height, s->n, (int)in->imageFormat, (unsigned)in->imageUsage);
     *out = (VkSwapchainKHR)(uintptr_t)s;
@@ -746,9 +757,9 @@ static void ov_acquire(Cpu *c) {
     if (sem || fence) {
         VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .signalSemaphoreCount = sem ? 1 : 0,
                            .pSignalSemaphores = &sem};
-        plat_mutex_lock(&G.qlock);
+        vk_queue_lock();
         VkResult r = vkQueueSubmit(G.queue, 1, &si, fence);
-        plat_mutex_unlock(&G.qlock);
+        vk_queue_unlock();
         check(r, "signalling an acquire");
     }
     *index = i;
@@ -758,7 +769,7 @@ static void ov_acquire(Cpu *c) {
 
 // One present of image i of s: after the game's semaphores, its image (in PRESENT_SRC, where the game's last pass
 // left it) is blitted, letterboxed, into an acquired image of the window's swapchain, which is then presented. With no
-// window swapchain (minimised) only the waits run. Under qlock.
+// window swapchain (minimised) only the waits run. Under the queue lock.
 static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaphore *wait) {
     if (gfx_window_take_dirty()) real_destroy();
     if (!G.real) real_create();
@@ -771,6 +782,12 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
                           : VK_ERROR_OUT_OF_DATE_KHR;
     }
     int show = r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR;
+    // The F1 menu and the perf overlay: laid out before recording (the first open starts ImGui's Vulkan back end and
+    // uploads the font), drawn over the blitted picture
+    const char *shot = NULL;
+    MenuTarget mt = {G.inst, G.pd, G.dev, G.family, G.queue, G.real_format, G.real_extent.width, G.real_extent.height,
+                     (int)s->extent.width, (int)s->extent.height, 1, NULL};
+    int overlay = show && menu_overlay_frame(__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), &mt, &shot);
     VkCommandBuffer cb = s->cmd[i];
     check(vkResetFences(G.dev, 1, &s->done[i]), "resetting a fence");
     check(vkResetCommandBuffer(cb, 0), "resetting the blit");
@@ -804,8 +821,26 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
                        1, &blit, VK_FILTER_LINEAR);
         barrier(cb, s->img[i], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, game,
                 VK_ACCESS_TRANSFER_READ_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-        barrier(cb, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-                VK_ACCESS_TRANSFER_WRITE_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+        VkImageLayout last = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        if (overlay) {
+            barrier(cb, dst, last, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
+                    VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                    VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
+            VkRenderingAttachmentInfo ca = {.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                                            .imageView = G.real_view[ri],
+                                            .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                                            .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
+            VkRenderingInfo ri2 = {.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, G.real_extent},
+                                   .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &ca};
+            vkCmdBeginRendering(cb, &ri2);
+            menu_overlay_draw(cb);
+            vkCmdEndRendering(cb);
+            last = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        }
+        barrier(cb, dst, last, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                overlay ? VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT : VK_ACCESS_TRANSFER_WRITE_BIT, 0,
+                overlay ? VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT : VK_PIPELINE_STAGE_TRANSFER_BIT,
+                VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
     }
     check(vkEndCommandBuffer(cb), "ending the blit");
     VkSemaphore waits[17];
@@ -830,34 +865,34 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
 // the game's wait semaphores are waited by the first blit.
 static void ov_queue_present(Cpu *c) {
     const VkPresentInfoKHR *pi = arg_p(c, 1);
-    plat_mutex_lock(&G.qlock);
+    vk_queue_lock();
     for (uint32_t k = 0; k < pi->swapchainCount; k++) {
         present_one((GuestSwap *)(uintptr_t)pi->pSwapchains[k], pi->pImageIndices[k], k ? 0 : pi->waitSemaphoreCount,
                     pi->pWaitSemaphores);
         if (pi->pResults) pi->pResults[k] = VK_SUCCESS;
     }
-    plat_mutex_unlock(&G.qlock);
+    vk_queue_unlock();
     uint64_t n = __atomic_add_fetch(&gfx_counters.frames, 1, __ATOMIC_RELAXED);
     if (n == 1 || n % 3600 == 0) rt_log("vk guest: %llu presents", (unsigned long long)n);
     perf_present(n);   // frame times, the perf overlay and the stall watchdog, as vk_backend.c's presents do
     ret_x(c, VK_SUCCESS);
 }
 
-// VkResult vkQueueSubmit(VkQueue, uint32_t, const VkSubmitInfo *, VkFence): the game's, under qlock
+// VkResult vkQueueSubmit(VkQueue, uint32_t, const VkSubmitInfo *, VkFence): the game's, under the queue lock
 static void ov_queue_submit(Cpu *c) {
-    plat_mutex_lock(&G.qlock);
+    vk_queue_lock();
     VkResult r = vkQueueSubmit((VkQueue)arg_p(c, 0), (uint32_t)arg_x(c, 1), arg_p(c, 2), (VkFence)arg_x(c, 3));
-    plat_mutex_unlock(&G.qlock);
+    vk_queue_unlock();
     if (r != VK_SUCCESS) rt_log("vk guest: the game's vkQueueSubmit failed (%d)", (int)r);
     ret_x(c, (uint64_t)(int64_t)r);
 }
 
 // void vkDestroySurfaceKHR(VkInstance, VkSurfaceKHR, const VkAllocationCallbacks *): the window swapchain goes first
 static void ov_destroy_surface(Cpu *c) {
-    plat_mutex_lock(&G.qlock);
+    vk_queue_lock();
     if (G.dev) real_destroy();
     if ((VkSurfaceKHR)arg_x(c, 1) == G.surface) G.surface = VK_NULL_HANDLE;
-    plat_mutex_unlock(&G.qlock);
+    vk_queue_unlock();
     vkDestroySurfaceKHR((VkInstance)arg_p(c, 0), (VkSurfaceKHR)arg_x(c, 1), NULL);
 }
 
@@ -1015,6 +1050,11 @@ static void ov_create_instance(Cpu *c) {
     if (validate && !has(ext, n, VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) ext[n++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
     VkInstanceCreateInfo ci = *in;
     ci.enabledExtensionCount = n, ci.ppEnabledExtensionNames = ext;
+    // API 1.3 (the game asks for 1.0): the menu overlay draws with dynamic rendering, as on DKB's own path
+    VkApplicationInfo ai = in->pApplicationInfo ? *in->pApplicationInfo
+                                                : (VkApplicationInfo){.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO};
+    if (ai.apiVersion < VK_API_VERSION_1_3) ai.apiVersion = VK_API_VERSION_1_3;
+    ci.pApplicationInfo = &ai;
     if (validate) ci.enabledLayerCount = 1, ci.ppEnabledLayerNames = layers;
     const VkApplicationInfo *app = in->pApplicationInfo;
     rt_log("vk guest: vkCreateInstance by %s, API %u.%u, %u extensions (%u asked for)%s",
@@ -1022,6 +1062,7 @@ static void ov_create_instance(Cpu *c) {
            app ? VK_API_VERSION_MAJOR(app->apiVersion) : 1, app ? VK_API_VERSION_MINOR(app->apiVersion) : 0, n,
            in->enabledExtensionCount, validate ? ", validation on" : "");
     VkResult r = vkCreateInstance(&ci, NULL, out);
+    if (r == VK_SUCCESS) G.inst = *out;
     if (r == VK_SUCCESS && validate) {
         PFN_vkCreateDebugUtilsMessengerEXT f =
             (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(*out, "vkCreateDebugUtilsMessengerEXT");
@@ -1058,6 +1099,9 @@ static void ov_create_device(Cpu *c) {
     VkDeviceCreateInfo ci = *in;
     ci.enabledExtensionCount = n, ci.ppEnabledExtensionNames = ext;
     ci.enabledLayerCount = 0, ci.ppEnabledLayerNames = NULL;   // device layers are deprecated
+    VkPhysicalDeviceDynamicRenderingFeatures dr = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES,
+                                                   .pNext = (void *)in->pNext, .dynamicRendering = VK_TRUE};
+    ci.pNext = &dr;   // the menu overlay's rendering (the game's own chain follows)
     VkPhysicalDeviceProperties p;
     vkGetPhysicalDeviceProperties(pd, &p);
     VkResult r = vkCreateDevice(pd, &ci, NULL, out);

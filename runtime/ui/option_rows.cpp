@@ -23,10 +23,10 @@ extern "C" {
 void rt_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 }
 
-// The colours of the rows. "classic" is the SavageWindRecomp look the menu started with; "dk" is the jungle-bark and
-// banana palette (menu.cpp style_init has the window colours of both). opt_theme picks one.
+// The colours of the rows. "classic" is the SavageWindRecomp look the menu started with; "galaxy" is the night-sky
+// palette, deep blue with star gold (menu.cpp style_init has the window colours of both). opt_theme picks one.
 struct Pal {
-    bool dk;
+    bool galaxy;
     ImU32 gold, dim, grey;
     ImU32 fill_idle, fill_on;                            // row background: idle, hovered or selected
     ImU32 border_idle, border_idle_off, border_on_off;   // row border: idle, idle when greyed out, hovered when greyed out
@@ -43,20 +43,20 @@ static const Pal kClassic = {false, IM_COL32(236, 194, 84, 255), IM_COL32(150, 1
                              IM_COL32(200, 150, 90, 255), IM_COL32(220, 170, 100, 255),
                              IM_COL32(255, 255, 255, 255),
                              ImVec4(0.93f, 0.76f, 0.33f, 1), ImVec4(0.95f, 0.66f, 0.40f, 1)};
-static const Pal kDk = {true, IM_COL32(246, 197, 43, 255), IM_COL32(190, 168, 138, 255), IM_COL32(140, 120, 98, 255),
-                        IM_COL32(0, 0, 0, 70), IM_COL32(246, 197, 43, 34),
-                        IM_COL32(107, 74, 42, 255), IM_COL32(107, 74, 42, 110), IM_COL32(246, 197, 43, 120),
-                        IM_COL32(190, 168, 138, 255), IM_COL32(107, 74, 42, 255),
-                        IM_COL32(243, 233, 210, 255), IM_COL32(231, 214, 184, 255), IM_COL32(255, 244, 214, 255),
-                        IM_COL32(214, 150, 90, 255), IM_COL32(240, 190, 100, 255),
-                        IM_COL32(255, 244, 214, 255),
-                        ImVec4(246 / 255.f, 197 / 255.f, 43 / 255.f, 1), ImVec4(1.0f, 0.54f, 0.46f, 1)};
+static const Pal kGalaxy = {true, IM_COL32(255, 214, 90, 255), IM_COL32(168, 176, 220, 255), IM_COL32(118, 124, 170, 255),
+                            IM_COL32(0, 0, 0, 70), IM_COL32(255, 214, 90, 34),
+                            IM_COL32(64, 72, 140, 255), IM_COL32(64, 72, 140, 110), IM_COL32(255, 214, 90, 120),
+                            IM_COL32(168, 176, 220, 255), IM_COL32(64, 72, 140, 255),
+                            IM_COL32(234, 236, 255, 255), IM_COL32(210, 214, 240, 255), IM_COL32(255, 248, 220, 255),
+                            IM_COL32(240, 160, 110, 255), IM_COL32(255, 200, 110, 255),
+                            IM_COL32(255, 248, 220, 255),
+                            ImVec4(1.0f, 214 / 255.f, 90 / 255.f, 1), ImVec4(1.0f, 0.54f, 0.46f, 1)};
 static const Pal *P = &kClassic;
 #define kGold (P->gold)
 #define kDim (P->dim)
 #define kGrey (P->grey)
 
-void opt_theme(bool dk) { P = dk ? &kDk : &kClassic; }
+void opt_theme(bool galaxy) { P = galaxy ? &kGalaxy : &kClassic; }
 ImVec4 opt_accent(void) { return P->accent; }
 ImVec4 opt_warn(void) { return P->warn; }
 
@@ -132,7 +132,7 @@ void opt_begin(const char *id, float scale) {
     float rows_height = ImMax(1.0f, avail.y - g_bottom - 18 * scale);
     ImGui::PushID(id);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * scale, 8 * scale));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, P->dk ? IM_COL32(35, 24, 16, 255) : IM_COL32(22, 20, 17, 255));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, P->galaxy ? IM_COL32(18, 20, 48, 255) : IM_COL32(22, 20, 17, 255));
     ImGui::BeginChild("##rows", ImVec2(avail.x * 0.58f, rows_height),
                       ImGuiChildFlags_NavFlattened | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding);
     ImGui::PopStyleColor();
@@ -160,7 +160,7 @@ void opt_end(void) {
     avail.y -= g_bottom;
     float gap = 24 * g_scale;
     ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x + gap * 0.5f, p.y), ImVec2(p.x + gap * 0.5f, p.y + avail.y),
-                                        P->divider, P->dk ? 2.0f : 1.0f);
+                                        P->divider, P->galaxy ? 2.0f : 1.0f);
     ImGui::SetCursorScreenPos(ImVec2(p.x + gap, p.y));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * g_scale, 6 * g_scale));
     ImGui::BeginChild("##desc", ImVec2(0, avail.y), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoNav);
@@ -193,8 +193,8 @@ struct RowView {
     bool is_default;     // the value is the setting's default; shown in the description pane
     bool stepper;        // a number with fixed left/right buttons
     const char *note;    // status under the label, e.g. the actual frame sync mode; NULL for none
-    int pill = 0;        // dk theme: the value sits in a green (1) or red (2) pill, a toggle's on / off
-    float frac = -1;     // dk theme: a slider's position 0..1 drawn as a track with a grab; -1 none
+    int pill = 0;        // galaxy theme: the value sits in a green (1) or red (2) pill, a toggle's on / off
+    float frac = -1;     // galaxy theme: a slider's position 0..1 drawn as a track with a grab; -1 none
     const char *status = nullptr;   // optional longer description-panel status; note remains concise on the row
     bool show_restart = true;
     bool button = false; // the value is the caption of a push button drawn where a choice row has its field
@@ -245,7 +245,7 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v,
     // h whole pixels: ImGui truncates cursor positions, which rounds a fractional height the other way above the window's
     // top (negative y), so the page grew a pixel per row scrolled out and a row scrolled to the bottom was cut off
     float fs = ImGui::GetFontSize(), w = ImGui::GetContentRegionAvail().x;
-    bool has_track = P->dk && v.frac >= 0;
+    bool has_track = P->galaxy && v.frac >= 0;
     float field_height = fs * 1.33f;
     float h = floorf(has_track ? fmaxf(fs * 2.2f, field_height + 26 * g_scale) : fs * 2.2f);
     ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0, 0, 0, 0));   // the row's own border shows the selection
@@ -281,12 +281,12 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v,
 
     ImDrawList *dl = ImGui::GetWindowDrawList();
     ImFont *font = ImGui::GetFont();
-    float r = (P->dk ? 6 : 9) * g_scale, pad = 16 * g_scale, small = fs * 0.72f;
+    float r = (P->galaxy ? 6 : 9) * g_scale, pad = 16 * g_scale, small = fs * 0.72f;
     dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), hov || foc ? P->fill_on : P->fill_idle, r);
     dl->AddRect(p, ImVec2(p.x + w, p.y + h),
                 hov || foc ? (off ? P->border_on_off : kGold) : off ? P->border_idle_off : P->border_idle, r, 0,
-                hov || foc ? (P->dk ? 2.5f * g_scale : 2.0f) : P->dk ? 1.5f * g_scale : 1.0f);
-    if (P->dk) {   // the plank's bevel: a light edge on top, a dark one under
+                hov || foc ? (P->galaxy ? 2.5f * g_scale : 2.0f) : P->galaxy ? 1.5f * g_scale : 1.0f);
+    if (P->galaxy) {   // the plank's bevel: a light edge on top, a dark one under
         dl->AddLine(ImVec2(p.x + r, p.y + 2 * g_scale), ImVec2(p.x + w - r, p.y + 2 * g_scale), IM_COL32(255, 255, 255, 16));
         dl->AddLine(ImVec2(p.x + r, p.y + h - 2 * g_scale), ImVec2(p.x + w - r, p.y + h - 2 * g_scale),
                     IM_COL32(0, 0, 0, 70));
@@ -360,7 +360,7 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v,
                     off ? kGrey : ImGui::GetColorU32(ImGuiCol_Text), v.value);
     } else if (v.value[0]) {
         float vx = right - ImGui::CalcTextSize(v.value).x;
-        if (P->dk && v.pill) {   // green for on, red for off; the text stays white for contrast
+        if (P->galaxy && v.pill) {   // green for on, red for off; the text stays white for contrast
             float px = fs * 0.5f;
             vx -= px;
             dl->AddRectFilled(ImVec2(vx - px, value_y + fs * 0.02f), ImVec2(right, value_y + fs * 0.98f),
@@ -377,12 +377,12 @@ static int row(const char *key, UiTextId label, UiTextId desc, const RowView &v,
     dl->AddText(font, fs, ImVec2(p.x + pad, ty), off ? kGrey : P->label, title, NULL, 0,
                 &clip);
     if (note) dl->AddText(font, small, ImVec2(p.x + pad, ny), note_color, note, nullptr, 0, &clip);
-    if (has_track) {   // the slider's track with a banana grab, along the row's foot
+    if (has_track) {   // the slider's track with a gold grab, along the row's foot
         float x0 = p.x + pad, x1 = p.x + w - pad, y = p.y + h - 5 * g_scale, gx = x0 + (x1 - x0) * v.frac;
         dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), IM_COL32(0, 0, 0, 140), 3 * g_scale);
         dl->AddLine(ImVec2(x0, y), ImVec2(gx, y), off ? kGrey : kGold, 3 * g_scale);
         dl->AddCircleFilled(ImVec2(gx, y), 5.5f * g_scale, off ? kGrey : kGold);
-        dl->AddCircle(ImVec2(gx, y), 5.5f * g_scale, IM_COL32(42, 26, 14, 255), 0, 1.5f * g_scale);
+        dl->AddCircle(ImVec2(gx, y), 5.5f * g_scale, IM_COL32(14, 16, 40, 255), 0, 1.5f * g_scale);
     }
     ImGui::PopID();
     return off ? 0 : step;
@@ -569,7 +569,7 @@ int opt_bind_row(const char *key, const char *label, UiTextId desc, const char *
     int count = controller ? 1 : 2;
     bind_columns(p.x, w, count, cx, &cw);
     ImDrawList *dl = ImGui::GetWindowDrawList();
-    float r = (P->dk ? 6 : 8) * g_scale, pad = 6 * g_scale;
+    float r = (P->galaxy ? 6 : 8) * g_scale, pad = 6 * g_scale;
     fit_text(dl, p.x + 16 * g_scale, cx[0] - fs * 0.3f, p.y, h, P->label, label, false);
     int result = -1;
     bool row_foc = false, row_hov = false;
@@ -644,7 +644,7 @@ void opt_shortcut_row(const char *id, UiTextId title, UiTextId desc, const char 
     offer_help(ImGui::GetItemID(), hovered, focused, menu_text(title), desc, "##shortcut", nullptr, nullptr,
                false, menu_text(UI_MENU_SHORTCUT_READONLY));
     ImDrawList *dl = ImGui::GetWindowDrawList();
-    float r = (P->dk ? 6 : 8)*g_scale, pad = 8*g_scale;
+    float r = (P->galaxy ? 6 : 8)*g_scale, pad = 8*g_scale;
     if (hovered || focused) dl->AddRect(p, ImVec2(p.x+w, p.y+h), P->border_idle, r);
     fit_text(dl, p.x+16*g_scale, cx[0]-fs*0.3f, p.y, fs*1.5f, P->label, menu_text(title), false);
     dl->AddText(ImGui::GetFont(), fs*0.75f, ImVec2(p.x+16*g_scale, p.y+fs*1.55f), kDim, key_hint);
