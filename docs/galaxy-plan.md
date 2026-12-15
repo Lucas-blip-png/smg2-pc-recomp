@@ -103,8 +103,15 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 
 - [ ] Our own code base, nothing left of DKB but the credits (README, THIRD_PARTY_NOTICES.md). Measured 15/12: 3419
       `DKB_` names, 36 files named dkb/bananza, 685 "Bananza" mentions in 172 files. One PR each:
-  - [ ] Delete what only Bananza used: dkb_camera/hud/map/wide, patches-dkb*, installer/bananza.py, their docs and
-        tests; the dkb-* workflows become galaxy-*.
+      Decision (15/12): strip the runtime to what Galaxy runs, not only rename. The NVN-to-Vulkan path (about 57k of
+      the runtime's 266k lines, with DLSS/FSR/frame generation tied to it), the Bananza and TotK targets and their
+      patches go; upscalers and frame generation come back later, written for the forwarded path (git keeps the old
+      code for reference).
+  - [x] Bananza's camera, HUD and map screen modules, and the menu's Bananza-only picture rows (draw distance,
+        shadows, HUD) (#13).
+  - [ ] Bananza's widescreen (dkb_wide), its installer, patches-dkb*, the dkb targets; the dkb-* workflows become
+        galaxy-*.
+  - [ ] The NVN path and what only it uses; the TotK targets and patches.
   - [ ] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_`.
   - [ ] Rewrite what still says Bananza or DKB in comments and docs.
 
