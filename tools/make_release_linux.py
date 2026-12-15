@@ -7,8 +7,8 @@
 The same model as the Windows release (tools/make_release.py, whose download cache, unpacking and checks this reuses): the
 folder carries the setup and a toolchain, never game code; the player's machine builds the game. Everything that runs on
 the player's machine is built against the Steam Runtime 3 "sniper" SDK sysroot (glibc 2.31), so the AppImage and the
-game it builds run on SteamOS and on any distribution at least as new. Needs network access on the first run, make,
-the .NET 10 SDK and Python 3.12+ with Pillow (.venv). The folder holds:
+game it builds run on SteamOS and on any distribution at least as new. Needs network access on the first run, make
+and Python 3.12+ with Pillow (.venv). The folder holds:
 
     python/    python-build-standalone 3.14 (with tkinter) + the packages of tools/requirements-installer.txt; a .pth
                file puts the folder, tools/ and recomp/ on sys.path
@@ -17,7 +17,7 @@ the .NET 10 SDK and Python 3.12+ with Pillow (.venv). The folder holds:
     runtime/   libgalaxyrt.a (build_game.py --make-runtime-lib --sysroot), the runtime headers, romfs.c, patches.c and
                ov_zstd.c (compiled per install), dkb.png (the window icon), deps/ (Vulkan headers 1.4.363, VMA, zstd
                built static; SDL3, Opus and libvpx come from the sysroot)
-    bin/       dkb_xlate (+ .id), ninja, libSDL3.so.0 (the sysroot's; the game finds it beside itself);
+    bin/       ninja, libSDL3.so.0 (the sysroot's; the game finds it beside itself);
     recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, galaxy.ini.example, VERSION
     AppRun, dkb-setup.desktop, dkb-setup.png     the AppImage entry: python/bin/python3 -m installer.gui
     setup.sh, play.sh                             the same entry for the unpacked folder (--tarball); play.sh = --play
@@ -202,10 +202,6 @@ def build_bin(out, llvm, sysroot):
     zip_dir = mr.unpack('ninja-linux')
     shutil.copy2(zip_dir / 'ninja', b / 'ninja')
     (b / 'ninja').chmod(0o755)
-    xl = WORK / 'xlate-linux'
-    run([sys.executable, ROOT / 'tools' / 'build_xlate.py', '--out', xl, '--llvm', llvm, '--sysroot', sysroot])
-    shutil.copy2(xl / 'dkb_xlate', b / 'dkb_xlate')
-    shutil.copy2(xl / 'dkb_xlate.id', b / 'dkb_xlate.id')
     sdl = (sysroot / 'usr' / 'lib' / 'x86_64-linux-gnu' / 'libSDL3.so.0').resolve()
     shutil.copy2(sdl, b / 'libSDL3.so.0')
 
@@ -419,8 +415,7 @@ def collect_licenses(out, sysroot):
         (out / 'python' / 'lib' / f'python{sys_version(out)}' / 'LICENSE.txt', 'python-LICENSE.txt'),
         (ROOT / 'runtime' / 'shaders' / 'ffx' / 'LICENSE.txt', 'FidelityFX-FSR-LICENSE.txt'),
     ]
-    pairs += [(ROOT / 'tools' / 'xlate' / 'LICENSE', 'dkb_xlate-LICENSE.txt'),
-              (ROOT / 'tools' / 'vendor' / 'macnativegames' / 'LICENSE', 'MacNativeGames-LICENSE.txt')]
+    pairs += [(ROOT / 'tools' / 'vendor' / 'macnativegames' / 'LICENSE', 'MacNativeGames-LICENSE.txt')]
     for src, name in pairs:
         shutil.copy2(src, lic / name)
     import tarfile   # Debian's libvpx copyright carries no patent grant: the WebM PATENTS text from the pinned source tag
@@ -504,7 +499,7 @@ GAME_DERIVED_NAMES = {'main', 'sdk', 'rtld', 'subsdk0', 'subsdk1', 'romfs.bin', 
 def required_payload(game):
     """The files a release folder of game must have."""
     required = ['AppRun', 'VERSION', 'python/bin/python3', 'llvm/bin/clang', 'bin/ninja',
-                'runtime/libgalaxyrt.a', 'bin/dkb_xlate', 'bin/dkb_xlate.id', 'bin/libSDL3.so.0']
+                'runtime/libgalaxyrt.a', 'bin/libSDL3.so.0']
     icon = GAMES[game]['icon']
     required += [f'{icon}-setup.desktop', f'{icon}-setup.png', 'runtime/' + icon + '.png']
     return required
@@ -690,7 +685,7 @@ def main():
             shutil.rmtree(out)
         out.mkdir(parents=True)
         cmd = ['docker', 'run', '--rm', '-u', f'{os.getuid()}:{os.getgid()}',
-               '-e', 'HOME=/tmp', '-e', 'DOTNET_ROOT=/usr/share/dotnet',
+               '-e', 'HOME=/tmp',
                '-v', f'{MAIN_ROOT}:{MAIN_ROOT}', '-v', f'{out}:{out}', '-w', str(MAIN_ROOT),
                image, 'python3', str(ROOT / 'tools' / 'make_release_linux.py'),
                '--game', GAME, '--out', str(out), '--no-rmtree'] + (['--stub'] if STUB else []) + (['--appimage', str(args.appimage)] if args.appimage else []) + (['--tarball', str(args.tarball)] if args.tarball else [])

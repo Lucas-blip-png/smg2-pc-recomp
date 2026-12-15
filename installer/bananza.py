@@ -118,7 +118,7 @@ def plain_destination(dest, dlls=()):
     # profile/ and caches belong to the player and are never traversed or written by setup.
     files = (STATE, STATE + '.tmp', DEST_OWNER, DEST_OWNER + '.tmp', SAVES_OWNER, '.dkb-setup.lock', PREPARE_DONE, PREPARE_DONE + '.tmp',
              'galaxy.ini', 'galaxy.ini.tmp', 'totk.ini',
-             'totk.ini.tmp', 'romfs-index.bin', 'seed-nvn2.bin', 'galaxy' + EXE, 'dkb_xlate' + EXE, 'dkb_xlate.id', *(p.name for p in dlls))
+             'totk.ini.tmp', 'romfs-index.bin', 'seed-nvn2.bin', 'galaxy' + EXE, *(p.name for p in dlls))
     for name in ('exefs', 'romfs', *WIDE_FOLDERS, *PROMPT_ARGS, *XBOX_PROMPT_ARGS, KEYBOARD_FOLDER,
                  *files, *(name + '.setup-part' for name in files)):
         plain_tree(dest / name)
@@ -396,10 +396,6 @@ def tool_module(layout, name):
     return module
 
 
-def translator_identity(layout):
-    return tool_module(layout, 'build_xlate.py').identity()
-
-
 def nup_source(layout, paths, select):
     """What a .nup install takes from the container, from its table of contents alone: the target (by the recorded
     SHA-256 of main), the ExeFS hashes checked against the target's, the RomFS file list in inventory() order, and
@@ -476,11 +472,6 @@ def nup_source(layout, paths, select):
         if probe.returncode:
             raise InstallError('dkb.nup_zstd', path=str(path))
     return game, hashes, files, aoc_source_sha256
-
-
-def unsafe_temp_chars(path):
-    # NativeAOT's generated link script puts the work path on a shell command line unquoted (issue 189).
-    return ''.join(sorted({ch for ch in str(path) if ch in "()&;|<>$`'\"!*?[]{}#~"}))
 
 
 def matches_owner(path, expected):
@@ -686,8 +677,6 @@ def preflight(layout, options, dest, temp, rep):
             ours = entries <= {DEST_OWNER, *resume_files} and matches_owner(dest / DEST_OWNER, dest_owner)
         if not ours:
             raise InstallError('dkb.dest_unrelated', path=str(dest))
-    if nuget_needs_fallback(temp) and nuget_fallback_root() is None:
-        raise InstallError('dkb.temp_space', path=str(temp))
     owner = {'game': game, 'destination': str(dest), 'temporary': str(temp)}
     for p in (temp / OWNER, dest / STATE, dest / (STATE + '.tmp'), dest / DEST_OWNER):
         ensure_plain(p)
@@ -742,7 +731,6 @@ def preflight(layout, options, dest, temp, rep):
                            *([layout.tools / 'extract_nup.py'] if nup_arg else []),
                            *([layout.tools / 'extract_nx.py'] if nup_arg and any(
                                p.suffix.lower() == '.nx' for p in nup_arg) else []),
-                           layout.tools / 'dkb_shader_census.py',
                            layout.tools / 'dkb_wide_layout.py', layout.tools / 'ultrawide_layout.py',
                            layout.tools / 'dkb_ps_prompts.py', layout.tools / 'data' / f'expected-{game}.json')
                if not p.is_file()]
@@ -762,29 +750,9 @@ def preflight(layout, options, dest, temp, rep):
             raise InstallError('dkb.dlls_missing', path=str(folder), files=', '.join(sorted(lacking)))
     if missing:
         raise InstallError('dkb.tools_missing', paths='; '.join(map(str, missing)))
-    identity = translator_identity(layout)
-    candidates = [options.translator] if options.translator else [layout.xlate, dest / ('dkb_xlate' + EXE)]
-    translator = None
-    for candidate in candidates:
-        if candidate.is_file() and candidate.with_suffix('.id').is_file():
-            if candidate.with_suffix('.id').read_text(encoding='ascii').strip() == identity:
-                translator = candidate.resolve()
-                break
-    if options.translator and translator is None:
-        raise InstallError('dkb.translator_mismatch')
-    dotnet = options.dotnet or layout.root / 'toolchain' / 'dotnet' / ('dotnet' + EXE)
-    if not dotnet.is_file():
-        dotnet = Path(shutil.which('dotnet') or dotnet)
-    if not translator:
-        if POSIX and unsafe_temp_chars(temp.parent):
-            raise InstallError('dkb.temp_unsafe_path', path=str(temp.parent))
-        proc = subprocess.run([str(dotnet), '--list-sdks'], capture_output=True, text=True) if dotnet.is_file() else None
-        if proc is None or proc.returncode or not any(line.startswith('10.') for line in proc.stdout.splitlines()):
-            raise InstallError('dkb.dotnet_missing')
     return dict(old=old, from_saved_folder=from_saved_folder, game=game, sources=sources, hashes=hashes, files=files,
                 romfs_id=romfs_id, romfs_size=romfs_size, aoc_source_sha256=aoc_source_sha256,
-                owner=owner, translator=translator, identity=identity,
-                dotnet=dotnet, packed=packed, in_place=in_place, dest_source=dest_source,
+                owner=owner, packed=packed, in_place=in_place, dest_source=dest_source,
                 dest_source_cached=dest_source_cached, dest_in_place_cached=dest_in_place_cached,
                 pipeline=pipeline, romfs_data_format=romfs_data_format)
 
@@ -831,59 +799,6 @@ def copy_file(src, dst):
         os.replace(temporary, dst)
     except PermissionError:
         raise InstallError('compile.exe_in_use', path=str(dst)) from None
-
-
-def nuget_needs_fallback(temp):
-    """NativeAOT hands its native libraries to clang unquoted on POSIX, so NuGet must live where no path has a space."""
-    return os.name != 'nt' and any(c.isspace() for c in str(temp / 'nuget'))
-
-
-def space_free_tmpdir(posix=os.name != 'nt'):
-    """A new folder without a space for TMPDIR, or None when the system temporary folder has no space. MSBuild's Exec
-    task writes its command to <TMPDIR>/<name>.exec.cmd and runs it unquoted on POSIX, so NativeAOT's check for clang
-    fails when that path has a space, as RecompLauncher's .recomplauncher-tmp inside "Recomp Library" does (#702)."""
-    if not posix or not any(c.isspace() for c in tempfile.gettempdir()):
-        return None
-    root = nuget_fallback_root(posix)
-    return Path(tempfile.mkdtemp(prefix='dkb-tmp-', dir=root)) if root else None
-
-
-def homebrew_link_dirs(darwin=sys.platform == 'darwin', prefixes=(Path('/opt/homebrew'), Path('/usr/local'))):
-    """Homebrew's library folders that hold OpenSSL and Brotli, on macOS. Homebrew's dotnet@10 builds NativeAOT to link
-    with -lssl -lcrypto -lbrotlienc -lbrotlidec -lbrotlicommon (Microsoft's own .NET does not), and its openssl@3 is
-    keg-only, so neither clang nor ld64 finds those libraries unless LIBRARY_PATH names the folders (#708)."""
-    if not darwin:
-        return []
-    dirs = []
-    for prefix in prefixes:
-        for d, lib in ((prefix / 'opt' / 'openssl@3' / 'lib', 'libssl.dylib'), (prefix / 'lib', 'libbrotlienc.dylib')):
-            if (d / lib).exists() and d not in dirs:
-                dirs.append(d)
-    return dirs
-
-
-def nuget_fallback_root(posix=os.name != 'nt'):
-    """The first folder without a space that we can write to, for NuGet's packages when the setup's own folder has a
-    space: the system temporary folder, then a per-user cache folder, then (POSIX) /var/tmp or (Windows) the drive root.
-    None when no candidate qualifies. NuGet's cache is never moved into the install folder, so the folder may sit on
-    any filesystem."""
-    if posix:
-        cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
-        candidates = [cache / 'dkb-recomp-temp', Path('/var/tmp/dkb-recomp-temp')]
-    else:
-        local = os.environ.get('LOCALAPPDATA')
-        candidates = [*([Path(local) / 'dkb-recomp-temp'] if local else []),
-                      Path(os.path.splitdrive(os.getcwd())[0] + '\\') / 'dkb-temp']
-    for folder in (Path(tempfile.gettempdir()), *candidates):
-        if any(c.isspace() for c in str(folder)):
-            continue
-        try:
-            folder.mkdir(parents=True, exist_ok=True)
-            tempfile.TemporaryFile(dir=folder).close()   # writable?
-        except OSError:
-            continue
-        return folder
-    return None
 
 
 def lock_temp(temp):
@@ -1292,70 +1207,6 @@ class AocFolder(Step):
         return {'aoc': result}
 
 
-class Translator(Step):
-    id = 'dkb_translator'
-
-    def key(self, ctx):
-        return digest(ctx.info['identity'], sha256(ctx.info['translator']) if ctx.info['translator'] else 'build')
-
-    def current(self, ctx, record):
-        exe = ctx.dest / ('dkb_xlate' + EXE)
-        return (exe.is_file() and sha256(exe) == record.get('sha256') and exe.with_suffix('.id').is_file() and
-                exe.with_suffix('.id').read_text(encoding='ascii').strip() == ctx.info['identity'])
-
-    def run(self, ctx):
-        source = ctx.info['translator']
-        if source is None:
-            out = ctx.temp / 'xlate'
-            nuget = ctx.temp / 'nuget'
-            if nuget_needs_fallback(ctx.temp):
-                root = nuget_fallback_root()
-                ctx.reporter.log(f'translator: the setup folder has a space, so NuGet uses {root}')
-                nuget = Path(tempfile.mkdtemp(prefix='dkb-nuget-', dir=root))
-            env = {'PATH': str(ctx.info['dotnet'].parent) + os.pathsep + os.environ.get('PATH', ''),
-                   'DOTNET_ROOT': str(ctx.info['dotnet'].parent), 'DOTNET_CLI_HOME': str(ctx.temp / 'dotnet-home'),
-                   'NUGET_PACKAGES': str(nuget),
-                   'NUGET_HTTP_CACHE_PATH': str(nuget / 'http-cache'),   # NuGet's download cache: in the work folder too
-                   'DOTNET_PROCESSOR_COUNT': str(ctx.options.jobs),
-                   # Reusable MSBuild nodes retain NuGet task DLLs after publish and block Windows cleanup.
-                   # These settings affect only this build, not the owner's other .NET work.
-                   'MSBUILDDISABLENODEREUSE': '1', 'DOTNET_CLI_USE_MSBUILD_SERVER': '0',
-                   'UseSharedCompilation': 'false',
-                   # A fresh DOTNET_CLI_HOME is a first run: without these, dotnet adds that home's tools folder to
-                   # the user's PATH for good, one dead entry per install, until cmd can no longer find System32.
-                   'DOTNET_ADD_GLOBAL_TOOLS_TO_PATH': 'false', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1',
-                   'DOTNET_NOLOGO': '1', 'DOTNET_CLI_TELEMETRY_OPTOUT': '1'}
-            command = [ctx.layout.python, ctx.layout.tools / 'build_xlate.py', '--out', out]
-            # Linux links with the folder's clang and lld. macOS keeps NativeAOT's default, Apple's clang and ld64:
-            # --llvm asks for lld, which Homebrew's llvm no longer carries (#695).
-            if os.name != 'nt' and sys.platform != 'darwin':
-                command += ['--llvm', ctx.layout.llvm]
-                if ctx.layout.sysroot:
-                    command += ['--sysroot', ctx.layout.sysroot]
-            brew = homebrew_link_dirs()
-            if brew:
-                env['LIBRARY_PATH'] = os.pathsep.join([*map(str, brew), *filter(None, [os.environ.get('LIBRARY_PATH')])])
-                ctx.reporter.log(f'translator: the linker also searches {", ".join(map(str, brew))} (Homebrew\'s .NET)')
-            tmp = space_free_tmpdir()
-            if tmp:
-                ctx.reporter.log(f'translator: the temporary folder has a space, so MSBuild uses {tmp}')
-                env['TMPDIR'] = str(tmp)
-            try:
-                run_tool(ctx, self.id, command, env)
-            finally:
-                if nuget.parent != ctx.temp:
-                    shutil.rmtree(nuget, ignore_errors=True)
-                if tmp:
-                    shutil.rmtree(tmp, ignore_errors=True)
-            source = out / ('dkb_xlate' + EXE)
-        if source.with_suffix('.id').read_text(encoding='ascii').strip() != ctx.info['identity']:
-            raise InstallError('dkb.translator_mismatch')
-        target = ctx.dest / ('dkb_xlate' + EXE)
-        copy_file(source, target)
-        copy_file(source.with_suffix('.id'), target.with_suffix('.id'))
-        return {'sha256': sha256(target)}
-
-
 class Lift(Step):
     id, transient = 'lift', True
 
@@ -1440,46 +1291,6 @@ class Compile(Step):
         for p in (out / ('galaxy' + EXE), out / 'romfs-index.bin', *ctx.layout.dlls):
             copy_file(p, ctx.dest / p.name)
         return {'sha256': sha256(ctx.dest / ('galaxy' + EXE)), 'index_sha256': sha256(ctx.dest / 'romfs-index.bin')}
-
-
-class Shaders(Step):
-    """Translate every shader stage in the game's files into the shader cache, so no draw waits for a first translation.
-
-    tools/dkb_shader_census.py lists the stages (RomFS) into seed-nvn2.bin and galaxy.exe --translate-shaders lowers and
-    translates them. The cache belongs to the player and survives later steps (the verify step folds it into
-    shader-cache.pack); the 187 MiB seed pack is removed again."""
-    id = 'dkb_shaders'
-
-    def key(self, ctx):
-        return digest(ctx.keys['compile'], ctx.keys['dkb_translator'], ctx.keys['dkb_data'],
-                      sha256(ctx.layout.tools / 'dkb_shader_census.py'))
-
-    def current(self, ctx, record):
-        return record.get('prepared') is True and (ctx.dest / 'shader-cache').exists()
-
-    def run(self, ctx):
-        pack = ctx.dest / 'seed-nvn2.bin'
-        run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'dkb_shader_census.py', '--version', ctx.info['game'],
-                                '--romfs', ctx.dest / 'romfs', '--out', ctx.dest], name=f'{self.id}-census')
-        try:
-            run_tool(ctx, self.id, [ctx.dest / ('galaxy' + EXE), '--translate-shaders'], cwd=ctx.dest)
-        finally:
-            pack.unlink(missing_ok=True)
-        # The driver pipeline libraries are an optimisation: a driver that crashes building them (nvgpucomp64.dll on
-        # NVIDIA 621.01) must not fail the step, or every retry would crash again.
-        libraries = True
-        try:
-            run_tool(ctx, self.id, [ctx.dest / ('galaxy' + EXE), '--warm-shaders'], cwd=ctx.dest,
-                     name=f'{self.id}-warm')
-        except InstallError as error:
-            if error.id != 'dkb.tool_failed':   # a path-safety rejection still stops the install
-                raise
-            # On Windows Ctrl+C the child can exit 0xC000013A before the parent handler raises; that is recorded as
-            # libraries:false here, which is harmless.
-            libraries = False
-            ctx.reporter.warning('warn.dkb_libraries_failed', code=error.params.get('code'),
-                                 log=str(error.params.get('log')))
-        return {'prepared': True, 'libraries': libraries}
 
 
 class WideLayouts(Step):
@@ -1658,7 +1469,7 @@ class Prepare(Step):
     id = 'dkb_verify'
 
     def key(self, ctx):
-        return digest(ctx.keys['compile'], ctx.keys['dkb_translator'], ctx.state['lang'])
+        return digest(ctx.keys['compile'], ctx.state['lang'])
 
     def current(self, ctx, record):
         return record.get('selftest') is True
@@ -1668,16 +1479,6 @@ class Prepare(Step):
             ensure_plain(ctx.dest / name)
         ini.write(ctx.dest, ctx.state['lang'], ctx.layout.ini_example, 'galaxy.ini', fallback='totk.ini')
         run_tool(ctx, self.id, [ctx.dest / ('galaxy' + EXE), '--selftest'])
-        # One shader-cache.pack instead of four loose files per shader (about 118,000 files on 3.2.0, which take half an
-        # hour to delete on Windows). The runtime reads the pack first and the loose files after it (gfx_shader.c, cache
-        # pack). Only a speed-up for copying and deleting, so a failure here is a warning.
-        try:
-            run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'pack_shader_cache.py', ctx.dest / 'shader-cache'],
-                     name=f'{self.id}-pack')
-        except InstallError as error:
-            if error.id != 'dkb.tool_failed':
-                raise
-            ctx.reporter.warning('warn.dkb_pack_failed', code=error.params.get('code'), log=str(error.params.get('log')))
         return {'selftest': True}
 
 
@@ -1687,7 +1488,7 @@ class Cleanup(Step):
     def run(self, ctx):
         # Update 458752 keeps generated C and objects so a second install does not relift or recompile.
         keep = ctx.info['game'] != GAME
-        for name in ('data', 'build/wide-overlays', 'xlate', 'dotnet-home', 'nuget') if keep else ('data', 'gen', 'build', 'xlate', 'dotnet-home', 'nuget'):
+        for name in ('data', 'build/wide-overlays') if keep else ('data', 'gen', 'build'):
             p = ctx.temp / name
             if p.exists():
                 owned_dir(ctx, p)
@@ -1695,7 +1496,7 @@ class Cleanup(Step):
 
 
 def all_steps():
-    return [Check(), Data(), AocFolder(), Translator(), Lift(), Compile(), Shaders(), WideLayouts(), PadPrompts(),
+    return [Check(), Data(), AocFolder(), Lift(), Compile(), WideLayouts(), PadPrompts(),
             Renhdrum(), Prepare(), Cleanup()]
 
 
@@ -1722,8 +1523,7 @@ def nested_work(dest, temp, layout_temp):
 def fix_temp_env(temp):
     """Point TMP, TEMP and TMPDIR at <temp>/tmp when the inherited value is not an existing folder. Clang makes its
     object files there and stops with "unable to make temporary file" otherwise: RecompLauncher 0.90 on Windows started
-    the setup that way and the check step failed at once. A valid value is kept, since nuget_needs_fallback moves NuGet
-    to the system temporary folder when the setup's own has spaces."""
+    the setup that way and the check step failed at once. A valid value is kept."""
     names = ('TMP', 'TEMP') if os.name == 'nt' else ('TMPDIR',)
     # An unset TMPDIR is fine on POSIX (/tmp); on Windows clang needs TMP or TEMP
     ok = lambda n: os.path.isdir(os.environ[n]) if os.environ.get(n) else os.name != 'nt'
@@ -1981,7 +1781,7 @@ def main(options):
         if (previous and previous.get('game') in TARGETS and previous.get('destination') == str(dest) and found.dev and
                 options.package is None):
             for name, value in previous.get('build_tools', {}).items():
-                if (name in ('toolchain', 'deps', 'ninja', 'dll_dir', 'dotnet') and getattr(options, name) is None and
+                if (name in ('toolchain', 'deps', 'ninja', 'dll_dir') and getattr(options, name) is None and
                         value and Path(value).exists()):
                     setattr(options, name, Path(value))
         layout = tool_layout(found, options)
@@ -2008,8 +1808,7 @@ def main(options):
         ctx.state.update(game=info['game'], destination=str(dest), sources=info['sources'])
         ctx.state['build_tools'] = {'toolchain': str(layout.llvm), 'deps': str(layout.deps) if layout.deps else None,
                                     'ninja': str(layout.ninja),
-                                    'dll_dir': str(layout.dlls[0].parent) if layout.dlls else None,
-                                    'dotnet': str(info['dotnet'])}
+                                    'dll_dir': str(layout.dlls[0].parent) if layout.dlls else None}
         ctx.state['lang'] = ini.canonical_language(options.lang or ctx.state.get('lang') or 'en-US')
         choice = getattr(options, 'renhdrum', None)   # on (the default) or off: recorded, so a later setup keeps it
         if choice == 'off':

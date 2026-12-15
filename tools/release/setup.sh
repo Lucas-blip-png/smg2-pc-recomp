@@ -63,26 +63,21 @@ check() {
     have spirv-as || miss "spirv-tools"
     # the Metal back end (runtime/mtl_shader.m) links SPIRV-Cross on macOS
     if [ "$os" = Darwin ]; then have_header spirv_cross/spirv_cross_c.h || miss "spirv-cross"; fi
-    if have dotnet; then
-        dotnet --list-sdks | grep -q '^10\.' || miss ".NET 10 SDK (dotnet is here, but no 10.x SDK)"
-    else
-        miss ".NET 10 SDK"
-    fi
     have uv || miss "uv"
     have git || miss "git"
     if [ "$missing" -ne 0 ]; then
         echo
         echo "Install what is missing, for example:"
         if [ "$os" = Darwin ]; then
-            echo "  brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-tools spirv-cross dotnet uv git"
+            echo "  brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-tools spirv-cross uv git"
         else
             echo "  Arch:   pacman -S --needed clang lld ninja make sdl3 opus libvpx zstd vulkan-headers vulkan-icd-loader \\"
-            echo "              vulkan-validation-layers shaderc spirv-tools dotnet-sdk uv git"
+            echo "              vulkan-validation-layers shaderc spirv-tools uv git"
             echo "  Fedora: dnf install --skip-unavailable clang lld ninja-build make SDL3-devel opus-devel libvpx-devel \\"
             echo "              libzstd-devel vulkan-headers vulkan-loader-devel vulkan-validation-layers vulkan-tools spirv-tools \\"
-            echo "              libstdc++-static dotnet-sdk-10.0 uv git"
+            echo "              libstdc++-static uv git"
             echo "  Debian/Ubuntu: apt install clang lld ninja-build make libsdl3-dev libopus-dev libvpx-dev libzstd-dev \\"
-            echo "              libvulkan-dev vulkan-validation-layers spirv-tools dotnet-sdk-10.0 git   (uv: https://docs.astral.sh/uv/)"
+            echo "              libvulkan-dev vulkan-validation-layers spirv-tools git   (uv: https://docs.astral.sh/uv/)"
         fi
         return 1
     fi
@@ -110,23 +105,14 @@ check || exit 1
 cd "$here"
 if [ "${RECOMPLAUNCHER:-}" = 1 ]; then
     # RecompLauncher moves, backs up and removes the game as this folder, so nothing goes anywhere else: uv's Python
-    # (by default ~/.local/share/uv/python), its cache and the dotnet and NuGet folders are set here even when the
+    # (by default ~/.local/share/uv/python) and its cache are set here even when the
     # player's environment names others, and uv reads no user or system uv.toml
     export UV_PYTHON_INSTALL_DIR="$here/build/uv-python"
     export UV_CACHE_DIR="$here/build/uv-cache"
     export UV_NO_CONFIG=1
-    export NUGET_PACKAGES="$here/build/nuget/packages"
-    export NUGET_HTTP_CACHE_PATH="$here/build/nuget/http-cache"
-    export DOTNET_CLI_HOME="$here/build/dotnet-home"
 fi
 # uv's download cache in this folder, not ~/.cache/uv, so deleting the folder leaves nothing behind (#402)
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$here/build/uv-cache}"
-# the same for NuGet and the dotnet CLI (the translator build), and no telemetry or banner
-export NUGET_PACKAGES="${NUGET_PACKAGES:-$here/build/nuget/packages}"
-export NUGET_HTTP_CACHE_PATH="${NUGET_HTTP_CACHE_PATH:-$here/build/nuget/http-cache}"
-export DOTNET_CLI_HOME="${DOTNET_CLI_HOME:-$here/build/dotnet-home}"
-export DOTNET_CLI_TELEMETRY_OPTOUT="${DOTNET_CLI_TELEMETRY_OPTOUT:-1}"
-export DOTNET_NOLOGO="${DOTNET_NOLOGO:-1}"
 [ -d .venv ] || uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r tools/requirements-installer.txt
 exec .venv/bin/python -m installer --game bananza "$@"

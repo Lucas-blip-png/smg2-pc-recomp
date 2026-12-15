@@ -54,18 +54,6 @@ cmd = ["{python}", "tests/gen_worker_death_test.py"]
 paths = ["recomp/gen.py", "tests/gen_worker_death_test.py"]
 
 [[test]]
-name = "pack-shader-cache"
-tier = 0
-area = "shaders"
-cmd = ["{python}", "tests/pack_shader_cache_test.py"]
-
-[[test]]
-name = "build-xlate-options"
-tier = 0
-area = "shaders"
-cmd = ["{python}", "tests/build_xlate_options_test.py"]
-
-[[test]]
 name = "installer"
 tier = 0
 area = "installer"
@@ -215,36 +203,6 @@ paths = ["runtime/memory.c"]
 cmd = ["{python}", "tests/commit_later_lock_test.py", "--cc", "{cc}", "--out", "{out}"]
 
 [[test]]
-name = "float-minmax"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/float_minmax_test.py", "--translator", "{xlate_defined_minmax}", "--spirv-val", "{spirv_val}"]
-
-[[test]]
-name = "xlate-geometry"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/xlate_geometry_test.py", "--xlate", "{xlate}", "--dotnet", "{dotnet}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "xlate-storage-candidates"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/xlate_storage_candidates_test.py", "--xlate", "{xlate}", "--dotnet", "{dotnet}", "--ryu-src", "{ryu_src}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "geometry-passthrough"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_passthrough_test.py", "--xlate", "{xlate}", "--baseline", "{xlate_baseline}", "--dotnet", "{dotnet}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "installer-dotnet"
-tier = 1
-area = "installer"
-cmd = ["{python}", "tests/installer_dotnet_test.py", "--dotnet", "{dotnet}"]
-
-[[test]]
 name = "launcher-e2e"
 tier = 1
 area = "installer"
@@ -293,12 +251,6 @@ cmd = ["{python}", "tests/plat_sleep_test.py", "--cc", "{cc}"]
 platform = "darwin"   # darwin.c plat_sleep_ns against a preemption inside its loop
 
 [[test]]
-name = "call-fallthrough"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/call_fallthrough_test.py", "--translator", "{xlate}", "--spirv-val", "{spirv_val}"]
-
-[[test]]
 name = "cfg-settings"
 tier = 1
 area = "tools"
@@ -325,28 +277,10 @@ area = "cpu"
 cmd = ["{python}", "tests/dkb_frame_rate_test.py", "--cc", "{cc}", "--out", "{out}"]
 
 [[test]]
-name = "f2i-byte-fp64"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/f2i_byte_fp64_test.py", "--translator", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
-
-[[test]]
-name = "f2i-byte"
-tier = 1
-area = "shaders"
-cmd = ["{python}", "tests/f2i_byte_test.py", "--translator", "{xlate}", "--spirv-val", "{spirv_val}"]
-
-[[test]]
 name = "linux-pressure"
 tier = 1
 area = "gfx"
 cmd = ["{python}", "tests/linux_pressure_test.py", "--cc", "{cc}"]
-
-[[test]]
-name = "geometry-viewport-state"
-tier = 1
-area = "geometry"
-cmd = ["{python}", "tests/geometry_viewport_state_test.py", "--xlate", "{xlate}", "--spirv-val", "{spirv_val}", "--out", "{out}"]
 
 [[test]]
 name = "input-script"
@@ -419,18 +353,6 @@ name = "system-services"
 tier = 1
 area = "os"
 cmd = ["{python}", "tests/system_services_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
-name = "float-minmax-gpu"
-tier = 2
-area = "shaders"
-cmd = ["{python}", "tests/float_minmax_gpu_test.py", "--translator", "{xlate_defined_minmax}", "--spirv-val", "{spirv_val}", "--cc", "{cc}", "--vulkan-include", "{vulkan_include}", "--vulkan-library", "{vulkan_library}", "--device-name", "{gpu_name}", "--out", "{out}", "--run"]
-
-[[test]]
-name = "storage-candidates-gpu"
-tier = 2
-area = "descriptors"
-cmd = ["{python}", "tests/storage_candidates_gpu_test.py", "--translator", "{xlate}", "--spirv-val", "{spirv_val}", "--cc", "{cc}", "--vulkan-include", "{vulkan_include}", "--vulkan-library", "{vulkan_library}", "--device-name", "{gpu_name}", "--out", "{out}", "--run"]
 
 [[test]]
 name = "exe-selftest"

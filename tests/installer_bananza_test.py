@@ -81,9 +81,7 @@ class InstallerTest(unittest.TestCase):
         (self.root / 'tools/data/expected-dkb100.json').write_text(json.dumps({'exefs_sha256': hashes}))
         (self.root / 'runtime/nvn2_lower.cpp').write_text('// synthetic fixture')
         (self.root / 'recomp/patches-dkb100.txt').write_text('# synthetic patch table')
-        (self.root / 'tools/build_xlate.py').write_text("def identity(): return 'synthetic-translator-id'\n")
         shutil.copyfile(ROOT / 'tools/dkb_pack_romfs.py', self.root / 'tools/dkb_pack_romfs.py')
-        shutil.copyfile(ROOT / 'tools/dkb_shader_census.py', self.root / 'tools/dkb_shader_census.py')
         shutil.copyfile(ROOT / 'tools/extract_nup.py', self.root / 'tools/extract_nup.py')
         (self.root / 'tools/ultrawide_layout.py').write_text('# synthetic layout parser')
         (self.root / 'tools/dkb_wide_layout.py').write_text('''
@@ -131,9 +129,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
 ''')
         for name in ('clang' + b.EXE, 'ninja' + b.EXE):
             (self.root / ('llvm/bin' if name.startswith('clang') else 'bin') / name).write_bytes(b'synthetic tool')
-        translator = self.root / 'bin' / ('dkb_xlate' + b.EXE)
-        translator.write_bytes(b'synthetic translator')
-        translator.with_suffix('.id').write_text('synthetic-translator-id\n')
         dlls = []
         if os.name == 'nt':
             for name in ('SDL3.dll', 'libopus-0.dll'):
@@ -143,12 +138,11 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.layout = Layout(root=self.root, dev=True, release='test', python=Path(sys.executable),
                              tools=self.root/'tools', recomp=self.root/'recomp', llvm=self.root/'llvm',
                              deps=self.root/'deps', runtime=self.root/'runtime', runtime_lib=self.root/'unused.a',
-                             ninja=self.root/'bin'/('ninja'+b.EXE), xlate=translator,
+                             ninja=self.root/'bin'/('ninja'+b.EXE),
                              dlls=tuple(dlls), temp=self.temp)
         self.options = SimpleNamespace(base=None, update=None, keys=None, jobs=2, lang='en-US', exefs=self.exefs,
                                        romfs=self.romfs, dest=self.dest, temp=self.temp, root=self.root, verify=False,
-                                       package=self.root, toolchain=None, deps=None, ninja=None, dll_dir=None,
-                                       translator=translator, dotnet=None)
+                                       package=self.root, toolchain=None, deps=None, ninja=None, dll_dir=None)
 
     def run_install(self, fail=None):
         original = b.run_tool
@@ -156,10 +150,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             self.calls.append((step, list(map(str, command))))
             if fail:
                 fail(ctx, step, command)
-            if step == 'dkb_shaders':   # the census and the translation run for real only in a full install
-                if str(command[-1]) == '--translate-shaders':
-                    (ctx.dest / 'shader-cache').mkdir(exist_ok=True)
-                return
             if step == 'dkb_verify':
                 return
             return original(ctx, step, command, env, cwd, name)
@@ -230,10 +220,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(self.host_warnings(commit_limit_gib=30.0), [])
         self.assertEqual(self.host_warnings(), [])
 
-    def test_shell_special_temp_path_is_flagged(self):
-        self.assertEqual(b.unsafe_temp_chars('/home/u/DKB (2)/build'), '()')
-        self.assertEqual(b.unsafe_temp_chars('/home/u/Galaxy Recomp/build-1_x.y'), '')
-
     def test_invalid_base_writes_nothing(self):
         (self.exefs / 'main').write_bytes(b'unsupported update')
         code, events = self.run_install()
@@ -289,49 +275,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             b.fix_temp_env(self.dest / 'other')
             self.assertEqual(os.environ[names[0]], str(self.dest.parent))
 
-    def test_nuget_fallback_skips_folders_with_a_space(self):
-        # RecompLauncher on Linux: the install folder and the system temporary folder both have a space (#690)
-        base = Path(self.work.name)
-        spaced, plain = base / 'Recomp Library', base / 'cache'
-        with patch.dict(os.environ, {'XDG_CACHE_HOME': str(plain)}):
-            with patch.object(tempfile, 'gettempdir', return_value=str(plain / 'sys')):
-                self.assertEqual(b.nuget_fallback_root(posix=True), plain / 'sys')   # no space: the system one wins
-            with patch.object(tempfile, 'gettempdir', return_value=str(spaced)):
-                self.assertEqual(b.nuget_fallback_root(posix=True), plain / 'dkb-recomp-temp')
-                self.assertTrue((plain / 'dkb-recomp-temp').is_dir())
-            with patch.dict(os.environ, {'XDG_CACHE_HOME': str(spaced)}), \
-                    patch.object(tempfile, 'gettempdir', return_value=str(spaced)), \
-                    patch.object(b.tempfile, 'TemporaryFile', side_effect=OSError):
-                self.assertIsNone(b.nuget_fallback_root(posix=True))   # nothing writable: the setup refuses
-
-    def test_tmpdir_with_a_space_moves_for_msbuild(self):
-        # RecompLauncher's TMPDIR sits inside "Recomp Library": MSBuild runs its exec script there unquoted (#702)
-        base = Path(self.work.name)
-        spaced, plain = base / 'Recomp Library', base / 'cache'
-        with patch.dict(os.environ, {'XDG_CACHE_HOME': str(plain)}):
-            with patch.object(tempfile, 'gettempdir', return_value=str(plain / 'sys')):
-                self.assertIsNone(b.space_free_tmpdir(posix=True))   # no space: TMPDIR stays
-            self.assertIsNone(b.space_free_tmpdir(posix=False))      # Windows quotes the path
-            with patch.object(tempfile, 'gettempdir', return_value=str(spaced)):
-                tmp = b.space_free_tmpdir(posix=True)
-                self.assertEqual(tmp.parent, plain / 'dkb-recomp-temp')
-                self.assertTrue(tmp.is_dir())
-                self.assertFalse(any(c.isspace() for c in str(tmp.relative_to(base))))
-
-    def test_homebrew_link_dirs_for_homebrew_dotnet(self):
-        # Homebrew's dotnet@10 links NativeAOT with -lssl and -lbrotli*, and its openssl@3 is keg-only (#708)
-        base = Path(self.work.name)
-        arm, intel = base / 'opt-homebrew', base / 'usr-local'
-        self.assertEqual(b.homebrew_link_dirs(darwin=True, prefixes=(arm, intel)), [])   # no Homebrew
-        (arm / 'opt' / 'openssl@3' / 'lib').mkdir(parents=True)
-        (arm / 'opt' / 'openssl@3' / 'lib' / 'libssl.dylib').touch()
-        (arm / 'lib').mkdir()
-        (arm / 'lib' / 'libbrotlienc.dylib').touch()
-        (intel / 'lib').mkdir(parents=True)   # a /usr/local without Brotli adds nothing
-        self.assertEqual(b.homebrew_link_dirs(darwin=True, prefixes=(arm, intel)),
-                         [arm / 'opt' / 'openssl@3' / 'lib', arm / 'lib'])
-        self.assertEqual(b.homebrew_link_dirs(darwin=False, prefixes=(arm, intel)), [])   # Linux and Windows
-
     def test_appimage_work_folder_lives_in_the_install_folder(self):
         with self.appimage_install():
             code, events = self.run_install()
@@ -357,56 +300,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             self.options.temp = self.dest / 'work'
             self.assertEqual(self.run_install()[0], 1)
             self.assertFalse(self.dest.exists())
-
-    def test_posix_appimage_with_prebuilt_translator_allows_brackets_in_install_folder(self):
-        with patch.object(b, 'POSIX', True), self.appimage_install():
-            code, events = self.run_install()
-            self.assertEqual(code, 0, events)
-            folder = b.work_folder(self.dest.resolve(), None, None)
-            self.assertEqual(folder.parent, self.dest.resolve() / '.dkb-setup')
-            self.assertTrue((folder / b.OWNER).is_file())
-            self.assertTrue((self.dest / ('galaxy' + b.EXE)).is_file())
-
-    def test_posix_source_translator_build_rejects_unsafe_temp_parent_before_writes(self):
-        missing_xlate = self.root / 'bin' / 'missing-xlate'
-        missing_dotnet = self.root / 'toolchain' / 'dotnet' / 'missing-dotnet'
-        self.options.translator = None
-        self.options.dotnet = missing_dotnet
-        self.layout = b.replace(self.layout, xlate=missing_xlate)
-
-        with self.subTest(case='appimage-brackets-in-dest'):
-            with patch.object(b, 'POSIX', True), patch.object(b.shutil, 'which', return_value=None), \
-                    self.appimage_install():
-                code, events = self.run_install()
-            self.assertEqual(code, 1, events)
-            error = next(e for e in events if e['type'] == 'error')
-            self.assertEqual(error['id'], 'dkb.temp_unsafe_path')
-            self.assertEqual(error['params']['path'], str(self.dest.resolve() / '.dkb-setup'))
-            self.assertFalse(self.dest.exists())
-            self.assertEqual(self.calls, [])
-
-        with self.subTest(case='explicit-temp-with-parens'):
-            unsafe_temp = Path(self.work.name) / 'work (2)'
-            self.options.temp = unsafe_temp
-            with patch.object(b, 'POSIX', True), patch.object(b.shutil, 'which', return_value=None):
-                code, events = self.run_install()
-            self.assertEqual(code, 1, events)
-            error = next(e for e in events if e['type'] == 'error')
-            self.assertEqual(error['id'], 'dkb.temp_unsafe_path')
-            self.assertEqual(error['params']['path'], str(unsafe_temp.resolve()))
-            self.assertFalse(self.dest.exists())
-            self.assertFalse(unsafe_temp.exists())
-            self.assertEqual(self.calls, [])
-
-        with self.subTest(case='safe-temp-reaches-dotnet-check'):
-            self.options.temp = self.temp
-            with patch.object(b, 'POSIX', True), patch.object(b.shutil, 'which', return_value=None):
-                code, events = self.run_install()
-            self.assertEqual(code, 1, events)
-            error = next(e for e in events if e['type'] == 'error')
-            self.assertEqual(error['id'], 'dkb.dotnet_missing')
-            self.assertFalse(self.dest.exists())
-            self.assertFalse(self.temp.exists())
 
     def test_build_game_cmd_arg_quotes_posix_shell_metacharacters_and_escapes_ninja_dollars(self):
         import shlex
@@ -658,7 +551,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         outside = Path(self.work.name) / 'outside'
         outside.mkdir()
         (outside / 'keep.txt').write_text('keep')
-        (self.dest / 'shader-cache-link').symlink_to(outside, target_is_directory=True)
+        (self.dest / 'cache-link').symlink_to(outside, target_is_directory=True)
         with self.assertRaises(b.InstallError):
             b.uninstall(self.dest, self.temp)
         self.assertTrue(folder.is_dir())
@@ -727,7 +620,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(code, 0, events)
         state = b.statefile.load(self.dest, b.STATE)
         self.assertEqual(state['game'], 'dkb100')
-        self.assertEqual(set(state['steps']), {'dkb_data','dkb_translator','lift','compile','dkb_shaders','dkb_wide','dkb_prompts','dkb_renhdrum','dkb_verify'})
+        self.assertEqual(set(state['steps']), {'dkb_data','lift','compile','dkb_wide','dkb_prompts','dkb_renhdrum','dkb_verify'})
         self.assertEqual((self.dest/'exefs/main').read_bytes(), (self.exefs/'main').read_bytes())
         self.assertTrue((self.dest/('galaxy' + b.EXE)).is_file())
         self.assertFalse((self.dest/'build.ninja').exists())
@@ -736,7 +629,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(code, 0, events)
         self.assertEqual(self.calls, [])
         self.assertEqual({e['step'] for e in events if e['type']=='step' and e['state']=='skipped'},
-                         {'dkb_data','dkb_aoc_folder','dkb_translator','lift','compile','dkb_shaders','dkb_wide','dkb_prompts','dkb_renhdrum','dkb_verify'})
+                         {'dkb_data','dkb_aoc_folder','lift','compile','dkb_wide','dkb_prompts','dkb_renhdrum','dkb_verify'})
 
     def test_update_reuses_installed_romfs_without_rescanning_sources(self):
         self.assertEqual(self.run_install()[0], 0)
@@ -976,50 +869,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertNotEqual(unpack((self.dest / 'romfs-patches-3440x1440-hud-edges' / hud).read_bytes()),
                             unpack((self.romfs / hud).read_bytes()))
 
-    def test_library_warm_failure_does_not_fail_the_step(self):
-        def crash(ctx, step, command):
-            if str(command[-1]) == '--warm-shaders':
-                raise b.InstallError('dkb.tool_failed', step=step, code=3221225477, log='warm.log')
-        code, events = self.run_install(crash)
-        self.assertEqual(code, 0, events)
-        self.assertIn('warn.dkb_libraries_failed', [e.get('id') for e in events if e['type'] == 'warning'])
-        record = b.statefile.load(self.dest, b.STATE)['steps']['dkb_shaders']
-        self.assertTrue(record['prepared'])
-        self.assertFalse(record['libraries'])
-        self.calls.clear()
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual(self.calls, [], 'a retry must not run the crashing library build again')
-
-    def test_shader_cache_is_packed(self):
-        code, events = self.run_install()
-        self.assertEqual(code, 0, events)
-        self.assertTrue(any(str(c[-2]).endswith('pack_shader_cache.py') for _, c in self.calls), self.calls)
-
-    def test_a_pack_failure_only_warns(self):
-        def crash(ctx, step, command):
-            if str(command[-2]).endswith('pack_shader_cache.py'):
-                raise b.InstallError('dkb.tool_failed', step=step, code=1, log='pack.log')
-        code, events = self.run_install(crash)
-        self.assertEqual(code, 0, events)
-        self.assertIn('warn.dkb_pack_failed', [e.get('id') for e in events if e['type'] == 'warning'])
-
-    def test_library_warm_path_rejection_fails_the_step(self):
-        def reject(ctx, step, command):
-            if str(command[-1]) == '--warm-shaders':
-                raise b.InstallError('dkb.path_link', path='warm.log')
-        code, events = self.run_install(reject)
-        self.assertEqual(code, 1)
-        self.assertNotIn('dkb_shaders', b.statefile.load(self.dest, b.STATE)['steps'])
-
-    def test_translation_failure_fails_the_step(self):
-        def fail(ctx, step, command):
-            if str(command[-1]) == '--translate-shaders':
-                raise b.InstallError('dkb.tool_failed', step=step, code=1, log='translate.log')
-        code, events = self.run_install(fail)
-        self.assertEqual(code, 1)
-        self.assertNotIn('dkb_shaders', b.statefile.load(self.dest, b.STATE)['steps'])
-        self.assertNotIn('--warm-shaders', [c[-1] for _, c in self.calls])
-
     def test_cancel_before_compile_resumes_without_redoing_pack(self):
         def cancel(ctx, step, command):
             if step == 'compile':
@@ -1033,7 +882,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
 
     def test_resume_recovers_sources_and_build_tools_from_state(self):
         self.assertEqual(self.run_install()[0], 0)
-        self.options.exefs = self.options.romfs = self.options.translator = self.options.package = None
+        self.options.exefs = self.options.romfs = self.options.package = None
         self.calls.clear()
         code, events = self.run_install()
         self.assertEqual(code, 0, events)
@@ -1147,8 +996,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         outside = Path(self.work.name) / 'outside workspace'
         outside.mkdir()
         (outside/'keep.txt').write_text('untouched')
-        for relative in ('gen', 'build', 'xlate', 'logs', 'data', 'data/romfs',
-                         'build/obj/runtime', 'xlate/ryujinx/src'):
+        for relative in ('gen', 'build', 'logs', 'data', 'data/romfs', 'build/obj/runtime'):
             with self.subTest(relative=relative):
                 link = workspace/relative
                 if link.exists():
@@ -1259,7 +1107,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         (self.romfs/'other.bin').write_bytes(b'a changed source')
         self.calls.clear()
         self.assertEqual(self.run_install()[0], 0)
-        self.assertEqual([step for step, _ in self.calls], ['dkb_data','lift','compile','dkb_shaders','dkb_shaders','dkb_shaders','dkb_wide']+['dkb_prompts']*12+['dkb_verify','dkb_verify'])
+        self.assertEqual([step for step, _ in self.calls], ['dkb_data','lift','compile','dkb_wide']+['dkb_prompts']*12+['dkb_verify'])
 
     def test_source_mutation_during_pack_is_not_installed(self):
         def mutate(ctx, step, command):
@@ -1314,7 +1162,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         code, events = self.run_install()
         self.assertEqual(code, 0, events)
         self.assertEqual([step for step, _ in self.calls],
-                         ['compile', 'dkb_shaders', 'dkb_shaders', 'dkb_shaders', 'dkb_verify', 'dkb_verify'])
+                         ['compile', 'dkb_verify'])
         self.assertEqual(generated.stat().st_mtime_ns, timestamp)
 
     def update_fixture(self):
@@ -1375,7 +1223,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.calls.clear()
         self.assertEqual(self.run_install()[0], 0)
         self.assertEqual([step for step, _ in self.calls],
-                         ['lift', 'compile', 'dkb_shaders', 'dkb_shaders', 'dkb_shaders', 'dkb_verify', 'dkb_verify'])
+                         ['lift', 'compile', 'dkb_verify'])
 
     def test_corrupt_generated_output_is_regenerated_when_rebuilding(self):
         self.update_fixture()   # only the update keeps generated code and objects
@@ -1386,7 +1234,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.calls.clear()
         self.assertEqual(self.run_install()[0], 0)
         self.assertEqual([step for step, _ in self.calls],
-                         ['lift', 'compile', 'dkb_shaders', 'dkb_shaders', 'dkb_shaders', 'dkb_verify', 'dkb_verify'])
+                         ['lift', 'compile', 'dkb_verify'])
 
     def test_already_packed_input_is_verified_and_copied(self):
         packed = self.root / 'packed input'
@@ -2432,8 +2280,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         state = b.statefile.load(self.dest, b.STATE)
         gone = Path(self.work.name) / 'deleted release'
         state['build_tools'] = {'toolchain': str(gone / 'llvm'), 'deps': str(gone / 'runtime/deps'),
-                                'ninja': str(gone / 'bin' / ('ninja' + b.EXE)), 'dll_dir': str(gone / 'bin'),
-                                'dotnet': str(gone / 'dotnet')}
+                                'ninja': str(gone / 'bin' / ('ninja' + b.EXE)), 'dll_dir': str(gone / 'bin')}
         b.statefile.save(self.dest, state, b.STATE)
         self.calls.clear()
         self.options.exefs = self.options.romfs = None
@@ -2458,48 +2305,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(code, 0, events)
         self.assertEqual(b.statefile.load(self.dest, b.STATE)['build_tools']['ninja'], str(self.layout.ninja.resolve()))
 
-    def test_renamed_translator_is_installed_under_runtime_name(self):
-        renamed = self.root/'bin/custom-translator.exe'
-        shutil.copyfile(self.options.translator, renamed)
-        shutil.copyfile(self.options.translator.with_suffix('.id'), renamed.with_suffix('.id'))
-        self.options.translator = renamed
-        self.assertEqual(self.run_install()[0], 0)
-        self.assertTrue((self.dest/('dkb_xlate'+b.EXE)).is_file())
-        self.assertTrue((self.dest/'dkb_xlate.id').is_file())
-        self.assertFalse((self.dest/renamed.name).exists())
-
-    def test_wrong_translator_identity_is_rejected_before_writes(self):
-        self.options.translator.with_suffix('.id').write_text('different build')
-        self.assertEqual(self.run_install()[0], 1)
-        self.assertFalse(self.dest.exists())
-        self.assertFalse(self.temp.exists())
-
-    def test_source_translator_build_keeps_build_servers_out_of_owned_workspace(self):
-        # A real child observes the scoped settings; the caller's build environment stays untouched.
-        builder = self.root/'tools/build_xlate.py'
-        builder.write_text('''
-import json, os, pathlib, sys
-a=sys.argv; out=pathlib.Path(a[a.index('--out')+1]); out.mkdir(parents=True)
-(out/('dkb_xlate.exe' if sys.platform=='win32' else 'dkb_xlate')).write_bytes(b'synthetic translator')
-(out/'dkb_xlate.id').write_text('synthetic-translator-id\\n')
-(out/'child-environment.json').write_text(json.dumps(dict(os.environ)))
-''')
-        self.temp.mkdir()
-        ctx = SimpleNamespace(temp=self.temp, dest=self.dest, layout=self.layout, options=self.options,
-                              reporter=Reporter(), info={'translator':None, 'identity':'synthetic-translator-id',
-                                                         'dotnet':Path(sys.executable)})
-        caller = dict(os.environ)
-        with contextlib.redirect_stdout(io.StringIO()):
-            record = b.Translator().run(ctx)
-        child = json.loads((self.temp/'xlate/child-environment.json').read_text())
-        self.assertEqual(child.get('MSBUILDDISABLENODEREUSE'), '1')
-        self.assertEqual(child.get('DOTNET_CLI_USE_MSBUILD_SERVER'), '0')
-        # Windows treats environment names case-insensitively, including imported MSBuild properties.
-        properties = {key.lower():value for key,value in child.items()}
-        self.assertEqual(properties.get('usesharedcompilation'), 'false')
-        self.assertEqual(record['sha256'], b.sha256(self.dest/('dkb_xlate'+b.EXE)))
-        self.assertEqual(dict(os.environ), caller)
-
     def test_linked_source_is_rejected_before_writes(self):
         actual = b.linked
         with patch.object(b, 'linked', side_effect=lambda p: p == self.exefs/'main' or actual(p)):
@@ -2510,7 +2315,7 @@ a=sys.argv; out=pathlib.Path(a[a.index('--out')+1]); out.mkdir(parents=True)
     def test_bananza_form_and_catalog(self):
         form = Form(exefs=str(self.exefs), romfs=str(self.romfs), dest=str(self.dest))
         self.assertEqual(form.problems(), [])
-        command = form.command(sys.executable, tools={'jobs':2,'translator':self.options.translator})
+        command = form.command(sys.executable, tools={'jobs':2})
         self.assertIn('--exefs', command)
         self.assertNotIn('--update', command)
         self.assertIn('galaxy.exe' if os.name=='nt' else 'galaxy', Catalog('en')('ui.done_text', dest='here'))

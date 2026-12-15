@@ -40,8 +40,8 @@ from . import update
 from .runner import InstallError
 from .guilogic import (STEP_ORDER, NUP_SEP, DONE, FAILED, GAME_EXE, PENDING, RUNNING, SKIPPED, UI_LANGUAGES, Catalog, Form, Launcher, Model,
                        Process, Settings, amount, default_dest, default_game_language, describe_event, install_state,
-                       libraries_failed, parse_line, play_command, play_env, previous_version, release_page, run_precompile,
-                       update_status, warm_command, windows_ui_language, _run_precompile_proc)
+                       parse_line, play_command, play_env, previous_version, release_page,
+                       update_status, windows_ui_language)
 
 POLL_MS = 100
 GLYPH = {PENDING: '\u25cb', RUNNING: '\u25b6', DONE: '\u2714', SKIPPED: '\u2013', FAILED: '\u2716'}
@@ -171,16 +171,6 @@ class App:
         self.update_line = (('ui.update_checking' if check_updates else 'ui.update_off'), {})
         self.update_offered = False
         self.update_stop = threading.Event()
-        self.precompile_stop = threading.Event()
-        self.precompile_running = False
-        self.precompile_after = None
-        self.precompile_closing = False
-        self.precompile_skip = False
-        self.precompile_dest = ''
-        self.precompile_return_screen = 'form'
-        self.precompile_step = ('', {})
-        self.precompile_fraction = None
-        self.precompile_failure = None
         self.cat = Catalog(ui_lang)
         self.model = Model()
         self.process = None
@@ -243,8 +233,7 @@ class App:
         support.bind('<Button-1>', lambda _e: webbrowser.open(SUPPORT_URL))
         support.pack(side='bottom', anchor='e')
         self.amiibo_rows = []                      # (label, folder getter) of each amiibo row, for refresh_amiibo
-        self.frames = {'form': self.build_form(), 'run': self.build_run(), 'finish': self.build_finish(),
-                       'precompile': self.build_precompile()}
+        self.frames = {'form': self.build_form(), 'run': self.build_run(), 'finish': self.build_finish()}
         if launcher:
             self.run_args.setdefault('temp', launcher.temp)
             self.frames.update(home=self.build_home(), update=self.build_update())
@@ -311,7 +300,6 @@ class App:
         self.refresh_form()
         self.refresh_run()
         self.refresh_finish()
-        self.refresh_precompile()
         if self.launcher:
             self.refresh_home()
             self.refresh_update()
@@ -540,138 +528,6 @@ class App:
         self.update_running = False                # a worker thread downloads, unpacks or hands over
         self.update_closing = False                # the window was closed during it: it closes when the worker ends
         return f
-
-    def build_precompile(self):
-        f = ttk.Frame(self.body)
-        bar = ttk.Frame(f)
-        bar.pack(side='bottom', fill='x', pady=(12, 0))
-        self.precompile_cancel = self.button(bar, 'ui.cancel', self.cancel_precompile)
-        self.precompile_cancel.pack(side='right')
-        self.precompile_skip_btn = self.button(bar, 'ui.skip_and_play', self.skip_precompile)
-        self.precompile_back = self.button(bar, 'ui.back', self.back_from_precompile)
-        self.precompile_play_anyway = self.button(bar, 'ui.play_anyway', lambda: self.launch_game(self.precompile_dest),
-                                                  style='Accent.TButton')
-        self.precompile_title = self.label(f, 'ui.precompile_title', style='Title.TLabel', wraplength=620, justify='left')
-        self.precompile_title.pack(anchor='w')
-        self.precompile_note = self.label(f, 'ui.precompile_note', wraplength=620, justify='left')
-        self.precompile_note.pack(anchor='w', pady=(6, 4))
-        self.precompile_phase = ttk.Label(f, wraplength=620, justify='left')
-        self.precompile_phase.pack(anchor='w', pady=(8, 4))
-        self.precompile_bar = ttk.Progressbar(f, mode='indeterminate', maximum=1000)
-        self.precompile_bar.pack(fill='x', pady=(4, 6))
-        self.precompile_error = ttk.Label(f, style='Err.TLabel', wraplength=620, justify='left')
-        self.precompile_error.pack(anchor='w', pady=(8, 0))
-        return f
-
-    def refresh_precompile(self):
-        sid, params = self.precompile_step
-        self.precompile_phase.configure(text=self.cat(sid, **params) if sid else '')
-        if self.precompile_failure:
-            self.precompile_error.configure(text=self.cat('ui.precompile_failed', detail=self.precompile_failure))
-        else:
-            self.precompile_error.configure(text='')
-        frac = self.precompile_fraction
-        if self.precompile_running and frac is None:
-            if str(self.precompile_bar.cget('mode')) != 'indeterminate':
-                self.precompile_bar.configure(mode='indeterminate')
-                self.precompile_bar.start(15)
-        else:
-            if str(self.precompile_bar.cget('mode')) == 'indeterminate':
-                self.precompile_bar.stop()
-                self.precompile_bar.configure(mode='determinate')
-            self.precompile_bar.configure(value=(frac or 0.0) * 1000)
-        for btn in (self.precompile_cancel, self.precompile_skip_btn, self.precompile_back, self.precompile_play_anyway):
-            btn.pack_forget()
-        if self.precompile_running:
-            self.precompile_cancel.pack(side='right')
-            self.precompile_cancel.state(['!disabled'])
-            self.precompile_skip_btn.pack(side='right', padx=(0, 8))
-            self.precompile_skip_btn.state(['!disabled'])
-        elif self.precompile_failure:
-            self.precompile_back.pack(side='left')
-            self.precompile_play_anyway.pack(side='right')
-        self.fit()
-
-    def show_precompile_if_busy(self):
-        if self.precompile_running and self.screen != 'precompile':
-            self.refresh_precompile()
-            self.show('precompile')
-
-    def enter_precompile_phase(self, phase):
-        if not self.precompile_running:
-            return
-        self.precompile_step = (f'ui.precompile_{phase}', {})
-        self.precompile_fraction = None
-        self.show_precompile_if_busy()
-        self.refresh_precompile()
-
-    def update_precompile_progress(self, done, total):
-        if not self.precompile_running:
-            return
-        if done is not None and total:
-            self.precompile_step = ('ui.precompile_warm_count', {'done': done, 'total': total})
-            self.precompile_fraction = max(0.0, min(1.0, done / total))
-        else:
-            self.precompile_fraction = None
-        self.refresh_precompile()
-
-    def cancel_precompile(self):
-        if not self.precompile_running:
-            return
-        self.precompile_cancel.state(['disabled'])
-        self.precompile_skip_btn.state(['disabled'])
-        self.precompile_stop.set()
-
-    def skip_precompile(self):
-        if not self.precompile_running:
-            return
-        self.precompile_skip = True
-        self.precompile_cancel.state(['disabled'])
-        self.precompile_skip_btn.state(['disabled'])
-        self.precompile_stop.set()
-
-    def precompile_failed(self, detail):
-        self.precompile_running = False
-        self.precompile_failure = detail or 'unknown error'
-        self.set_play_enabled(True)
-        self.refresh_precompile()
-        self.show('precompile')
-
-    def back_from_precompile(self):
-        self.precompile_failure = None
-        self.precompile_bar.stop()
-        if self.launcher and self.precompile_return_screen == 'home' and install_state(self.settings.dest):
-            self.show_home()
-        else:
-            target = self.precompile_return_screen if self.precompile_return_screen in self.frames else 'form'
-            self.show(target)
-
-    def set_play_enabled(self, enabled):
-        flag = ['!disabled'] if enabled else ['disabled']
-        if hasattr(self, 'play_button'):
-            self.play_button.state(flag)
-        if hasattr(self, 'play_after'):
-            self.play_after.state(flag)
-
-    def finish_precompile(self, status, detail, note=None):
-        self.precompile_running = False
-        if self.precompile_after:
-            self.root.after_cancel(self.precompile_after)
-            self.precompile_after = None
-        self.precompile_bar.stop()
-        self.set_play_enabled(True)
-        if self.precompile_closing:
-            self.root.destroy()
-            return
-        if self.precompile_skip or status in ('ready', 'ok'):
-            if note:   # nothing made from the player's DLL file: said once, then the game starts
-                messagebox.showwarning(self.cat('ui.title'), self.cat(note[0], **note[1]))
-            self.launch_game(self.precompile_dest)
-            return
-        if status == 'cancelled':
-            self.back_from_precompile()
-            return
-        self.precompile_failed(detail)
 
     def show_home(self):
         self.refresh_home()
@@ -935,30 +791,9 @@ class App:
             amiibo.folder(dest).mkdir(parents=True, exist_ok=True)
             self.open_path(str(amiibo.folder(dest)))
     def play(self, dest):
-        """Precompile missing shader pipelines if needed, then start the built game."""
-        if not dest or install_state(dest) != 'ready' or self.process or getattr(self, 'update_running', False) or self.precompile_running:
+        if not dest or install_state(dest) != 'ready' or self.process or getattr(self, 'update_running', False):
             return
-        self.precompile_stop.clear()
-        self.precompile_running = True
-        self.precompile_closing = False
-        self.precompile_skip = False
-        self.precompile_dest = dest
-        self.precompile_return_screen = self.screen or ('home' if self.launcher else 'finish')
-        self.precompile_step = ('ui.precompile_checking', {})
-        self.precompile_fraction = None
-        self.precompile_failure = None
-        self.set_play_enabled(False)
-        self.precompile_after = self.root.after(500, self.show_precompile_if_busy)
-
-        def work():
-            status, detail = run_precompile(
-                dest, layout=self.layout,
-                on_phase=lambda phase: self.later(self.enter_precompile_phase, phase),
-                on_progress=lambda done, total: self.later(self.update_precompile_progress, done, total),
-                cancelled=self.precompile_stop)
-            self.later(self.finish_precompile, status, detail, None)
-
-        threading.Thread(target=work, daemon=True).start()
+        self.launch_game(dest)
 
     def open_path(self, dest):
         if dest and Path(dest).is_dir():
@@ -1177,12 +1012,6 @@ class App:
             self.process.cancel()
 
     def on_close(self):
-        if self.precompile_running:
-            if not self.precompile_closing and messagebox.askyesno(self.cat('ui.title'),
-                                                                   self.cat('ui.confirm_cancel_precompile')):
-                self.precompile_closing = True
-                self.precompile_stop.set()
-            return
         if self.launcher and self.update_running:
             # The download stops at its next block and its .part file is deleted (update.fetch_to); an unpack is not
             # cut half way, and a finished one starts nothing. The window closes when the worker is done.
@@ -1366,21 +1195,7 @@ def selftest(layout, shots=None):
         app.show_offer(None, 'no answer')
         app.show_home()
         shot(f'home-offline-{tag}')
-        app.precompile_running = True
-        app.precompile_failure = None
-        app.precompile_step = ('ui.precompile_warm_count', {'done': 1024, 'total': 4096})
-        app.precompile_fraction = 0.25
-        app.refresh_precompile()
-        app.show('precompile')
-        shot(f'precompile-{tag}')
-        app.precompile_failed('exit code 1')
-        shot(f'precompile-failed-{tag}')
-        app.precompile_running = False
-        app.precompile_failure = None
-        keys = ('ui.home_ready', 'ui.play', 'ui.check_updates', 'ui.updating', 'ui.precompile_title',
-                'ui.precompile_note', 'ui.precompile_checking', 'ui.precompile_census', 'ui.precompile_translate',
-                'ui.precompile_pack', 'ui.precompile_warm', 'ui.precompile_warm_count', 'ui.precompile_failed',
-                'ui.play_anyway', 'ui.skip_and_play', 'ui.confirm_cancel_precompile')
+        keys = ('ui.home_ready', 'ui.play', 'ui.check_updates', 'ui.updating')
         return all(app.cat(i) != i for i in keys)
 
     def shot(name):
@@ -1476,7 +1291,7 @@ def start_launcher(args, layout):
 
 
 def play_now(dest, layout=None):
-    """--play: warm missing shader pipelines if needed (--warm-shaders-if-needed, progress on stdout), then start the game in dest and wait for it (#402);
+    """--play: start the game in dest and wait for it (#402);
     1 when dest holds no finished install, as the Play button would stay disabled."""
     if sys.stderr is None:   # pythonw.exe started with no handles
         sys.stdout = sys.stderr = open(os.devnull, 'w', encoding='utf-8')
@@ -1486,12 +1301,6 @@ def play_now(dest, layout=None):
     if install_state(dest) != 'ready':
         print(f'--play: no finished install in {dest or "(no folder given or remembered)"}', file=sys.stderr)
         return 1
-    dest_path = Path(dest)
-    if (dest_path / GAME_EXE).is_file() and (dest_path / 'shader-prepared.bin').is_file() and not libraries_failed(dest_path):
-        try:
-            _run_precompile_proc(warm_command(dest_path), dest_path, on_line=lambda line: print(line, end='', flush=True))
-        except OSError as e:
-            print(f'--play: {e}', file=sys.stderr)
     try:
         return subprocess.call(play_command(dest), cwd=dest, env=play_env(layout))
     except OSError as e:
@@ -1533,7 +1342,7 @@ def main(argv=None):
     ap.add_argument('--lang', choices=UI_LANGUAGES)
     ap.add_argument('--root', type=Path)
     ap.add_argument('--game', choices=('bananza',), default='bananza')   # RecompLauncher and the release scripts may pass it
-    for name in ('package', 'toolchain', 'deps', 'ninja', 'dll-dir', 'translator', 'dotnet'):
+    for name in ('package', 'toolchain', 'deps', 'ninja', 'dll-dir'):
         ap.add_argument('--' + name, type=Path)
     ap.add_argument('--jobs', type=int, default=6)
     ap.add_argument('--source', type=Path, help='prefill the game field: a .nup file, or a folder with exefs/ and romfs/')
@@ -1556,7 +1365,7 @@ def main(argv=None):
     fix_dpi_awareness()
     launcher = start_launcher(args, layout) if args.base else None
     root = tk.Tk()
-    tools = {name: getattr(args, name) for name in ('toolchain', 'deps', 'ninja', 'dll_dir', 'translator', 'dotnet', 'jobs')}
+    tools = {name: getattr(args, name) for name in ('toolchain', 'deps', 'ninja', 'dll_dir', 'jobs')}
     check = not update.disabled(args.no_update_check) and (launcher is None or Settings.load(launcher.base).check_updates)
     app = App(root, args.lang or windows_ui_language(), layout, run_args={'tools': tools},
               check_updates=check, launcher=launcher)

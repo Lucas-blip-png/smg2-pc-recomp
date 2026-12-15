@@ -114,6 +114,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         shadows, HUD) (#13).
   - [ ] Bananza's widescreen (dkb_wide), its installer (with the shader translator tools/xlate, the shader census and
         cache scripts, fsr4fi), patches-dkb*, the dkb targets; the dkb-* workflows become galaxy-*.
+        Done so far: the FSR 4, FSR 4 frame generation pack and DLSS steps (#18); TotK's NSP setup path with
+        extract.py, hactool and the totk release game (#20, 2,483 lines out). Left: translator and shader steps,
+        widescreen and prompt layouts, the Galaxy target, workflow names.
   - [x] The NVN path and what only it uses: the NVN front end, the NVN-to-Vulkan back end, the shader translator's
         runtime side, ASTC, the upscalers and frame generation, Metal, the start-up screen, the flight recorder, the
         `--shot`/`DKB_SHOTS` captures, `DKB_GPU`, the graphics probes and their tests; the menu lost its Graphics tab

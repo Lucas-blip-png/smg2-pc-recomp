@@ -3,7 +3,7 @@
     python tools/make_release_posix.py --platform linux [--out build/release/Galaxy-Setup-<version>-linux] [--pack]
     python tools/make_release_posix.py --platform macos --pack
 
-The folder holds every runtime source, the lifter, the translator's sources and the CLI installer, but no game data and no
+The folder holds every runtime source, the lifter and the CLI installer, but no game data and no
 binaries: the player already has the system packages, and setup.sh / setup.command (README-SETUP.txt) check them, create a
 Python environment and run `python -m installer --game bananza`, which builds everything on their machine. The folder is
 the Windows one of tools/make_release.py --game dkb minus the toolchain and the launcher, so this script reuses its source
@@ -24,13 +24,12 @@ import make_release as mr  # noqa: E402
 ROOT = mr.ROOT
 ARCH = {'linux': 'x86_64', 'macos': 'arm64'}
 SETUP = {'linux': 'setup.sh', 'macos': 'setup.command'}
-# Extra tools/ files on top of make_release.py's lists: the installer's pip requirements (setup script) and fetch_refs.sh,
-# which build_xlate.py reads for its MacNativeGames pin. hactool is not needed: the Bananza installer extracts with its own scripts.
-EXTRA_TOOLS = ['requirements-installer.txt', 'fetch_refs.sh']
+# Extra tools/ files on top of make_release.py's lists: the installer's pip requirements (setup script).
+# hactool is not needed: the Bananza installer extracts with its own scripts.
+EXTRA_TOOLS = ['requirements-installer.txt']
 # Licence texts of third-party code that the sources carry, collected in licenses/ as in the Windows folder.
 LICENSES = {'runtime/third_party/imgui/LICENSE.txt': 'imgui-LICENSE.txt',
-            'runtime/ui/fonts/LICENSE-Roboto.txt': 'Roboto-LICENSE.txt',
-            'tools/xlate/LICENSE': 'dkb_xlate-LICENSE.txt'}
+            'runtime/ui/fonts/LICENSE-Roboto.txt': 'Roboto-LICENSE.txt'}
 
 README_SETUP = """\
 Galaxy Recomp setup for {label}
@@ -47,7 +46,7 @@ Run
   {setup} --exefs DIR --romfs DIR --dest DIR
       Creates .venv with uv (Python 3.12), then runs: python -m installer --game bananza <your arguments>
       --exefs: the ExeFS folder of the base game 1.0.0 or of update 3.2.0. --romfs: its RomFS folder. --dest: where the game is built.
-      Further options (--toolchain, --deps, --ninja, --translator, --dotnet, --jobs) are passed through; see
+      Further options (--toolchain, --deps, --ninja, --jobs) are passed through; see
       `.venv/bin/python -m installer --help`.
   {setup} --source PATH --dest DIR
       The same with your copy as one path: a .nup file, or a folder with exefs/ and romfs/ in it. RecompLauncher runs
@@ -61,10 +60,10 @@ STATUS = {'linux': 'preview. Building from source is verified on AMD and NVIDIA 
                    'and the game is not verified beyond that.'}
 REQUIREMENTS = {
     'linux': ('  Linux 6.7 or later (userfaultfd write protection), x86-64, a Vulkan 1.3 driver with VK_EXT_external_memory_host.\n'
-              '  clang, lld, ninja, SDL3, Opus, libvpx, zstd, Vulkan headers and loader, spirv-tools, .NET 10 SDK, uv, git.\n'
+              '  clang, lld, ninja, SDL3, Opus, libvpx, zstd, Vulkan headers and loader, spirv-tools, uv, git.\n'
               '  setup.sh --check prints the apt, dnf and pacman commands for what is missing.'),
     'macos': ('  macOS 14.4 or later on Apple Silicon (arm64), MoltenVK 1.4 or later.\n'
-              '  Homebrew: llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-cross, .NET 10 SDK, uv, git.'),
+              '  Homebrew: llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-cross, uv, git.'),
 }
 
 
@@ -84,7 +83,7 @@ def main():
     out.mkdir(parents=True)
 
     mr.GAME = 'dkb'
-    mr.build_sources(out)   # recomp/, tools/ (+ xlate, vendor/ryujinx), data/, installer/, galaxy.ini.example, notices, VERSION
+    mr.build_sources(out)   # recomp/, tools/, data/, installer/, galaxy.ini.example, notices, VERSION
     mr.runtime_sources(out)   # every runtime source, headers and galaxy.ico
     for f in EXTRA_TOOLS:
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)

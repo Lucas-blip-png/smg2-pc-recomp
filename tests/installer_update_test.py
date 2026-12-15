@@ -865,15 +865,11 @@ class WindowLogicTest(unittest.TestCase):
         self.assertEqual(self.g.install_state(str(dest)), 'ready')
         # A later setup run that reran only steps the check does not depend on: the runner skips the check, the run is
         # finished and Play must stay (it once stayed off for good, since every later run skipped the check again)
-        for later in ('dkb_shaders', 'dkb_wide', 'dkb_prompts', 'dkb_data'):
+        for later in ('dkb_wide', 'dkb_prompts', 'dkb_data'):
             steps[later] = {'finished': '2026-11-19T08:00:00Z'}
         (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'ready')
         steps['compile']['finished'] = '2026-11-19T09:00:00Z'   # an update recompiled; its check did not finish
-        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
-        self.assertEqual(self.g.install_state(str(dest)), 'unfinished')
-        steps['compile']['finished'] = '2026-11-18T10:00:00Z'
-        steps['dkb_translator'] = {'finished': '2026-11-19T09:00:00Z'}   # so did a new translator
         (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'unfinished')
 
