@@ -6,7 +6,7 @@ Please report security problems privately, not in a public issue: open the repos
 **Report a vulnerability** (GitHub private vulnerability reporting). Say what is affected, how to reproduce it and
 which build you used (`dkb.exe --version`, or the commit).
 
-You should get a first answer within a few days. Once a fix is on `bananza`, the report is published with credit to
+You should get a first answer within a few days. Once a fix is on `galaxy`, the report is published with credit to
 you, unless you ask not to be named.
 
 ## What is in scope
@@ -19,7 +19,7 @@ Out of scope: the game itself, and third-party code we only bundle (report those
 
 ## Supported versions
 
-Fixes go to the `bananza` branch and the next release. Older releases are not patched.
+Fixes go to the `galaxy` branch and the next release. Older releases are not patched.
 
 ## Please do not send
 
