@@ -60,6 +60,8 @@ static void ov_supported_ids(Cpu *c) {
     if (n > 10 || (!ids && n)) rt_fatal("nn::hid::SetSupportedNpadIdType: invalid id list (%llu ids)", (unsigned long long)n);
     int ok = 0, ok2 = 0;
     for (uint64_t i = 0; i < n; i++) ok |= ids[i] == pad_id(), ok2 |= ids[i] == 1;
+    rt_log("hid: the game supports %llu npad ids, first %#x; ours (%#x) %s", (unsigned long long)n, n ? ids[0] : 0,
+           pad_id(), ok ? "among them" : "not among them");
     plat_mutex_lock(&lock);
     allowed = ok;
     allowed2 = supported2 = ok2;
@@ -71,6 +73,7 @@ static void ov_supported_styles(Cpu *c) {
     plat_mutex_lock(&lock);
     styles = (uint32_t)arg_x(c, 0);
     plat_mutex_unlock(&lock);
+    rt_log("hid: the game supports npad styles %#x", (unsigned)arg_x(c, 0));
 }
 
 static volatile int32_t p2_on;   // player 2's gamepad is connected (as of the last player2 call)
@@ -666,8 +669,15 @@ static void ov_zero_drift_get(Cpu *c) { ret_x(c, 1); }
 static void ov_zero_drift_set(Cpu *c) { (void)c; }
 
 // void BindNpadStyleSetUpdateEvent(const NpadIdType &, os::SystemEventType *, os::EventClearMode): the style set of
-// a host controller does not change while the game runs, so the event is bound and never signalled.
-static void ov_bind_style_event(Cpu *c) { kern_bind_system_event(c, arg_x(c, 1), arg_x(c, 2) == 1); }
+// a host controller does not change while the game runs. The event is signalled once at the bind, as the system does
+// for a controller already connected: Galaxy reads its controllers again only when this event is signalled, and
+// after its second SetSupportedNpadIdType it never called GetNpadState without it (the title's "press A" waited for
+// ever). Bananza never waits on it.
+static void ov_bind_style_event(Cpu *c) {
+    uint64_t ev = arg_x(c, 1);   // before the bind: its rt_call clobbers x0..x7
+    kern_bind_system_event(c, ev, arg_x(c, 2) == 1);
+    kern_signal_system_event(ev);
+}
 
 HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_16NpadFullKeyStateERKj", ov_state_full_key);
 HOST_OVERRIDE("_ZN2nn3hid12GetNpadStateEPNS0_17NpadHandheldStateERKj", ov_state_handheld);

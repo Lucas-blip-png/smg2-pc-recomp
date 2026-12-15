@@ -108,6 +108,7 @@ static void exit_main(void *arg) {
     fs_save_flush();
     gfx_backend()->save();
     prof_write();   // plat_exit runs no atexit handlers
+    fnprof_write();   // DKB_FNPROF: the last window's counts
     gfx_exit_release();
     plat_exit(0);
 }

@@ -875,6 +875,8 @@ static void ov_queue_present(Cpu *c) {
     uint64_t n = __atomic_add_fetch(&gfx_counters.frames, 1, __ATOMIC_RELAXED);
     if (n == 1 || n % 3600 == 0) rt_log("vk guest: %llu presents", (unsigned long long)n);
     perf_present(n);   // frame times, the perf overlay and the stall watchdog, as vk_backend.c's presents do
+    uint64_t now = plat_now_ns();
+    frame_step_present(now, now, 1);   // the game clock of DKB_INPUT_SCRIPT and the world clock: one 60 Hz tick per present
     ret_x(c, VK_SUCCESS);
 }
 

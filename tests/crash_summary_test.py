@@ -78,7 +78,7 @@ def main():
         assert result.returncode == 71, result
         lines = result.stderr.splitlines()
         assert lines[0].startswith('FATAL: access violation'), lines[0]
-        expected = 'Crash summary: Bananza 3.2.0 (0.7.0+test), access violation (0xc0000005) at ' + location
+        expected = 'Crash summary: Super Mario Galaxy 2 3.2.0 (0.7.0+test), access violation (0xc0000005) at ' + location
         assert lines[-2 if dump else -1] == expected, lines[-4:]
         assert lines[-1].startswith('  minidump:') == dump, lines[-1]
     print('Crash code, build, module offset and lifted function survive a truncated log.')
