@@ -95,9 +95,16 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       pointer is drawn, with or without R. main+0x5bc7d0 polls GetSixAxisSensorState per sensor; main+0x5bc8a8 only
       remaps the axes for a single Joy-Con (style bits 3/4), FullKey passes unchanged. Next: find the vtable caller of
       main+0x5bcf50 and what it needs (direction, angle, or a style other than FullKey).
+      Pointer, second attempt (stalled; sent to the reviewer, branch pr/pointer-at-rest): main+0x5bcf50 is slot 3
+      of a sensor class (vtable main+0x98bab8: count, state[i], IsSixAxisSensorAtRest(handle[i]), handle[i]); the
+      at-rest answer was a constant true and now follows the live gyro, and the mouse feeds the gyro, but the file
+      select still draws no pointer.
       The SDK counter: rt_tick_hz returned the Switch 2's 31.25 MHz for Galaxy while CNTFRQ_EL0 reads 19.2 MHz, so the
       SDK's time ran 1.63x fast; Galaxy now uses 19.2 MHz (#12).
-- [ ] Audio: Hagi's DSP HLE output into the audio renderer (`runtime/audren.c`).
+- [x] Audio: Hagi mixes its DSP itself and plays the mix through AudioOut (`runtime/ov_audio_out.c`, PCM16 48 kHz,
+      6 channels), not the audio renderer. The level log (#25) shows the game's sound arriving in real time: the first
+      sound 5.6 s after the first buffer, then 469-471 buffers of 1,024 frames per 10 s, peaks 16,494-20,529 of
+      32,768 on the title and the file select. Runs stay muted; the mix has not been judged by ear.
 - [ ] Saves.
 - [ ] Movies: `movie::` HLE with a host H.264 decoder, as `runtime/ov_codec.c` does for `nn::codec`.
 - **Milestone:** title screen to the end of the first galaxy.
