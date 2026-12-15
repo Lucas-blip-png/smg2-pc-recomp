@@ -128,12 +128,12 @@ int report_zip(const char *zip_path, const char *home, const ReportItem *items, 
 
 typedef struct { char name[MAX_ITEMS][64]; int n; } Names;
 
-// dkb.log, dkb.1.log, ...: the current log and the rotated ones.
+// galaxy.log, galaxy.1.log, ...: the current log and the rotated ones.
 static int log_name(const char *name, int kind, uint64_t size, void *ctx) {
     Names *l = ctx;
     size_t k = strlen(name);
     (void)size;
-    if (kind == PLAT_FS_FILE && !strncmp(name, "dkb", 3) && k > 7 && k < 64 && !strcmp(name + k - 4, ".log") && l->n < MAX_ITEMS - 4)
+    if (kind == PLAT_FS_FILE && !strncmp(name, "galaxy", 6) && k > 10 && k < 64 && !strcmp(name + k - 4, ".log") && l->n < MAX_ITEMS - 4)
         strcpy(l->name[l->n++], name);
     return 1;
 }
@@ -147,10 +147,10 @@ static const char *base_name(const char *path) {
 int report_save(char *out_path, size_t cap) {
     char exe[PLAT_PATH_MAX], dir[PLAT_PATH_MAX], zip[PLAT_PATH_MAX], logs[PLAT_PATH_MAX], home[PLAT_PATH_MAX];
     static char sys[16384];
-    if (!plat_exe_path(exe, sizeof exe)) { rt_log("report: cannot find dkb.exe's folder"); return 0; }
+    if (!plat_exe_path(exe, sizeof exe)) { rt_log("report: cannot find galaxy.exe's folder"); return 0; }
     char *cut = plat_last_sep(exe), *f = strrchr(exe, '/');
     if (f > cut) cut = f;
-    if (!cut) { rt_log("report: cannot find dkb.exe's folder"); return 0; }
+    if (!cut) { rt_log("report: cannot find galaxy.exe's folder"); return 0; }
     *cut = 0;
     snprintf(dir, sizeof dir, "%s/reports", exe);
     plat_file_mkdir_p(dir);
@@ -158,7 +158,7 @@ int report_save(char *out_path, size_t cap) {
     struct tm *t = localtime(&now);
     char stamp[32] = "00000000-000000";
     if (t) strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", t);
-    snprintf(zip, sizeof zip, "%s/dkb-report-%s.zip", dir, stamp);
+    snprintf(zip, sizeof zip, "%s/galaxy-report-%s.zip", dir, stamp);
 
     ReportItem items[MAX_ITEMS];
     char paths[MAX_ITEMS][PLAT_PATH_MAX];
@@ -175,8 +175,8 @@ int report_save(char *out_path, size_t cap) {
         items[n] = (ReportItem){entry[n], paths[n], NULL};
         n++;
     }
-    snprintf(paths[n], sizeof paths[n], "%s/dkb.ini", exe);
-    if (plat_file_exists(paths[n])) { items[n] = (ReportItem){"dkb.ini", paths[n], NULL}; n++; }
+    snprintf(paths[n], sizeof paths[n], "%s/galaxy.ini", exe);
+    if (plat_file_exists(paths[n])) { items[n] = (ReportItem){"galaxy.ini", paths[n], NULL}; n++; }
     const char *rec = cfg_get("DKB_INPUT_RECORD");
     if (rec && *rec && plat_file_exists(rec)) {
         snprintf(entry[n], sizeof entry[n], "%s", base_name(rec));

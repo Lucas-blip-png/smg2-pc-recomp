@@ -1,5 +1,5 @@
 // The remapping rows of the Controls tab (binds_page.h): edits a copy of the input tables (input_map.h), writes the DKB_BIND_* lines that
-// give the copy (DKB_BIND_MAP_* lines on the Map set, which the 3D map screen reads), and input_win.c applies them at its next poll; dkb.ini follows a moment later (opt_save_soon). The
+// give the copy (DKB_BIND_MAP_* lines on the Map set, which the 3D map screen reads), and input_win.c applies them at its next poll; galaxy.ini follows a moment later (opt_save_soon). The
 // gamepad cells show and change the table of the button layout in use (DKB_PAD_LAYOUT).
 #include <stdio.h>
 #include <string.h>
@@ -71,7 +71,7 @@ static void utf8(uint32_t c, char *out, size_t n) {
 }
 
 // A key as the player sees it: its catalog name, the numpad format, the character on a punctuation key in the keyboard
-// layout in use, else its dkb.ini name in capitals (letters, digits, F keys).
+// layout in use, else its galaxy.ini name in capitals (letters, digits, F keys).
 static const char *key_label(int k, char *buf, size_t n) {
     if (k == KEY_NONE) return "";
     if (k == KEY_WHEEL_UP || k == KEY_WHEEL_DOWN) return menu_text(k == KEY_WHEEL_UP ? UI_KEY_WHEEL_UP : UI_KEY_WHEEL_DOWN);

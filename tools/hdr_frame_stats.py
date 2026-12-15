@@ -55,7 +55,7 @@ def window_texture(dump):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('dump', type=Path, help='the dump folder (DKB_DUMP_DIR, default dump next to dkb.exe)')
+    ap.add_argument('dump', type=Path, help='the dump folder (DKB_DUMP_DIR, default dump next to galaxy.exe)')
     ap.add_argument('--peak', type=float, default=1400, help='the peak the game grades to, in nits (default 1400)')
     ap.add_argument('--white', type=float, default=203, help='paper white, hdr_game_nits (default 203)')
     a = ap.parse_args()

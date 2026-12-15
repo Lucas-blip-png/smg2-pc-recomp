@@ -65,7 +65,7 @@ int probe_aoc(void) {
         return 1;
     }
 
-    const char *src = getenv("DKB_AOC_SOURCE");   // env, not cfg: this is probe-only, with no dkb.ini row
+    const char *src = getenv("DKB_AOC_SOURCE");   // env, not cfg: this is probe-only, with no galaxy.ini row
     uint32_t rc = aoc_mount("probeaoc", index);
     if (rc) {
         printf("probe-aoc: FAIL: aoc_mount(%u) = %#x\n", index, rc);

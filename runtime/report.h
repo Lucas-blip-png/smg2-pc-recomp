@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-// reports/dkb-report-YYYYMMDD-HHMMSS.zip beside dkb.exe: system info, the logs, dkb.ini and the input recording, with
+// reports/galaxy-report-YYYYMMDD-HHMMSS.zip beside galaxy.exe: system info, the logs, galaxy.ini and the input recording, with
 // the user's home folder replaced by "~". 1 on success with the path in out_path, else 0 (the reason is in the log).
 int report_save(char *out_path, size_t cap);
 

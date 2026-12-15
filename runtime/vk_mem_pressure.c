@@ -17,7 +17,7 @@
 // the check turns itself off at its first call.
 //
 // DKB_MEM_AVAIL_RESERVE_MB (1536) and DKB_MEM_COMMIT_RESERVE_MB (2560): the reserves, 0 turns that check off;
-// DKB_MEM_TRIM=0 turns all of it off. In dkb.ini: mem_avail_reserve_mb, mem_commit_reserve_mb, mem_trim.
+// DKB_MEM_TRIM=0 turns all of it off. In galaxy.ini: mem_avail_reserve_mb, mem_commit_reserve_mb, mem_trim.
 #include <stdlib.h>
 #include <string.h>
 
@@ -28,7 +28,7 @@
 #include "platform/platform.h"
 
 static int trim_off(void) {
-    const char *off = cfg_get("DKB_MEM_TRIM");   // DKB_MEM_TRIM in the environment, or dkb.ini's mem_trim
+    const char *off = cfg_get("DKB_MEM_TRIM");   // DKB_MEM_TRIM in the environment, or galaxy.ini's mem_trim
     return off && !strcmp(off, "0");
 }
 
@@ -70,7 +70,7 @@ void vk_mem_pressure_check(void) {
     uint64_t avail, swap_free, total;
     int has_swap = 1;
     if (press_state == 0) {
-        // DKB_ names, so that dkb.ini's keys count as well; DKB_MEM_TRIM and the others in the environment still win
+        // DKB_ names, so that galaxy.ini's keys count as well; DKB_MEM_TRIM and the others in the environment still win
         press_avail_res = lp_reserve_bytes(cfg_get("DKB_MEM_AVAIL_RESERVE_MB"), LP_AVAIL_RESERVE_MB);
         press_commit_res = lp_reserve_bytes(cfg_get("DKB_MEM_COMMIT_RESERVE_MB"), LP_COMMIT_RESERVE_MB);
         int on = !trim_off() && (press_avail_res || press_commit_res) &&

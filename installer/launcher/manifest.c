@@ -1,10 +1,10 @@
-/* dkb-release.txt for the Bananza launcher's first install (manifest.h). MIT (LICENSE-MIT), as launcher.c.
+/* galaxy-release.txt for the Bananza launcher's first install (manifest.h). MIT (LICENSE-MIT), as launcher.c.
 
    The format and the reference reader are installer/update.py parse_manifest; this reader accepts exactly what that one
    accepts, so a manifest the window would refuse never reaches a download here (tests/installer_update_test.py
    ManifestParsersTest feeds both the same files):
 
-       dkb-release 1
+       galaxy-release 1
        version <the release's VERSION, 0.4.2+abc1234>
        tag v<its numbers>
        tools <sha256> <bytes> <zip name> <top folder in the zip>
@@ -163,7 +163,7 @@ int parse_manifest(const char *text, size_t n, Manifest *m)
         const char *eol = memchr(p, '\n', (size_t)(end - p));
         size_t k = split(p, eol ? eol : end, words, 6);
         if (!header) {
-            if (k != 2 || !is(words[0], "dkb-release") || !is(words[1], "1")) return 0;
+            if (k != 2 || !is(words[0], "galaxy-release") || !is(words[1], "1")) return 0;
             header = 1;
         } else if (k) {
             for (size_t j = 0; j < nkeys; j++)

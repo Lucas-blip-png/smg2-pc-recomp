@@ -94,7 +94,7 @@ typedef NgxResult (*PfnEvaluate)(VkCommandBuffer, const NgxHandle *, const NgxPa
 typedef NgxResult (*PfnRelease)(NgxHandle *);
 // _nvngx.dll's Shutdown1 takes a second argument that NVIDIA's header leaves out (its static library passes it): an
 // out pointer through which the DLL stores how many NGX instances are left, unconditionally. Called with the
-// device alone it writes through whatever the second argument register holds (dkb.exe crashed in the D3D12 one
+// device alone it writes through whatever the second argument register holds (galaxy.exe crashed in the D3D12 one
 // writing address 0), so every call passes the address of a scratch value. libnvidia-ngx.so.1 is called the same way:
 // a callee that takes no second argument leaves its register alone.
 typedef NgxResult (*PfnShutdown)(VkDevice, unsigned *left);
@@ -363,7 +363,7 @@ static int init(void) {
     wcscpy(cut + 1, L"nvngx_dlss.dll");
     if (GetFileAttributesW(dir) == INVALID_FILE_ATTRIBUTES) {   // the path in the line, so a copy elsewhere shows
         char why[MAX_PATH * 3 + 64];
-        int k = snprintf(why, sizeof why, "nvngx_dlss.dll is not next to dkb.exe (looked for ");
+        int k = snprintf(why, sizeof why, "nvngx_dlss.dll is not next to galaxy.exe (looked for ");
         WideCharToMultiByte(CP_UTF8, 0, dir, -1, why + k, (int)sizeof why - k - 2, NULL, NULL);
         strcat(why, ")");
         return fail(why);
@@ -384,7 +384,7 @@ static int init(void) {
 #endif
     // 231313132: the application id of NVIDIA's DLSS samples, for applications without their own. The data path is
     // where NGX looks for the model first (on Linux the executable's folder is where it looks) and writes its logs.
-    // DKB_DLSS_LOG (1 on, 2 verbose): NGX's own log lines into dkb.log as "ngx: ...", where a failure such as
+    // DKB_DLSS_LOG (1 on, 2 verbose): NGX's own log lines into galaxy.log as "ngx: ...", where a failure such as
     // 0xbad00005 (an invalid parameter) names the parameter.
     int log_level = rt_knob("DLSS_LOG", "0");
     NgxCommonInfo info = {NULL, 0, NULL, ngx_log, log_level, 0};

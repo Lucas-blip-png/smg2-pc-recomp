@@ -1,8 +1,8 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "DKB Recomp",
-  "repo": "Lucas-blip-png/dkb-pc-recomp",
+  "name": "Galaxy Recomp",
+  "repo": "Lucas-blip-png/smg2-pc-recomp",
   "inputs": [
     {
       "id": "game",
@@ -29,7 +29,7 @@
     "program": ["setup.sh", "setup.command"],
     "args": ["--prepare", "--source={input:game}", "--update={input:update}", "--dlc={input:dlc}", "--dest", "{install}/game"],
     "label": "Building the game from your copy (it compiles everything on this computer and takes a while)",
-    "done": ["{install}/game/.dkb-setup-done"],
+    "done": ["{install}/game/.galaxy-setup-done"],
     "keeps_copy": true
   },
   "start": {
@@ -45,7 +45,7 @@
     { "id": "mods", "label": "Open Mods Folder", "open": "mods" }
   ],
   "config": [
-    { "id": "main", "format": "ini", "file": [{ "path": "{install}/game/dkb.ini" }] }
+    { "id": "main", "format": "ini", "file": [{ "path": "{install}/game/galaxy.ini" }] }
   ],
   "system": {
     "windows": { "version": "10", "graphics": { "vulkan": "1.3" } },

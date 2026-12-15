@@ -913,7 +913,7 @@ void mem_init(void) {
     plat_mem_lazy_commit_hook(lazy_commit_thaw);
     alias_pages = calloc(alias_page_count, 1);
     if (!alias_pages) rt_fatal("memory: cannot allocate the alias page map");
-    // dkb.ini is read here, once the address space is claimed and before the first setting: the pool size below
+    // galaxy.ini is read here, once the address space is claimed and before the first setting: the pool size below
     // depends on DKB_APP_POOL and on the resolution settings (resolution.c decides them once, on this first call).
     cfg_init();
     const char *pool = cfg_get("DKB_APP_POOL");

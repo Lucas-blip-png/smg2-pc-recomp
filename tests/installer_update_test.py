@@ -107,25 +107,25 @@ def sha(data):
 
 
 class Files:
-    """A release in a temporary folder: the tools zip with DKB-Setup/ inside, the launcher exe, the manifest."""
+    """A release in a temporary folder: the tools zip with Galaxy-Setup/ inside, the launcher exe, the manifest."""
 
     def __init__(self, folder, version='0.5.0+abc1234', tag='v0.5.0', extra_members=(), version_text=None):
         self.folder = Path(folder)
         self.version, self.tag = version, tag
         self.launcher_bytes = b'MZ launcher ' + version.encode()
-        self.zip = self.folder / f'DKB-Setup-{version}-windows.zip'
-        python = update.version_python(Path('DKB-Setup')).as_posix()
+        self.zip = self.folder / f'Galaxy-Setup-{version}-windows.zip'
+        python = update.version_python(Path('Galaxy-Setup')).as_posix()
         with zipfile.ZipFile(self.zip, 'w') as z:
-            z.writestr('DKB-Setup/VERSION', (version_text or version) + '\n')
+            z.writestr('Galaxy-Setup/VERSION', (version_text or version) + '\n')
             z.writestr(python, b'python')
-            z.writestr('DKB-Setup/installer/gui.py', b'# window')
-            z.writestr(f'DKB-Setup/{update.LAUNCHER_EXE}', self.launcher_bytes)
-            z.writestr('DKB-Setup/tools/x/y.txt', b'deep')
+            z.writestr('Galaxy-Setup/installer/gui.py', b'# window')
+            z.writestr(f'Galaxy-Setup/{update.LAUNCHER_EXE}', self.launcher_bytes)
+            z.writestr('Galaxy-Setup/tools/x/y.txt', b'deep')
             for name, data in extra_members:
                 z.writestr(name, data)
-        self.launcher = self.folder / 'DKB-Launcher.exe'
+        self.launcher = self.folder / 'Galaxy-Launcher.exe'
         self.launcher.write_bytes(self.launcher_bytes)
-        self.text = update.write_manifest(version, tag, self.zip, 'DKB-Setup', self.launcher)
+        self.text = update.write_manifest(version, tag, self.zip, 'Galaxy-Setup', self.launcher)
         self.manifest = update.parse_manifest(self.text)
         self.zip_bytes = self.zip.read_bytes()
 
@@ -178,21 +178,21 @@ class ManifestTest(unittest.TestCase):
 
     def test_written_manifest_reads_back(self):
         m = self.files.manifest
-        self.assertEqual((m.version, m.tag, m.tools.top), ('0.5.0+abc1234', 'v0.5.0', 'DKB-Setup'))
+        self.assertEqual((m.version, m.tag, m.tools.top), ('0.5.0+abc1234', 'v0.5.0', 'Galaxy-Setup'))
         self.assertEqual(m.tools.sha256, sha(self.files.zip_bytes))
         self.assertEqual(m.launcher.size, len(self.files.launcher_bytes))
-        self.assertTrue(m.tools.url('v0.5.0').endswith('/v0.5.0/DKB-Setup-0.5.0%2Babc1234-windows.zip'))
+        self.assertTrue(m.tools.url('v0.5.0').endswith('/v0.5.0/Galaxy-Setup-0.5.0%2Babc1234-windows.zip'))
         self.assertEqual(update.parse_manifest(self.files.text.encode() + b'\nlater-field x\n'), m)   # newer fields
 
     def test_tampered_manifests_are_refused(self):
         good = self.files.text
         tools = next(line for line in good.splitlines() if line.startswith('tools '))
         cases = {
-            'header': good.replace('dkb-release 1', 'dkb-release 2'),
+            'header': good.replace('galaxy-release 1', 'galaxy-release 2'),
             'checksum': good.replace(tools.split()[1], 'Z' * 64),
             'size': good.replace(tools, tools.replace(tools.split()[2], '0')),
             'path': good.replace(tools.split()[3], '../evil.zip'),
-            'top': good.replace(' DKB-Setup\n', ' ..\n'),
+            'top': good.replace(' Galaxy-Setup\n', ' ..\n'),
             'version': good.replace('tag v0.5.0', 'tag v0.6.0'),
             'twice': good + 'tag v0.5.0\n',
             'binary': good.encode() + b'\xff',
@@ -268,7 +268,7 @@ class ManifestParsersTest(unittest.TestCase):
             'blank lines after the header': good.replace('\n', '\n\n\n', 2), 'trailing blank lines': good + '\n \n\t\n',
             'shuffled fields': '\n'.join([lines[0], *reversed(lines[1:])]) + '\n',
             'tabs and odd spaces': good.replace(' ', '\t').replace('tag\t', 'tag\x1c\x0b'),
-            'spaces around the header': '  dkb-release   1 \n' + good.split('\n', 1)[1],
+            'spaces around the header': '  galaxy-release   1 \n' + good.split('\n', 1)[1],
             'lone CR inside a line': good.replace('tag v', 'tag\rv'),
             'unknown field': good + 'later-field x y z\n', 'unknown field with NUL': good + 'x\x00y 1\n',
             'upper-case suffix': good.replace(name, name[:-4] + '.ZIP'),
@@ -277,10 +277,10 @@ class ManifestParsersTest(unittest.TestCase):
             'version 00.5.0': good.replace('version 0.5.0+abc1234', 'version 00.5.0+abc1234'),
             'tag v0.5.0.0': good.replace('tag v0.5.0', 'tag v0.5.0.0'),
             'blank line before the header': '\n' + good, 'space line before the header': ' \n' + good,
-            'empty': '', 'header only': 'dkb-release 1\n', 'header 2': good.replace('dkb-release 1', 'dkb-release 2'),
-            'header 01': good.replace('dkb-release 1', 'dkb-release 01'),
-            'header with more': good.replace('dkb-release 1', 'dkb-release 1 x'),
-            'header not first': good.replace('dkb-release 1\n', '') + 'dkb-release 1\n',
+            'empty': '', 'header only': 'galaxy-release 1\n', 'header 2': good.replace('galaxy-release 1', 'galaxy-release 2'),
+            'header 01': good.replace('galaxy-release 1', 'galaxy-release 01'),
+            'header with more': good.replace('galaxy-release 1', 'galaxy-release 1 x'),
+            'header not first': good.replace('galaxy-release 1\n', '') + 'galaxy-release 1\n',
             'no launcher line': good.replace(launcher + '\n', ''), 'no tools line': good.replace(tools + '\n', ''),
             'launcher with a fourth word': good.replace(launcher, launcher + ' extra'),
             'tools with a fifth word': good.replace(tools, tools + ' extra'),
@@ -374,10 +374,10 @@ class LauncherBuildTest(unittest.TestCase):
     def test_totk_setup_has_no_download_code(self):
         sys.path.insert(0, str(ROOT / 'tools'))
         import make_release
-        exe = self.build(*make_release.launcher_sources('totk'), name='dkb.exe', game='totk').upper()
+        exe = self.build(*make_release.launcher_sources('totk'), name='galaxy.exe', game='totk').upper()
         self.assertNotIn(b'WINHTTP.DLL', exe)
         self.assertNotIn(b'BCRYPT.DLL', exe)
-        self.assertNotIn('dkb-release.txt'.upper().encode('utf-16-le'), exe)
+        self.assertNotIn('galaxy-release.txt'.upper().encode('utf-16-le'), exe)
 
     def test_dependent_load_flags_are_read_back(self):
         """make_release.check_launcher reads the flag out of the linked exe, so a linker that dropped the option
@@ -568,7 +568,7 @@ class StageTest(unittest.TestCase):
         self.assertEqual(self.stage(files), folder)   # a complete folder is used again
 
     def test_member_leaving_the_folder_is_refused(self):
-        for name in ('DKB-Setup/../../evil.txt', 'Other/file', '/abs/file', 'DKB-Setup/a\\..\\b'):
+        for name in ('Galaxy-Setup/../../evil.txt', 'Other/file', '/abs/file', 'Galaxy-Setup/a\\..\\b'):
             files = Files(self.work.name, extra_members=[(name, b'x')])
             with self.subTest(name), self.assertRaises(UpdateError) as e:
                 self.stage(files)
@@ -579,20 +579,20 @@ class StageTest(unittest.TestCase):
     def test_names_windows_would_change_are_refused(self):
         """Windows drops a trailing dot or space, opens a device for CON or NUL.txt and forbids <>:"|?*: such a member
         would be written under another name than the zip gives, or not at all."""
-        for name in ('DKB-Setup/tools/x.', 'DKB-Setup/tools/x ', 'DKB-Setup/tools/.. /y', 'DKB-Setup/CON',
-                     'DKB-Setup/tools/nul.txt', 'DKB-Setup/Com1.log', 'DKB-Setup/lpt¹', 'DKB-Setup/a<b',
-                     'DKB-Setup/a|b', 'DKB-Setup/a?b', 'DKB-Setup/a*b', 'DKB-Setup/a"b', 'DKB-Setup/a\x01b',
-                     'DKB-Setup/conin$'):
+        for name in ('Galaxy-Setup/tools/x.', 'Galaxy-Setup/tools/x ', 'Galaxy-Setup/tools/.. /y', 'Galaxy-Setup/CON',
+                     'Galaxy-Setup/tools/nul.txt', 'Galaxy-Setup/Com1.log', 'Galaxy-Setup/lpt¹', 'Galaxy-Setup/a<b',
+                     'Galaxy-Setup/a|b', 'Galaxy-Setup/a?b', 'Galaxy-Setup/a*b', 'Galaxy-Setup/a"b', 'Galaxy-Setup/a\x01b',
+                     'Galaxy-Setup/conin$'):
             files = Files(self.work.name, extra_members=[(name, b'x')])
             with self.subTest(name), self.assertRaises(UpdateError) as e:
                 self.stage(files)
             self.assertEqual(e.exception.id, 'update.zip_bad')
             self.assert_untouched()
-        for fine in ('DKB-Setup/console.txt', 'DKB-Setup/CONFIG', 'DKB-Setup/com10', 'DKB-Setup/.hidden', 'DKB-Setup/a b'):
-            self.assertIsNotNone(update.member_path(fine, 'DKB-Setup'), fine)
+        for fine in ('Galaxy-Setup/console.txt', 'Galaxy-Setup/CONFIG', 'Galaxy-Setup/com10', 'Galaxy-Setup/.hidden', 'Galaxy-Setup/a b'):
+            self.assertIsNotNone(update.member_path(fine, 'Galaxy-Setup'), fine)
 
     def test_zip_that_unpacks_past_the_limit_is_refused(self):
-        files = Files(self.work.name, extra_members=[('DKB-Setup/big.bin', b'\0' * (1 << 20))])
+        files = Files(self.work.name, extra_members=[('Galaxy-Setup/big.bin', b'\0' * (1 << 20))])
         with patch.object(update, 'UNPACK_FLOOR', 1 << 19), patch.object(update, 'UNPACK_RATIO', 0):   # a 512 KiB cap
             with self.assertRaises(UpdateError) as e:
                 self.stage(files)
@@ -695,13 +695,13 @@ class SwitchTest(unittest.TestCase):
             if polls == 2:
                 update.confirm_start(self.base, 'v0.5.0')
             return None
-        result = update.start_version(self.base, 'v0.5.0', self.base / 'DKB-Launcher.exe', ('--lang', 'en'),
+        result = update.start_version(self.base, 'v0.5.0', self.base / 'Galaxy-Launcher.exe', ('--lang', 'en'),
                                       spawn=self.spawn(confirm, seen), sleep=lambda s: None)
         self.assertEqual(result, 'started')
         cmd, cwd = seen[0]
         self.assertEqual(cmd[1:3], ['-m', 'installer.gui'])
         self.assertIn('--after-update', cmd)
-        self.assertEqual(cmd[cmd.index('--launcher') + 1], str(self.base / 'DKB-Launcher.exe'))
+        self.assertEqual(cmd[cmd.index('--launcher') + 1], str(self.base / 'Galaxy-Launcher.exe'))
         self.assertEqual(cwd, str(self.base / 'versions' / 'v0.5.0'))
 
     def test_new_version_that_fails_leaves_the_old_one_current(self):
@@ -765,9 +765,9 @@ class LauncherTest(unittest.TestCase):
         self.work = tempfile.TemporaryDirectory()
         self.dir = Path(self.work.name) / 'Игры DKB'
         self.dir.mkdir()
-        self.launcher = self.dir / 'DKB-Launcher.exe'
+        self.launcher = self.dir / 'Galaxy-Launcher.exe'
         self.launcher.write_bytes(b'MZ old')
-        self.new = self.dir / 'new-DKB-Setup.exe'
+        self.new = self.dir / 'new-Galaxy-Setup.exe'
         self.new.write_bytes(b'MZ new')
 
     def tearDown(self):
@@ -789,40 +789,40 @@ class LauncherTest(unittest.TestCase):
 
     def test_replaced_in_one_rename_when_not_running(self):
         """launcher.c has exited when the window replaces it: the copy takes its name at once, with no moment in which
-        no DKB-Launcher.exe exists."""
+        no Galaxy-Launcher.exe exists."""
         patcher, calls = self.failing_replace()
         with patcher:
             self.assertTrue(update.replace_launcher(self.launcher, self.new))
-        self.assertEqual(calls, [('DKB-Launcher.exe.new', 'DKB-Launcher.exe')])
+        self.assertEqual(calls, [('Galaxy-Launcher.exe.new', 'Galaxy-Launcher.exe')])
         self.assertEqual(self.launcher.read_bytes(), b'MZ new')
-        self.assertEqual(self.names(), ['DKB-Launcher.exe', 'new-DKB-Setup.exe'])
+        self.assertEqual(self.names(), ['Galaxy-Launcher.exe', 'new-Galaxy-Setup.exe'])
         self.assertFalse(update.replace_launcher(self.launcher, self.new))   # already the same
 
     def test_running_launcher_is_renamed_away(self):
         patcher, calls = self.failing_replace(1)   # a running exe cannot be replaced, only renamed
         with patcher:
             self.assertTrue(update.replace_launcher(self.launcher, self.new))
-        self.assertEqual(calls[1:], [('DKB-Launcher.exe', 'DKB-Launcher.exe.old'),
-                                     ('DKB-Launcher.exe.new', 'DKB-Launcher.exe')])
+        self.assertEqual(calls[1:], [('Galaxy-Launcher.exe', 'Galaxy-Launcher.exe.old'),
+                                     ('Galaxy-Launcher.exe.new', 'Galaxy-Launcher.exe')])
         self.assertEqual(self.launcher.read_bytes(), b'MZ new')
-        self.assertEqual((self.dir / 'DKB-Launcher.exe.old').read_bytes(), b'MZ old')
-        self.assertFalse((self.dir / 'DKB-Launcher.exe.new').exists())
+        self.assertEqual((self.dir / 'Galaxy-Launcher.exe.old').read_bytes(), b'MZ old')
+        self.assertFalse((self.dir / 'Galaxy-Launcher.exe.new').exists())
         update.clean_old_launcher(self.launcher)
-        self.assertFalse((self.dir / 'DKB-Launcher.exe.old').exists())
+        self.assertFalse((self.dir / 'Galaxy-Launcher.exe.old').exists())
 
     def test_failed_rename_puts_the_old_launcher_back(self):
         patcher, _ = self.failing_replace(1, 3)
         with patcher, self.assertRaises(PermissionError):
             update.replace_launcher(self.launcher, self.new)
         self.assertEqual(self.launcher.read_bytes(), b'MZ old')
-        self.assertEqual(self.names(), ['DKB-Launcher.exe', 'new-DKB-Setup.exe'])
+        self.assertEqual(self.names(), ['Galaxy-Launcher.exe', 'new-Galaxy-Setup.exe'])
 
     def test_launcher_that_cannot_be_renamed_leaves_no_copy(self):
         patcher, _ = self.failing_replace(1, 2)   # a folder where renaming is refused
         with patcher, self.assertRaises(PermissionError):
             update.replace_launcher(self.launcher, self.new)
         self.assertEqual(self.launcher.read_bytes(), b'MZ old')
-        self.assertEqual(self.names(), ['DKB-Launcher.exe', 'new-DKB-Setup.exe'])
+        self.assertEqual(self.names(), ['Galaxy-Launcher.exe', 'new-Galaxy-Setup.exe'])
 
     def test_only_an_exe_is_replaced(self):
         other = self.dir / 'notes.txt'
@@ -838,7 +838,7 @@ class WindowLogicTest(unittest.TestCase):
         from installer import guilogic
         self.g = guilogic
         self.work = tempfile.TemporaryDirectory()
-        self.base = Path(self.work.name) / 'DKB-Recomp'
+        self.base = Path(self.work.name) / 'Galaxy-Recomp'
 
     def tearDown(self):
         self.work.cleanup()
@@ -863,27 +863,27 @@ class WindowLogicTest(unittest.TestCase):
         self.assertIsNone(self.g.install_state(str(dest)))
         self.assertIsNone(self.g.install_state(''))
         dest.mkdir()
-        (dest / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': {'check': {}}}), encoding='utf-8')
+        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': {'check': {}}}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'unfinished')
-        (dest / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
+        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'unfinished')   # no game exe yet
         (dest / self.g.GAME_EXE).write_bytes(b'')
         self.assertEqual(self.g.install_state(str(dest)), 'ready')
         steps = {'compile': {'finished': '2026-11-18T10:00:00Z'}, 'dkb_verify': {'finished': '2026-11-18T10:05:00Z'}}
-        (dest / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
+        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'ready')
         # A later setup run that reran only steps the check does not depend on: the runner skips the check, the run is
         # finished and Play must stay (it once stayed off for good, since every later run skipped the check again)
         for later in ('dkb_shaders', 'dkb_wide', 'dkb_prompts', 'dkb_data'):
             steps[later] = {'finished': '2026-11-19T08:00:00Z'}
-        (dest / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
+        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'ready')
         steps['compile']['finished'] = '2026-11-19T09:00:00Z'   # an update recompiled; its check did not finish
-        (dest / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
+        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'unfinished')
         steps['compile']['finished'] = '2026-11-18T10:00:00Z'
         steps['dkb_translator'] = {'finished': '2026-11-19T09:00:00Z'}   # so did a new translator
-        (dest / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
+        (dest / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': steps}), encoding='utf-8')
         self.assertEqual(self.g.install_state(str(dest)), 'unfinished')
 
     def test_verify_inputs_are_the_check_steps_key(self):
@@ -953,7 +953,7 @@ class CheckReleaseTest(unittest.TestCase):
         zip_path.unlink()
         with self.assertRaisesRegex(self.c.ReleaseError, 'not among'):
             self.c.check(self.dist, 'v0.5.0')
-        (self.dist / update.MANIFEST).write_text('dkb-release 2\n')
+        (self.dist / update.MANIFEST).write_text('galaxy-release 2\n')
         with self.assertRaisesRegex(self.c.ReleaseError, 'not one the launcher reads'):
             self.c.check(self.dist, 'v0.5.0')
 
@@ -1014,11 +1014,11 @@ class ReleaseToolTest(unittest.TestCase):
                 self.assertFalse([c for c in link if c.startswith('-D') or c.startswith('-l')])
 
     def test_manifest_and_launcher_beside_the_zip(self):
-        folder = Path(self.work.name) / 'DKB-Setup'
+        folder = Path(self.work.name) / 'Galaxy-Setup'
         folder.mkdir()
-        (folder / 'DKB-Setup.exe').write_bytes(b'MZ launcher')
+        (folder / 'Galaxy-Setup.exe').write_bytes(b'MZ launcher')
         semver = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
-        zip_path = Path(self.work.name) / f'DKB-Setup-{semver}+abc1234-windows.zip'
+        zip_path = Path(self.work.name) / f'Galaxy-Setup-{semver}+abc1234-windows.zip'
         zip_path.write_bytes(b'PK zip')
         with patch.object(self.m, 'GAME', 'dkb'), patch.object(self.m, 'version', return_value=semver + '+abc1234'), \
                 patch('builtins.print'):
@@ -1026,7 +1026,7 @@ class ReleaseToolTest(unittest.TestCase):
         manifest = update.parse_manifest((zip_path.parent / update.MANIFEST).read_bytes())
         self.assertEqual((manifest.tag, manifest.version), ('v' + semver, semver + '+abc1234'))
         self.assertEqual(manifest.tools.sha256, sha(b'PK zip'))
-        self.assertEqual(manifest.tools.top, 'DKB-Setup')
+        self.assertEqual(manifest.tools.top, 'Galaxy-Setup')
         self.assertEqual((zip_path.parent / self.m.LAUNCHER).read_bytes(), b'MZ launcher')
         self.assertEqual(manifest.launcher.sha256, sha(b'MZ launcher'))
 

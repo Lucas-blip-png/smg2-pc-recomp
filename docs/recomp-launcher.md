@@ -3,9 +3,9 @@
 RecompLauncher is a third-party launcher (elripalda/RecompLauncher) that lists recompiled games, downloads their
 releases and runs them. It lists DKB Recomp since [#213](https://github.com/Lucas-blip-png/dkb-pc-recomp/pull/213).
 Every package uses the profile in `tools/release/recomplauncher.json`. Players can set HDR output, the performance
-overlay and the direct mouse camera in the launcher. These settings use the installed game's `game/dkb.ini`.
+overlay and the direct mouse camera in the launcher. These settings use the installed game's `game/galaxy.ini`.
 The Windows installer is separate ([installer.md](installer.md)), and so is
-the project's own Windows launcher, `DKB-Launcher.exe`, which installs and updates the tools from GitHub releases
+the project's own Windows launcher, `Galaxy-Launcher.exe`, which installs and updates the tools from GitHub releases
 ([installer.md](installer.md), "Launcher and updates").
 
 ## How it sets the game up
@@ -22,7 +22,7 @@ The package carries `recomplauncher.json` (source: `tools/release/recomplauncher
    extracted folder, leave both slots empty. Choose the update before the first build if you want 3.2.0.
    Switching an existing 1.0.0 install to 3.2.0 requires a fresh game folder.
 2. Runs `--prepare --source <copy> --dest <package folder>/game`, adding `--update=<file>` and `--dlc=<file or folder>` for the
-   selected add-ons. It uses `DKB-Setup.exe` on Windows, `setup.sh` on Linux or `setup.command` on macOS.
+   selected add-ons. It uses `Galaxy-Setup.exe` on Windows, `setup.sh` on Linux or `setup.command` on macOS.
 3. Starts the installed game. The Windows and bundled Linux installers take `--play <package folder>/game`.
    The Linux and macOS source packages start `play.sh`.
 4. Backs up `game/profile` (the saves).
@@ -31,7 +31,7 @@ The package carries `recomplauncher.json` (source: `tools/release/recomplauncher
 `progress <0..1> <text>` lines for the launcher instead of JSON events. When it fails, its last line is the reason in
 plain words, after `wrong-input game|update|dlc <reason>` when a file the player picked is not one the setup reads, so
 the launcher marks that row and asks for it again. Running the step again resumes or updates the recorded install.
-A `--prepare` run removes `game/.dkb-setup-done` when it starts and writes it last (the profile's `prepare.done`).
+A `--prepare` run removes `game/.galaxy-setup-done` when it starts and writes it last (the profile's `prepare.done`).
 
 Every new release runs the step again. The build keeps the game's ExeFS, its packed RomFS and the DLC in `game/`
 (`prepare.keeps_copy`), so the launcher runs it without `--source` once the copy is gone, and the setup rebuilds from
@@ -58,19 +58,19 @@ terminal inside the package folder: it names what is missing and the command tha
 
 What another frontend can rely on, on every platform (#402):
 
-- **Setup.** `python -m installer` (`setup.sh` on Linux, `setup.command` on macOS, `DKB-Setup.exe` on Windows and the
+- **Setup.** `python -m installer` (`setup.sh` on Linux, `setup.command` on macOS, `Galaxy-Setup.exe` on Windows and the
   AppImage on Linux, which open the setup window but hand the command line to the setup when it holds `--dest`,
   `--source`, `--prepare` or another setup-only option) takes `--source PATH` or `--nup`/`--exefs`/`--romfs`, `--update FILE` and `--dlc FILE|FOLDER` for a `.nup`'s separate update and DLC (a DLC folder, the extracted RomFS or a folder holding `romfs/`, also goes beside game folders), and `--dest DIR`. With `--prepare` it
   prints `progress <0..1> <text>` lines; without, JSON events. Exit codes: 0 done, 1 failed, 2 bad command line,
   3 cancelled. Running it again on the same `--dest` resumes or updates the install. `--dest DIR --clean` deletes the
-  kept build files (generated C, objects, logs) of that install and prints the freed size. `--dest DIR --uninstall` removes the install and its build files but keeps `profile/`, `dkb.ini` and `mods/` (`--delete-saves` removes those too). `--help` lists every option.
-- **Play.** `DKB-Setup.exe --play [DIR]` (or the AppImage) starts the finished game in `DIR`, by default the install
+  kept build files (generated C, objects, logs) of that install and prints the freed size. `--dest DIR --uninstall` removes the install and its build files but keeps `profile/`, `galaxy.ini` and `mods/` (`--delete-saves` removes those too). `--help` lists every option.
+- **Play.** `Galaxy-Setup.exe --play [DIR]` (or the AppImage) starts the finished game in `DIR`, by default the install
   folder the launcher remembers, with no window, waits for it and returns its exit code; 1 when there is no finished
   install there.
-- **Game.** Start `dkb` (`dkb.exe` on Windows) from its own folder. `--set KEY=VALUE`, repeatable, gives a `dkb.ini`
-  key (or a full `DKB_` variable name) a value for that run only, without changing `dkb.ini`; an unknown key
+- **Game.** Start `dkb` (`galaxy.exe` on Windows) from its own folder. `--set KEY=VALUE`, repeatable, gives a `galaxy.ini`
+  key (or a full `DKB_` variable name) a value for that run only, without changing `galaxy.ini`; an unknown key
   exits with code 2. `--version` prints the port version and the game update; `--help` lists the options.
-- **Portable.** Saves (`profile/`), `dkb.ini`, logs (`logs/dkb.log`) and shader caches live beside the executable,
+- **Portable.** Saves (`profile/`), `galaxy.ini`, logs (`logs/galaxy.log`) and shader caches live beside the executable,
   so the install folder can be moved, copied or deleted as a whole ([installer.md](installer.md), the install folder
   layout).
 

@@ -7,7 +7,7 @@ accepts AMD's license, into setup's work folder, since nothing loads it.
 The pack is the folder fsr4fi-pack beside the game, which the game reads when the fsr4fi_pack setting is empty. Setup
 makes it only where it made the pack before or where there is none: a folder it did not make (a pack made by hand from
 a recording, tools/fsr4fi/mkpack.py) is never touched (owner()). Who made the pack, and from what, is kept in the
-step's record in dkb-install.json (KEPT), or, in a game folder setup did not install, in the pack itself (MARK,
+step's record in galaxy-install.json (KEPT), or, in a game folder setup did not install, in the pack itself (MARK,
 setup-made.json), which a later setup into that folder goes by (record_for()).
 
 A player who did not tick the box may put the DLL file in the fsr_dir folder or beside the game, as with the
@@ -36,14 +36,14 @@ from . import state as statefile
 PACK = 'fsr4fi-pack'
 CACHE = 'pipelines.cache'   # the game's pipeline cache in the pack folder (runtime/vk_fsr4fi.c, CACHE_NAME)
 WORK = 'fsr4fi'             # the folder of the DLL file under setup's work folder
-STATE = 'dkb-install.json'  # installer/bananza.py STATE
+STATE = 'galaxy-install.json'  # installer/bananza.py STATE
 STEP = 'dkb_fsr4fi'         # the setup step whose record holds the fields below
 # The fields of the step's record that say who made the pack and from what. The setup step keeps them when it does
 # not make the pack itself: files ({name: size}, the pack setup made), made (made()'s value then), dll_cache (the
 # hash of the DLL file found beside the game or in fsr_dir, by path, size and modification time).
 KEPT = ('files', 'made', 'dll_cache')
 # The same fields in the pack folder, for a pack prepare() made in a game folder setup did not install (no
-# dkb-install.json to keep them in): the mark that the folder is setup's (owner()).
+# galaxy-install.json to keep them in): the mark that the folder is setup's (owner()).
 MARK = 'setup-made.json'
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'   # installer/ and tools/ sit side by side, in a release too
 
@@ -90,7 +90,7 @@ def description_digest(tools):
 
 
 def owner(pack, record):
-    """Who made the folder pack: 'none' (no folder), 'setup' or 'hand'. record: the step's record in dkb-install.json,
+    """Who made the folder pack: 'none' (no folder), 'setup' or 'hand'. record: the step's record in galaxy-install.json,
     or the mark's fields when that has no files (record_for()).
 
     It is setup's when the record lists the files setup made there ('files') and the folder holds no other name but
@@ -152,11 +152,11 @@ def file_sha256(path):
 
 def fsr_dir(dest, environ=None):
     """The fsr_dir setting as the game reads it (runtime/vk_fsr4.c library_dir): DKB_FSR_DIR from the environment, else
-    dkb.ini's fsr_dir. A relative folder is the game folder's, where the launcher starts the game. None when unset."""
+    galaxy.ini's fsr_dir. A relative folder is the game folder's, where the launcher starts the game. None when unset."""
     value = (os.environ if environ is None else environ).get('DKB_FSR_DIR')
     if not value:
         try:
-            value = ini.get_value((Path(dest) / 'dkb.ini').read_text(encoding='utf-8', errors='replace'), 'fsr_dir')
+            value = ini.get_value((Path(dest) / 'galaxy.ini').read_text(encoding='utf-8', errors='replace'), 'fsr_dir')
         except OSError:
             value = None
     if not value:
@@ -165,7 +165,7 @@ def fsr_dir(dest, environ=None):
 
 
 def read_install(dest):
-    """(the install's state, this step's record) of dest/dkb-install.json; (None, {}) when there is none or it cannot be
+    """(the install's state, this step's record) of dest/galaxy-install.json; (None, {}) when there is none or it cannot be
     read."""
     try:
         state = statefile.load(Path(dest), STATE)
@@ -192,7 +192,7 @@ def read_mark(dest):
 
 
 def record_for(dest, record):
-    """The step's record to go by for the pack in dest: record (the step's record in dkb-install.json) when it lists
+    """The step's record to go by for the pack in dest: record (the step's record in galaxy-install.json) when it lists
     the files setup made, else the mark's fields (KEPT only) laid over it, so pack, key and the runner's fields stay.
     Assumptions: the mark was written by prepare() and describes the pack folder it is in, also when copied with it;
     and the install's record, when it has files, is at least as new as a mark beside it, so it wins. Both exist after
@@ -249,7 +249,7 @@ def find_dll(dest, fsr_dir, cache=None):
     for the upscaler's library. (path or None, kind, cache entry or None, detail): kind is missing, pinned, other
     (another size, or the pinned size with another SHA-256), short (less than the pinned size: a copy not finished, or
     another release; nothing is built either way) or unreadable. The file is read only when its size is the pinned
-    one, and not when cache (the record's dll_cache, from dkb-install.json or the mark) has the same path, size and
+    one, and not when cache (the record's dll_cache, from galaxy-install.json or the mark) has the same path, size and
     modification time: the assumption is that a file of the same size and time is the same file (state(cache=False)
     reads it whatever the record says)."""
     _, name, size, sha = fsr4.FG_FILE
@@ -293,7 +293,7 @@ KINDS = {('missing', 'none'): 'absent', ('missing', 'current'): 'ready', ('missi
 
 def state(dest, fsr_dir, tools=None, cache=True):
     """(kind, detail) of the folder dest: absent, ready, foreign, build, unknown-release or unreadable. Reads the
-    folder, its dkb-install.json and the mark (load_record()), writes nothing. detail: dll (the path found, or ''),
+    folder, its galaxy-install.json and the mark (load_record()), writes nothing. detail: dll (the path found, or ''),
     pack, why (for the two refusals), cache (the hash entry to keep in the record, or None). cache=False reads the file
     whatever the record says."""
     tools = Path(tools or TOOLS)
@@ -314,8 +314,8 @@ def prepare(dest, fsr_dir, on_progress=None, tools=None, bin_dir=None):
     state()'s, made for a pack made now, or failed (detail['why'] says why; the old pack, if any, is as it was).
     on_progress('fsr4fi') before the pack is made. bin_dir: where spirv-as and spirv-dis are looked for before PATH.
 
-    The record goes into dkb-install.json when the folder has one, else into the mark in the pack folder (a game folder
-    setup did not install: the game built another way, the DLL file put beside it). Without dkb-install.json the pack
+    The record goes into galaxy-install.json when the folder has one, else into the mark in the pack folder (a game folder
+    setup did not install: the game built another way, the DLL file put beside it). Without galaxy-install.json the pack
     is made only in a folder holding the game. Writes only when something changed, so a second call over a ready
     folder writes nothing."""
     tools = Path(tools or TOOLS)
@@ -363,7 +363,7 @@ def prepare(dest, fsr_dir, on_progress=None, tools=None, bin_dir=None):
     elif in_mark and owner(dest / PACK, record) != 'setup':
         return kind, detail   # a mark in a folder holding another file: someone else's, never written to
     elif install is not None and in_mark:
-        # The folder was set up after the pack was made: the record moves into dkb-install.json (below), so one place
+        # The folder was set up after the pack was made: the record moves into galaxy-install.json (below), so one place
         # holds it, whether or not the hash entry changed.
         if detail['cache']:
             record = dict(record, dll_cache=detail['cache'])

@@ -4,7 +4,7 @@
 
 Please report security problems privately, not in a public issue: open the repository's **Security** tab and choose
 **Report a vulnerability** (GitHub private vulnerability reporting). Say what is affected, how to reproduce it and
-which build you used (`dkb.exe --version`, or the commit).
+which build you used (`galaxy.exe --version`, or the commit).
 
 You should get a first answer within a few days. Once a fix is on `galaxy`, the report is published with credit to
 you, unless you ask not to be named.

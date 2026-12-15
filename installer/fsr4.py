@@ -2,7 +2,7 @@
 AMD's own repository when the user asks for them and accepts AMD's license, never shipped with this project.
 
 runtime/vk_fsr4.c loads amd_fidelityfx_loader_vk.dll and amd_fidelityfx_upscaler_vk.dll from fsr_dir or from the folder
-of dkb.exe. They come only as prebuilt, signed binaries; there is no source for them, so a GPL program does not carry
+of galaxy.exe. They come only as prebuilt, signed binaries; there is no source for them, so a GPL program does not carry
 them. AMD gives its terms per SDK release: docs/license.md puts what it does not list under AMD's binary-only license
 (no reverse engineering), and lists the signedbin libraries among the MIT files in v2.1.0 to v2.4.0 (v2.4.0 is the first
 release with the Vulkan ones). So the release is pinned (TAG) and so is each file's SHA-256, the license among them: the
@@ -81,7 +81,7 @@ def _get(url, size, sha, out, progress=None, base=None):
         raise FetchError(out.name, f'{got} bytes with SHA-256 {h.hexdigest()}, expected {size} bytes with {sha}')
     try:
         os.replace(part, out)
-    except OSError as e:   # the old file in use (dkb.exe running) or the folder not writable
+    except OSError as e:   # the old file in use (galaxy.exe running) or the folder not writable
         part.unlink(missing_ok=True)
         raise FetchError(out.name, str(e)) from e
 

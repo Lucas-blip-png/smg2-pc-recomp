@@ -33,15 +33,15 @@ from . import renhdrum
 from .events import LauncherReporter, Reporter, render
 from .runner import Context, InstallError, Step, run_steps
 
-STATE = 'dkb-install.json'
+STATE = 'galaxy-install.json'
 OWNER = '.dkb-setup-owner.json'
 DEST_OWNER = '.dkb-install-owner.json'
 SAVES_OWNER = '.dkb-saves-owner.json'
-KEPT_SAVES = ('profile', 'dkb.ini', 'mods')
+KEPT_SAVES = ('profile', 'galaxy.ini', 'mods')
 NESTED = '.dkb-setup'   # the work folder's parent: beside the install folder, or inside it for the AppImage
 # Written last by a --prepare run that finished, and removed when the next one starts: RecompLauncher's prepare.done
 # (recomplauncher.json), so a run that stopped, or a game built before this file existed, counts as not set up
-PREPARE_DONE = '.dkb-setup-done'
+PREPARE_DONE = '.galaxy-setup-done'
 GAME = 'dkb100'
 TARGETS = (GAME, 'dkb458752')   # 1.0.0 and 3.2.0 (title version 458752); tools/data/expected-<target>.json
 NUP_SELECT = ('latest', 'base')
@@ -120,8 +120,8 @@ def plain_tree(root):
 def plain_destination(dest, dlls=()):
     # profile/ and caches belong to the player and are never traversed or written by setup.
     files = (STATE, STATE + '.tmp', DEST_OWNER, DEST_OWNER + '.tmp', SAVES_OWNER, '.dkb-setup.lock', PREPARE_DONE, PREPARE_DONE + '.tmp',
-             'dkb.ini', 'dkb.ini.tmp', 'totk.ini',
-             'totk.ini.tmp', 'romfs-index.bin', 'seed-nvn2.bin', 'dkb' + EXE, 'dkb_xlate' + EXE, 'dkb_xlate.id', *(p.name for p in dlls))
+             'galaxy.ini', 'galaxy.ini.tmp', 'totk.ini',
+             'totk.ini.tmp', 'romfs-index.bin', 'seed-nvn2.bin', 'galaxy' + EXE, 'dkb_xlate' + EXE, 'dkb_xlate.id', *(p.name for p in dlls))
     for name in ('exefs', 'romfs', *WIDE_FOLDERS, *PROMPT_ARGS, *XBOX_PROMPT_ARGS, KEYBOARD_FOLDER,
                  *files, *(name + '.setup-part' for name in files)):
         plain_tree(dest / name)
@@ -387,7 +387,7 @@ def tree_key(base):
 
 
 def prebuilt_runtime(layout):
-    """The release's runtime/libdkbrt.a, built with the folder's toolchain and sysroot, or None: a checkout compiles
+    """The release's runtime/libgalaxyrt.a, built with the folder's toolchain and sysroot, or None: a checkout compiles
     runtime/ from source, and so does a source package that carries no library."""
     return layout.runtime_lib if not layout.dev and layout.runtime_lib.is_file() else None
 
@@ -749,7 +749,7 @@ def preflight(layout, options, dest, temp, rep):
                            layout.tools / 'dkb_wide_layout.py', layout.tools / 'ultrawide_layout.py',
                            layout.tools / 'dkb_ps_prompts.py', layout.tools / 'data' / f'expected-{game}.json')
                if not p.is_file()]
-    # The release compiles nvn2_lower.cpp into libdkbrt.a, so it is not needed when the library is present.
+    # The release compiles nvn2_lower.cpp into libgalaxyrt.a, so it is not needed when the library is present.
     if prebuilt_runtime(layout) is None and not (layout.runtime / 'nvn2_lower.cpp').is_file():
         missing.append(layout.runtime / 'nvn2_lower.cpp')
     if layout.deps:
@@ -1159,7 +1159,7 @@ class Data(Step):
 
     def in_place_nup(self, ctx, stage):
         """Install the index.json and romfs-nup.bin tools/extract_nup.py --map wrote, after checking that they list the
-        files of the preflight; romfs_nup in dkb.ini points the game at the map and the installed romfs.bin, if any, is
+        files of the preflight; romfs_nup in galaxy.ini points the game at the map and the installed romfs.bin, if any, is
         removed. The add-on folders come from the same run as in the packed install."""
         romfs = stage / 'romfs'
         manifest = json.loads((romfs / 'index.json').read_text(encoding='utf-8'))
@@ -1206,7 +1206,7 @@ class Data(Step):
 
     def in_place(self, ctx, stage, romfs):
         """index.json of the folder as dkb_pack_romfs.py would pack it (the offsets only size the index), with each
-        file's SHA-256 from preflight, and romfs_dir in dkb.ini; the installed romfs.bin, if any, is removed."""
+        file's SHA-256 from preflight, and romfs_dir in galaxy.ini; the installed romfs.bin, if any, is removed."""
         entries, off = [], 0
         for e in ctx.info['files']:
             off += -off % 16
@@ -1229,13 +1229,13 @@ class Data(Step):
                 'romfs_data_format': ctx.info['romfs_data_format'],
                 'index_sha256': sha256(ctx.dest / 'romfs' / 'index.json')}
 def set_romfs_dir(ctx, folder, nup=None):
-    """romfs_dir and romfs_nup in dkb.ini: the folder, or the map of .nup files, the game reads in place; None removes
+    """romfs_dir and romfs_nup in galaxy.ini: the folder, or the map of .nup files, the game reads in place; None removes
     the key. Neither is set for the packed image, and one mode never leaves the other's key behind."""
-    for name in ('dkb.ini', 'dkb.ini.tmp', 'totk.ini'):
+    for name in ('galaxy.ini', 'galaxy.ini.tmp', 'totk.ini'):
         ensure_plain(ctx.dest / name)
-    if folder or nup or (ctx.dest / 'dkb.ini').is_file() or (ctx.dest / 'totk.ini').is_file():
+    if folder or nup or (ctx.dest / 'galaxy.ini').is_file() or (ctx.dest / 'totk.ini').is_file():
         ctx.dest.mkdir(parents=True, exist_ok=True)
-        ini.write(ctx.dest, None, ctx.layout.ini_example, 'dkb.ini', fallback='totk.ini',
+        ini.write(ctx.dest, None, ctx.layout.ini_example, 'galaxy.ini', fallback='totk.ini',
                   change=lambda text: ini.set_value(ini.set_value(text, 'romfs_dir', folder, 'files'),
                                                     'romfs_nup', nup, 'files'))
 
@@ -1416,7 +1416,7 @@ class Compile(Step):
                       sha256(lib) if lib else 'runtime-from-source')
 
     def current(self, ctx, record):
-        exe = ctx.dest / ('dkb' + EXE)
+        exe = ctx.dest / ('galaxy' + EXE)
         try:
             return (exe.is_file() and sha256(exe) == record.get('sha256') and
                     sha256(ctx.dest / 'romfs-index.bin') == record.get('index_sha256') and
@@ -1440,15 +1440,15 @@ class Compile(Step):
         if ctx.layout.sysroot:
             args += ['--sysroot', ctx.layout.sysroot]
         run_tool(ctx, self.id, args)
-        for p in (out / ('dkb' + EXE), out / 'romfs-index.bin', *ctx.layout.dlls):
+        for p in (out / ('galaxy' + EXE), out / 'romfs-index.bin', *ctx.layout.dlls):
             copy_file(p, ctx.dest / p.name)
-        return {'sha256': sha256(ctx.dest / ('dkb' + EXE)), 'index_sha256': sha256(ctx.dest / 'romfs-index.bin')}
+        return {'sha256': sha256(ctx.dest / ('galaxy' + EXE)), 'index_sha256': sha256(ctx.dest / 'romfs-index.bin')}
 
 
 class Shaders(Step):
     """Translate every shader stage in the game's files into the shader cache, so no draw waits for a first translation.
 
-    tools/dkb_shader_census.py lists the stages (RomFS) into seed-nvn2.bin and dkb.exe --translate-shaders lowers and
+    tools/dkb_shader_census.py lists the stages (RomFS) into seed-nvn2.bin and galaxy.exe --translate-shaders lowers and
     translates them. The cache belongs to the player and survives later steps (the verify step folds it into
     shader-cache.pack); the 187 MiB seed pack is removed again."""
     id = 'dkb_shaders'
@@ -1465,14 +1465,14 @@ class Shaders(Step):
         run_tool(ctx, self.id, [ctx.layout.python, ctx.layout.tools / 'dkb_shader_census.py', '--version', ctx.info['game'],
                                 '--romfs', ctx.dest / 'romfs', '--out', ctx.dest], name=f'{self.id}-census')
         try:
-            run_tool(ctx, self.id, [ctx.dest / ('dkb' + EXE), '--translate-shaders'], cwd=ctx.dest)
+            run_tool(ctx, self.id, [ctx.dest / ('galaxy' + EXE), '--translate-shaders'], cwd=ctx.dest)
         finally:
             pack.unlink(missing_ok=True)
         # The driver pipeline libraries are an optimisation: a driver that crashes building them (nvgpucomp64.dll on
         # NVIDIA 621.01) must not fail the step, or every retry would crash again.
         libraries = True
         try:
-            run_tool(ctx, self.id, [ctx.dest / ('dkb' + EXE), '--warm-shaders'], cwd=ctx.dest,
+            run_tool(ctx, self.id, [ctx.dest / ('galaxy' + EXE), '--warm-shaders'], cwd=ctx.dest,
                      name=f'{self.id}-warm')
         except InstallError as error:
             if error.id != 'dkb.tool_failed':   # a path-safety rejection still stops the install
@@ -1541,10 +1541,10 @@ class WideLayouts(Step):
 
 
 def bind_lines(ctx):
-    """The bind_ lines of the install's dkb.ini, in order because later bindings can override earlier ones.
-    Ignore bind_skip, which is no key binding. No dkb.ini means the default keys."""
+    """The bind_ lines of the install's galaxy.ini, in order because later bindings can override earlier ones.
+    Ignore bind_skip, which is no key binding. No galaxy.ini means the default keys."""
     try:
-        text = (ctx.dest / 'dkb.ini').read_text(encoding='utf-8-sig', errors='replace')
+        text = (ctx.dest / 'galaxy.ini').read_text(encoding='utf-8-sig', errors='replace')
     except OSError:
         return []
     return [line for line in map(str.strip, text.splitlines())
@@ -1556,7 +1556,7 @@ class PadPrompts(Step):
     id = 'dkb_prompts'
 
     def variants(self, ctx):
-        ini_file = ctx.dest / 'dkb.ini'
+        ini_file = ctx.dest / 'galaxy.ini'
         return {KEYBOARD_FOLDER: ('--keyboard', str(ini_file) if ini_file.is_file() else '')}
 
     def key(self, ctx):
@@ -1638,7 +1638,7 @@ def renhdrum_platform():
 
 
 class Fsr4(Step):
-    """AMD FSR 4's Vulkan libraries next to dkb.exe (installer/fsr4.py), only when the user asked for them and accepted
+    """AMD FSR 4's Vulkan libraries next to galaxy.exe (installer/fsr4.py), only when the user asked for them and accepted
     AMD's license of the pinned release: --fsr4 accept (the window asks first), recorded as state['fsr4'] = that release
     so a later setup keeps them. --fsr4 off stops fetching them; files already there stay, and upscaler = fsr4 is still
     the user's choice either way. A failed download warns and setup goes on with FSR 3.1; the next setup tries again."""
@@ -1879,10 +1879,10 @@ class Prepare(Step):
         return record.get('selftest') is True
 
     def run(self, ctx):
-        for name in ('dkb.ini', 'dkb.ini.tmp', 'totk.ini'):
+        for name in ('galaxy.ini', 'galaxy.ini.tmp', 'totk.ini'):
             ensure_plain(ctx.dest / name)
-        ini.write(ctx.dest, ctx.state['lang'], ctx.layout.ini_example, 'dkb.ini', fallback='totk.ini')
-        run_tool(ctx, self.id, [ctx.dest / ('dkb' + EXE), '--selftest'])
+        ini.write(ctx.dest, ctx.state['lang'], ctx.layout.ini_example, 'galaxy.ini', fallback='totk.ini')
+        run_tool(ctx, self.id, [ctx.dest / ('galaxy' + EXE), '--selftest'])
         # One shader-cache.pack instead of four loose files per shader (about 118,000 files on 3.2.0, which take half an
         # hour to delete on Windows). The runtime reads the pack first and the loose files after it (gfx_shader.c, cache
         # pack). Only a speed-up for copying and deleting, so a failure here is a warning.
@@ -2256,7 +2256,7 @@ def main(options):
         unpack_mod_zips(dest, rep)   # before the steps: a zip's code patches count in this run
         steps = all_steps()
         rep.emit('start', release=layout.release, mode=ctx.mode, dev=layout.dev, dest=str(dest), log=str(log),
-                 game=info['game'], game_exe='dkb' + EXE, steps=[s.id for s in steps])
+                 game=info['game'], game_exe='galaxy' + EXE, steps=[s.id for s in steps])
         result = run_steps(steps, ctx)
     except InstallError as e:
         rep.error(e.id, e.params)

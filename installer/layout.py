@@ -7,11 +7,11 @@ Release (docs/installer.md "Release layout"), root = the unpacked folder:
     recomp/, tools/         the lifter and the scripts; recomp/patches-<v>.txt, tools/data/expected-v<version>.json for
                             each supported update (SUPPORTED)
     llvm/                   llvm-mingw (bin/clang.exe)
-    runtime/                libdkbrt.a, the headers, install-side sources (romfs.c, patches.c, ov_zstd.c) and dkb.ico; runtime/deps/ holds
+    runtime/                libgalaxyrt.a, the headers, install-side sources (romfs.c, patches.c, ov_zstd.c) and galaxy.ico; runtime/deps/ holds
                             include/ + lib/ of Vulkan, SDL3, Opus, libvpx and VMA (build_game.py --deps)
     bin/                    dkb_xlate.exe (+ dkb_xlate.id), hactool.exe, ninja.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll
     data/shader_list.tsv    the MacNativeGames shader list
-    dkb.ini.example
+    galaxy.ini.example
     VERSION                 the release version, one line
     temp/                   the default temp folder (created)
 
@@ -21,7 +21,7 @@ against), runtime/deps/ with include/ and the static Opus, libvpx and zstd, bin/
 
 Dev mode, root = a repository checkout (no python/python.exe): build/py314-embed/py/python.exe (the embeddable
 Python the release ships, with the same packages), else this Python; toolchain/llvm-mingw-*/ and toolchain/deps-mingw;
-runtime/ as the sources with build/install-rtlib/libdkbrt.a (tools/build_game.py --make-runtime-lib --out
+runtime/ as the sources with build/install-rtlib/libgalaxyrt.a (tools/build_game.py --make-runtime-lib --out
 build/install-rtlib); MSYS2 UCRT64 ninja.exe; toolchain/hactool; build/xlate/dkb_xlate.exe; the shader list from
 refs/MacNativeGames; build/install-temp. The version is VERSION with -dev and the commit: 0.1.0-dev+973c626. On Linux,
 dev mode takes clang, lld and ninja from PATH and the system's libraries (no deps folder, no SDL3 copy).
@@ -55,7 +55,7 @@ class Layout:
     llvm: Path            # llvm-mingw tree; on Linux the tree with bin/clang (a release's, or the system's /usr)
     deps: Path | None     # include/ and lib/ for the link; None: the system's (Linux dev mode)
     runtime: Path         # runtime headers and install-side sources
-    runtime_lib: Path     # libdkbrt.a
+    runtime_lib: Path     # libgalaxyrt.a
     ninja: Path
     hactool: Path
     xlate: Path           # dkb_xlate.exe; a dkb_xlate.id beside it is copied too
@@ -108,12 +108,12 @@ def release_layout(root):
         python=release_python(root),
         tools=root / 'tools', recomp=root / 'recomp',
         llvm=root / 'llvm', deps=root / 'runtime' / 'deps', runtime=root / 'runtime',
-        runtime_lib=root / 'runtime' / 'libdkbrt.a',
+        runtime_lib=root / 'runtime' / 'libgalaxyrt.a',
         ninja=root / 'bin' / ('ninja' + EXE), hactool=root / 'bin' / ('hactool' + EXE),
         xlate=root / 'bin' / ('dkb_xlate' + EXE),
         dlls=(root / 'bin' / 'SDL3.dll', root / 'bin' / 'libopus-0.dll') if WIN else (root / 'bin' / 'libSDL3.so.0',),
         shader_list=root / 'data' / 'shader_list.tsv',
-        ini_example=root / 'dkb.ini.example',
+        ini_example=root / 'galaxy.ini.example',
         # Linux: None, the install folder's .setup-temp (installer/cli.py): the AppImage is mounted read-only, and on
         # a Steam Deck /home is often too full for the generated C while the install folder is on the SD card
         temp=root / 'temp' if WIN else None,
@@ -134,11 +134,11 @@ def dev_layout(root):
         python=embed if embed.is_file() else Path(sys.executable),
         tools=root / 'tools', recomp=root / 'recomp',
         llvm=trees[-1] if trees else root / 'toolchain' / 'llvm-mingw-missing', deps=deps,
-        runtime=root / 'runtime', runtime_lib=root / 'build' / 'install-rtlib' / 'libdkbrt.a',
+        runtime=root / 'runtime', runtime_lib=root / 'build' / 'install-rtlib' / 'libgalaxyrt.a',
         ninja=UCRT / ('ninja' + EXE), hactool=root / 'toolchain' / 'hactool' / ('hactool' + EXE),
         xlate=root / 'build' / 'xlate' / ('dkb_xlate' + EXE),
         dlls=tuple(sorted((deps / 'bin').glob('*.dll'))),
-        shader_list=None, ini_example=root / 'dkb.ini.example', temp=root / 'build' / 'install-temp')
+        shader_list=None, ini_example=root / 'galaxy.ini.example', temp=root / 'build' / 'install-temp')
 
 
 def dev_commit(root):
@@ -157,10 +157,10 @@ def dev_layout_posix(root):
         root=root, dev=True, release=f'{semver}-dev+{dev_commit(root) or "unknown"}',
         python=Path(sys.executable), tools=root / 'tools', recomp=root / 'recomp',
         llvm=Path(clang).parent.parent if clang else root / 'toolchain' / 'clang-missing', deps=None,
-        runtime=root / 'runtime', runtime_lib=root / 'build' / 'install-rtlib' / 'libdkbrt.a',
+        runtime=root / 'runtime', runtime_lib=root / 'build' / 'install-rtlib' / 'libgalaxyrt.a',
         ninja=Path(ninja) if ninja else root / 'toolchain' / 'ninja-missing',
         hactool=root / 'toolchain' / 'hactool' / 'hactool', xlate=root / 'build' / 'xlate' / 'dkb_xlate',
-        shader_list=None, ini_example=root / 'dkb.ini.example', temp=root / 'build' / 'install-temp')
+        shader_list=None, ini_example=root / 'galaxy.ini.example', temp=root / 'build' / 'install-temp')
 
 
 def find(root=None):

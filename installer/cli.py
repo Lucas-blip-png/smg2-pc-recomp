@@ -152,8 +152,8 @@ def main(argv=None):
     ap.add_argument('--clean', action='store_true',
                     help='Bananza: delete the kept build files (generated C, objects, logs) of the install in --dest')
     ap.add_argument('--uninstall', action='store_true',
-                    help='Bananza: remove the install in --dest and its build files; keeps profile/ and dkb.ini')
-    ap.add_argument('--delete-saves', action='store_true', help='with --uninstall: also delete profile/ and dkb.ini')
+                    help='Bananza: remove the install in --dest and its build files; keeps profile/ and galaxy.ini')
+    ap.add_argument('--delete-saves', action='store_true', help='with --uninstall: also delete profile/ and galaxy.ini')
     ap.add_argument('--game', choices=('bananza', 'totk'), help='game profile (.nup and folder inputs select Bananza)')
     ap.add_argument('--nup', type=Path, action='append',
                     help='Bananza .nup container (base 1.0.0, with or without update 3.2.0). Repeat it to give the base, '
@@ -165,8 +165,8 @@ def main(argv=None):
     ap.add_argument('--romfs', type=Path, help='Bananza loose RomFS folder or packed romfs.bin/index.json folder')
     ap.add_argument('--romfs-in-place', action='store_true',
                     help='Bananza: the game reads the --romfs folder where it is instead of a 9 GB packed copy in the '
-                         'install; the folder must stay there (romfs_dir in dkb.ini). With --nup the game reads the files out '
-                         'of the .nup files, which must stay there (romfs_nup in dkb.ini; not for .nx)')
+                         'install; the folder must stay there (romfs_dir in galaxy.ini). With --nup the game reads the files out '
+                         'of the .nup files, which must stay there (romfs_nup in galaxy.ini; not for .nx)')
     ap.add_argument('--source', type=Path,
                     help='Bananza: a .nup file or a folder containing exefs/ and romfs/. With a file, '
                          'add --nup for each separately dumped update or add-on')
@@ -181,7 +181,7 @@ def main(argv=None):
     ap.add_argument('--translator', type=Path, help='prebuilt translator, with matching .id beside it')
     ap.add_argument('--dotnet', type=Path, help='portable .NET 10 dotnet executable, when building the translator')
     ap.add_argument('--fsr4', choices=('accept', 'off'),
-                    help='Bananza: accept: fetch AMD FSR 4 (FidelityFX SDK, installer/fsr4.py) next to dkb.exe, having '
+                    help='Bananza: accept: fetch AMD FSR 4 (FidelityFX SDK, installer/fsr4.py) next to galaxy.exe, having '
                          f'read and accepted AMD\'s license of that release, {fsr4.PAGE}; off: stop fetching it')
     ap.add_argument('--fsr4fi', choices=('accept', 'off'),
                     help='Bananza, Linux: accept: fetch AMD\'s frame generation library (installer/fsr4.py) into the '
@@ -275,7 +275,7 @@ def main(argv=None):
     # --prepare is RecompLauncher's step, which only Bananza's recomplauncher.json declares: a run without the copy
     # (prepare.keeps_copy) on a folder that has no finished state yet is the Bananza setup asking for the copy too
     if (args.game == 'bananza' or args.nup or args.addons or args.dlc_dirs or args.nup_package or args.exefs or args.romfs or
-            (args.game is None and (args.dest / 'dkb-install.json').is_file()) or (args.prepare and not totk)):
+            (args.game is None and (args.dest / 'galaxy-install.json').is_file()) or (args.prepare and not totk)):
         if args.game == 'totk':
             ap.error('--nup/--exefs/--romfs require --game bananza')
         from .bananza import main as bananza_main

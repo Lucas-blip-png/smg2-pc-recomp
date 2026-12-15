@@ -23,7 +23,7 @@ launcher (play_now) warms the shaders, then prepares, then starts the game, also
 before_play.
 
 A game folder setup did not install (BareFolderTest, a test per row of the plan's case table): prepare() makes the pack
-where the game is, keeps its record in the pack (fsr4fi.MARK) and never makes up a dkb-install.json; a broken mark, a
+where the game is, keeps its record in the pack (fsr4fi.MARK) and never makes up a galaxy-install.json; a broken mark, a
 link or another file leaves the folder alone; owner() against a plainly written reference over random folders.
 """
 import contextlib
@@ -337,7 +337,7 @@ NAME = 'amd_fidelityfx_framegeneration_vk.dll'
 
 
 class DropIn(Base):
-    """A folder setup installed (dkb-install.json), with the DLL file put in by hand; file_sha256 counted."""
+    """A folder setup installed (galaxy-install.json), with the DLL file put in by hand; file_sha256 counted."""
     def setUp(self):
         super().setUp()
         self.n = 0
@@ -454,10 +454,10 @@ class StateTest(DropIn):
         self.assertEqual(fsr4fi.state(self.dest, self.fsr, ROOT / 'tools', cache=False)[0], 'unknown-release')
 
     def test_fsr_dir_setting(self):
-        # runtime/cfg.c's reading of dkb.ini: case, an optional DKB_ prefix, quotes, the later line, an empty value
+        # runtime/cfg.c's reading of galaxy.ini: case, an optional DKB_ prefix, quotes, the later line, an empty value
         # (unset), comments; the environment first; a relative folder is the game folder's (the launcher starts the
         # game there).
-        ini = self.dest / 'dkb.ini'
+        ini = self.dest / 'galaxy.ini'
         self.assertIsNone(fsr4fi.fsr_dir(self.dest, {}))
         ini.write_text('[display]\n# fsr_dir = /no\nfsr_dir = amd\n')
         self.assertEqual(fsr4fi.fsr_dir(self.dest, {}), self.dest / 'amd')
@@ -564,7 +564,7 @@ class LauncherTest(DropIn):
     def play(self, prepare=None):
         from installer import gui
         calls = []
-        (self.dest / ('dkb' + b.EXE)).write_bytes(b'')
+        (self.dest / ('galaxy' + b.EXE)).write_bytes(b'')
         (self.dest / 'shader-prepared.bin').write_bytes(b'')
         real = fsr4fi.prepare
         patches = [mock.patch.object(gui, 'install_state', return_value='ready'),
@@ -633,11 +633,11 @@ class LauncherTest(DropIn):
 
 @unittest.skipUnless(TOOLS, 'spirv-as and spirv-dis are not on PATH')
 class BareFolderTest(DropIn):
-    """A game folder setup did not install (no dkb-install.json), holding the game and the DLL file: prepare() makes the
+    """A game folder setup did not install (no galaxy-install.json), holding the game and the DLL file: prepare() makes the
     pack and keeps its record in the pack as fsr4fi.MARK. One test per row of the plan's case table
     (build/sl200-claude/fsr4fi-bare/plan.md), named by its number; owner() against a plainly written reference."""
     def bare(self, exe=True):
-        """A fresh game folder without dkb-install.json, with the game's executable or not."""
+        """A fresh game folder without galaxy-install.json, with the game's executable or not."""
         self.fresh()
         (self.dest / b.STATE).unlink()
         if exe:
@@ -874,7 +874,7 @@ class BareFolderTest(DropIn):
         self.assertEqual(self.prepare()[0], 'foreign')
 
     def install(self, record=None):
-        """Sets the folder up after the pack was made: a dkb-install.json with another step's record and this step's
+        """Sets the folder up after the pack was made: a galaxy-install.json with another step's record and this step's
         record (without files unless given), as a setup with the box unticked leaves it."""
         state = b.statefile.empty('r1')
         state['steps']['other'] = {'key': 'o', 'release': 'r1'}
@@ -931,7 +931,7 @@ class BareFolderTest(DropIn):
                 self.made()
                 mark = self.mark()
                 self.install()
-                if first == 'off':    # unticked: the step keeps the mark's record in dkb-install.json
+                if first == 'off':    # unticked: the step keeps the mark's record in galaxy-install.json
                     before = self.tree()
                     result, warnings, state = self.step('off')
                     self.assertEqual((result, warnings), ('ok', []))
@@ -957,7 +957,7 @@ class BareFolderTest(DropIn):
         self.assertNotIn('files', state['steps']['dkb_fsr4fi'])
 
     def test_unreadable_install_is_not_replaced_by_a_mark(self):
-        # A dkb-install.json that cannot be read (a newer setup's, or damaged) is an install all the same: no pack is
+        # A galaxy-install.json that cannot be read (a newer setup's, or damaged) is an install all the same: no pack is
         # made, as before this change, and no mark is written beside a record setup cannot read.
         self.bare()
         self.put(self.dest, 'pinned')

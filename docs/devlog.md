@@ -168,7 +168,7 @@ the [roadmap issue](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/10).
 ## 6 to 8 November 2026
 
 - **Installer and release packaging.** `make_release.py --game dkb` builds the setup zip, a CI workflow publishes it
-  from a version tag, and the build has its own `dkb.log` and `dkb.ini`. Version 0.1.0 was prepared on 6 November
+  from a version tag, and the build has its own `galaxy.log` and `galaxy.ini`. Version 0.1.0 was prepared on 6 November
   (#94). Merged: #79 (shader precompile), #86, #87, #88 and #89 (settings, ultrawide HUD, mouse sensitivity, dynamic
   frame timing, by oshoubber), #90, #91, #96, and macOS on Apple silicon (#98).
 
@@ -388,7 +388,7 @@ the [roadmap issue](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/10).
   MinGW's SEH-aware `setjmp`; the non-SEH form failed with `FAST_FAIL_INVALID_SET_OF_CONTEXT` on Windows 26300
   ([#31](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/31)).
 - **An installer for Bananza** (#19, by monsterlag). From your own base 1.0.0 ExeFS and RomFS folders it packs the
-  RomFS, builds the shader translator, lifts the code with the patch table and builds `dkb.exe`, from this checkout
+  RomFS, builds the shader translator, lifts the code with the patch table and builds `galaxy.exe`, from this checkout
   with the toolchain listed in [installer.md](installer.md).
 - **The GPU fault after the first guide movie is not one shader's.** Leaving out the vertex shader that faults moves
   the fault to another vertex shader of the same instanced light-quad family. Three NVIDIA drivers hit it at the same
@@ -458,7 +458,7 @@ the [roadmap issue](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/10).
 
 ## 1 November 2026 (afternoon)
 
-- **First picture** (3a3e5a0): the first-boot mode menu, 40 s after start. The executable becomes `dkb.exe`.
+- **First picture** (3a3e5a0): the first-boot mode menu, 40 s after start. The executable becomes `galaxy.exe`.
 - **Vulkan runs without a device loss** (c935940).
 - **First Ampere shaders reach SPIR-V** (f080197): Eglantine's Ampere-to-Maxwell lowering runs when the game sets a
   program, and TotK Recomp's translator does the rest. DKB Recomp becomes GPL-3.0-or-later for it (9b13ff1).

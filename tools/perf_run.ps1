@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-  Controlled dkb.exe performance run that writes an evidence bundle under build\agent-perf\<stamp>-<visit>\.
+  Controlled galaxy.exe performance run that writes an evidence bundle under build\agent-perf\<stamp>-<visit>\.
   One-line commands per run type: tools\perf_run.README.md.
 
 .PARAMETER Visit
@@ -12,8 +12,8 @@
   repeat only: the completed first-visit bundle folder to reuse.
 
 .PARAMETER Exe
-  dkb.exe to run, relative to the repo root (default build\dkb100\dkb.exe, where docs/dkb-testing.md builds it). Its folder's runtime files (exe, DLLs, *.bin, dkb.ini) are copied into
-  the bundle's bin\ folder and the copy runs, so the game's logs land in bin\logs\dkb.log and the source folder is
+  galaxy.exe to run, relative to the repo root (default build\dkb100\galaxy.exe, where docs/dkb-testing.md builds it). Its folder's runtime files (exe, DLLs, *.bin, galaxy.ini) are copied into
+  the bundle's bin\ folder and the copy runs, so the game's logs land in bin\logs\galaxy.log and the source folder is
   not written to.
 
 .PARAMETER Exefs
@@ -55,7 +55,7 @@
 param(
     [ValidateSet('first', 'repeat')] [string]$Visit = 'first',
     [string]$From = '',
-    [string]$Exe = 'build\dkb100\dkb.exe',
+    [string]$Exe = 'build\dkb100\galaxy.exe',
     [string]$Exefs = 'build\extracted\dkb100-dump\exefs',
     [string]$Romfs = 'build\extracted\dkb100\romfs',
     [int]$Seconds = 180,
@@ -102,7 +102,7 @@ function New-Script([string]$kind, [int]$ticks) {
 # ---------------------------------------------------------------- 1. guard: nothing else of ours may be running
 $others = @(Get-Process -Name 'dkb' -ErrorAction SilentlyContinue)
 if ($others.Count -gt 0) {
-    throw ("dkb.exe is already running (PID {0}, started {1}). Not launching and not stopping it. Run again after it exits." -f
+    throw ("galaxy.exe is already running (PID {0}, started {1}). Not launching and not stopping it. Run again after it exits." -f
         ($others.Id -join ', '), (($others | ForEach-Object { $_.StartTime }) -join ', '))
 }
 
@@ -142,11 +142,11 @@ if ($Visit -eq 'first') {
 
 # The runtime copy. The game writes its log beside the exe unless its stderr is a disk file (runtime/main.c log_open),
 # and the harness used to redirect stderr to a file, which turned the log off. Running a copy keeps stderr on the
-# console and the log in bin\logs\dkb.log, and leaves the source folder (its logs, caches, dkb.ini) untouched.
+# console and the log in bin\logs\galaxy.log, and leaves the source folder (its logs, caches, galaxy.ini) untouched.
 New-Item -ItemType Directory -Path $binDir | Out-Null
-$runtimeFiles = Get-ChildItem -LiteralPath $srcFolder -File | Where-Object { $_.Name -eq 'dkb.exe' -or $_.Extension -in '.dll', '.bin' -or $_.Name -in 'dkb.ini' }
+$runtimeFiles = Get-ChildItem -LiteralPath $srcFolder -File | Where-Object { $_.Name -eq 'galaxy.exe' -or $_.Extension -in '.dll', '.bin' -or $_.Name -in 'galaxy.ini' }
 foreach ($f in $runtimeFiles) { Copy-Item -LiteralPath $f.FullName -Destination $binDir }
-$exePath = Join-Path $binDir 'dkb.exe'
+$exePath = Join-Path $binDir 'galaxy.exe'
 $exeFolder = $binDir
 $copied = @(Get-ChildItem -LiteralPath $binDir -File | ForEach-Object { [ordered]@{ name = $_.Name; bytes = $_.Length } })
 
@@ -159,7 +159,7 @@ New-Script $Script $ticks | Set-Content -LiteralPath $inputPath -Encoding ascii
 $settings = [ordered]@{
     DKB_ASSUME_FOCUS       = '1'                  # keep the game running when the window is not focused
     DKB_WINDOW_SIZE        = '1920x1080'
-    DKB_FULLSCREEN         = '0'                  # overrides a dkb.ini [display] fullscreen = 1 (a6 has one)
+    DKB_FULLSCREEN         = '0'                  # overrides a galaxy.ini [display] fullscreen = 1 (a6 has one)
     DKB_OUTPUT_RES         = '1920x1080'
     DKB_RENDER_SCALE       = '100'
     DKB_FPS_LIMIT          = '60'
@@ -206,7 +206,7 @@ $os = Get-CimInstance Win32_OperatingSystem
 $ramGb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
 $gitHead = ''
 try { $gitHead = (git -C $repo rev-parse --short HEAD 2>$null) } catch {}
-$iniPath = Join-Path $binDir 'dkb.ini'
+$iniPath = Join-Path $binDir 'galaxy.ini'
 $iniInfo = if (Test-Path -LiteralPath $iniPath) { [ordered]@{ present = $true; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $iniPath).Hash; text = (Get-Content -LiteralPath $iniPath -Raw) } } else { [ordered]@{ present = $false } }
 
 $run = [ordered]@{
@@ -270,13 +270,13 @@ try {
         -WorkingDirectory $exeFolder -WindowStyle Hidden -PassThru
     for ($i = 0; $i -lt 150 -and -not $game; $i++) {
         Start-Sleep -Milliseconds 200
-        $child = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($shell.Id) AND Name = 'dkb.exe'" -ErrorAction SilentlyContinue
+        $child = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($shell.Id) AND Name = 'galaxy.exe'" -ErrorAction SilentlyContinue
         if ($child) { $game = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue }
         if ($shell.HasExited -and -not $game) { break }
     }
-    if (-not $game) { throw "dkb.exe did not start (cmd exit code $($shell.ExitCode))" }
+    if (-not $game) { throw "galaxy.exe did not start (cmd exit code $($shell.ExitCode))" }
     $run.status = 'running'; $run.game_pid = $game.Id; $run.launched = (Get-Date).ToString('o'); Write-Json $run $runPath
-    Say "dkb.exe PID $($game.Id) running from $exeFolder; $Seconds s; samples every $SampleSeconds s"
+    Say "galaxy.exe PID $($game.Id) running from $exeFolder; $Seconds s; samples every $SampleSeconds s"
 
     # ------------------------------------------------------------ 9. sampler: GPU (nvidia-smi) and process memory, every $SampleSeconds
     'elapsed_s,ac_line,gpu_temp_c,gpu_power_w,gpu_sm_mhz,gpu_sm_max_mhz,gpu_mem_mhz,gpu_util_pct,gpu_mem_used_mib,gpu_throttle_mask,proc_working_set_mib,proc_commit_mib,proc_peak_ws_mib,proc_handles,proc_threads' |

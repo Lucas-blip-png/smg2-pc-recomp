@@ -1,4 +1,4 @@
-"""Benchmark dkb.exe the way a weak PC would run it, and print one comparable table.
+"""Benchmark galaxy.exe the way a weak PC would run it, and print one comparable table.
 
 Runs the game for a fixed time with DKB_TRACE=perf and the draw profile on,
 optionally restricted to the first N logical processors, samples its memory

@@ -1,8 +1,8 @@
-"""The release workflow's last check before it publishes (.github/workflows/dkb-release.yml, publish job).
+"""The release workflow's last check before it publishes (.github/workflows/galaxy-release.yml, publish job).
 
     python3 tools/check_release.py DIST TAG
 
-DIST holds the files the release will carry, TAG is the pushed tag. dkb-release.txt must read as the launcher reads it
+DIST holds the files the release will carry, TAG is the pushed tag. galaxy-release.txt must read as the launcher reads it
 (installer/update.py parse_manifest), name the tag's release and describe the published bytes: each file it lists is
 in DIST with its size and SHA-256. A release tag (v0.4.2, installer/update.py TAG_RE) is published as the latest
 release. A pre-release tag (v0.4.2-rc1, v0.4.2-beta.2: a release tag, a dash and letters, digits or dots) is

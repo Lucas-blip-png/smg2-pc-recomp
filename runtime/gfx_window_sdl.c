@@ -256,7 +256,7 @@ static void video_init(void) {
         plat_event_set(&g_video_ready);
         return;
     }
-    SDL_SetHint(SDL_HINT_APP_ID, "dkb-recomp");   // Wayland's app id: the desktop file and the taskbar match it
+    SDL_SetHint(SDL_HINT_APP_ID, "galaxy-recomp");   // Wayland's app id: the desktop file and the taskbar match it
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0");
     g_video_ok = SDL_Init(SDL_INIT_VIDEO);
     if (!g_video_ok) rt_log("gfx: SDL video init failed (%s)", SDL_GetError());
@@ -353,7 +353,7 @@ static void open_window(void *arg) {
     int w, h;
     gfx_cfg_window_size(&w, &h);
     SDL_WindowFlags api = gfx_backend()->window_api == GFX_WINDOW_METAL ? SDL_WINDOW_METAL : SDL_WINDOW_VULKAN;
-    g_win = SDL_CreateWindow("DKB Recomp", w, h, api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    g_win = SDL_CreateWindow("Galaxy Recomp", w, h, api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!g_win) {
         rt_log("gfx: SDL_CreateWindow failed (%s)", SDL_GetError());
         return;

@@ -144,10 +144,10 @@ class ExefsPatchTest(unittest.TestCase):
         self.assertEqual([n for n, _ in ep.mods_in_priority_order(self.dest)], ['zzz', 'aaa'])   # lowest first
         _, out, _ = self.run_apply()
         self.assertEqual(self.patched_text(out)[8:10], b'\x11\x11')   # alphabetical: aaa is higher
-        (self.dest / 'dkb.ini').write_text('[files]\nmods_order = zzz, aaa\n')
+        (self.dest / 'galaxy.ini').write_text('[files]\nmods_order = zzz, aaa\n')
         _, out, _ = self.run_apply()
         self.assertEqual(self.patched_text(out)[8:10], b'\x22\x22')
-        (self.dest / 'dkb.ini').write_text('mods_order = zzz, aaa\nmods_disabled = ZZZ\n')
+        (self.dest / 'galaxy.ini').write_text('mods_order = zzz, aaa\nmods_disabled = ZZZ\n')
         _, out, _ = self.run_apply()
         self.assertEqual(self.patched_text(out)[8:10], b'\x11\x11')
 
@@ -212,9 +212,9 @@ class ExefsPatchTest(unittest.TestCase):
     def test_ini_like_the_game_and_environment(self):
         for rel in ('a', 'b'):
             self.put(rel, f'exefs/{BID_HEX}.ips', ips((0x100 + 8, rel.encode() * 2)))
-        (self.dest / 'dkb.ini').write_text('[files]\nmods_order = a, b\nDKB_MODS_ORDER = "b, a"\nmods_order =\n; x\n')
+        (self.dest / 'galaxy.ini').write_text('[files]\nmods_order = a, b\nDKB_MODS_ORDER = "b, a"\nmods_order =\n; x\n')
         self.assertEqual([n for n, _ in ep.mods_in_priority_order(self.dest)], ['a', 'b'])   # b is highest
-        (self.dest / 'dkb.ini').write_text('mods_disabled = "a"\nmods_disabled = "b"\n')   # the last line wins
+        (self.dest / 'galaxy.ini').write_text('mods_disabled = "a"\nmods_disabled = "b"\n')   # the last line wins
         self.assertEqual([n for n, _ in ep.mods_in_priority_order(self.dest)], ['a'])
         old = os.environ.get('DKB_MODS_DISABLED')
         os.environ['DKB_MODS_DISABLED'] = 'a'
@@ -264,13 +264,13 @@ class ExefsPatchTest(unittest.TestCase):
         k2 = ep.patch_key(self.dest)
         self.put('b', f'exefs/{BID_HEX}.ips', ips((0x100, b'\x02')))
         k3 = ep.patch_key(self.dest)
-        (self.dest / 'dkb.ini').write_text('mods_order = b, a\n')
+        (self.dest / 'galaxy.ini').write_text('mods_order = b, a\n')
         k4 = ep.patch_key(self.dest)
-        (self.dest / 'dkb.ini').write_text('mods_disabled = a, b\n')
+        (self.dest / 'galaxy.ini').write_text('mods_disabled = a, b\n')
         self.assertEqual(len({k1, k2, k3, k4}), 4)
         self.assertIsNone(ep.patch_key(self.dest))
         self.put('a', 'romfs/x.bin', b'1')   # a mod without code patches adds nothing
-        (self.dest / 'dkb.ini').write_text('')
+        (self.dest / 'galaxy.ini').write_text('')
         self.assertEqual(ep.patch_key(self.dest), k3)
 
 

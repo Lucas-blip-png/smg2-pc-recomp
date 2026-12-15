@@ -1,6 +1,6 @@
 # Running on a weak PC
 
-Measurements from `tools/lowend_bench.py`, which runs `dkb.exe` on the first N logical processors with the perf trace and
+Measurements from `tools/lowend_bench.py`, which runs `galaxy.exe` on the first N logical processors with the perf trace and
 the draw profile on, and prints one table. This page is the baseline the low-end work is compared against.
 
 For systems with 4 GB of VRAM and gaming laptops, see [4GB VRAM & Laptop Optimization Guide](4gb-vram-optimization.md).
@@ -306,8 +306,8 @@ frame time, so turn them on one at a time and compare.
 
 ## Integrated GPU profile
 
-`preset = lowspec` in `dkb.ini` (or `DKB_PRESET=lowspec`) sets these defaults, the values of the fork's v1.1.0 `dkb.ini`.
-Like the numbered presets, they sit below the environment and `dkb.ini`, so any key you set yourself wins; it changes
+`preset = lowspec` in `galaxy.ini` (or `DKB_PRESET=lowspec`) sets these defaults, the values of the fork's v1.1.0 `galaxy.ini`.
+Like the numbered presets, they sit below the environment and `galaxy.ini`, so any key you set yourself wins; it changes
 nothing about the resolution, upscaler or frame rate limit. A device profile (Steam Deck and the other handhelds) ignores it. It is not a menu row.
 
 ```ini

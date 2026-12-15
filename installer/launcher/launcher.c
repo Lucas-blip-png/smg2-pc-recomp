@@ -1,4 +1,4 @@
-/* DKB-Setup.exe and DKB-Launcher.exe, or TotK-Setup.exe: one program with two jobs (docs/installer.md, "Launcher and
+/* Galaxy-Setup.exe and Galaxy-Launcher.exe, or TotK-Setup.exe: one program with two jobs (docs/installer.md, "Launcher and
    updates"). MIT (LICENSE-MIT): this file came from TotK Recomp and keeps its terms.
 
    Beside python\pythonw.exe (an unpacked release zip, or a version folder of the launcher) it is the setup: it starts
@@ -6,9 +6,9 @@
    That is all the TotK build does.
 
    Built with -DDKB_LAUNCHER (Bananza, tools/make_release.py build_launcher), anywhere else it is the launcher, the one
-   file a player downloads (DKB-Launcher.exe on the release page). It keeps everything in DKB-Recomp beside itself
+   file a player downloads (Galaxy-Launcher.exe on the release page). It keeps everything in Galaxy-Recomp beside itself
    (installer/update.py describes each file) and starts versions\<current.txt>\python\pythonw.exe -m installer.gui
-   --launcher <this exe> --base <DKB-Recomp> and its own arguments; when that folder lacks its Python (an antivirus
+   --launcher <this exe> --base <Galaxy-Recomp> and its own arguments; when that folder lacks its Python (an antivirus
    removed it), previous.txt's. The window does every update from then on, this exe's own replacement included. Only
    when no version is there (the first start) is one downloaded, by fetch.c (fetch_install_latest), which is adapted
    from GPL-3.0-or-later code and carries its own licence header; the TotK build neither compiles nor links it.
@@ -17,13 +17,13 @@
 
    Strings come from the catalog (installer/text/<lang>.json, ids launcher.* and dkb.launcher.*), with {name} holes that
    fill() fills; tools/make_release.py writes them into launcher_text.h, with LAUNCHER_REPO.
-   A test build (-DDKB_LAUNCHER_TEST, never a release) reads DKB_LAUNCHER_BASE in place of the DKB-Recomp folder,
+   A test build (-DDKB_LAUNCHER_TEST, never a release) reads DKB_LAUNCHER_BASE in place of the Galaxy-Recomp folder,
    DKB_LAUNCHER_MANIFEST and DKB_LAUNCHER_DOWNLOAD in place of the two GitHub links (http only to 127.0.0.1), and with
    DKB_LAUNCHER_LOG set shows no window: every message goes to that file and every question is answered yes.
    Build (tools/make_release.py build_launcher): llvm/bin/llvm-windres -I runtime -O coff launcher.rc -o launcher_rc.o,
    then llvm/bin/clang -O2 -mwindows -municode -Wl,--dependent-load-flag=0x800 launcher.c launcher_rc.o -o
    TotK-Setup.exe, and for Bananza clang ... -DDKB_LAUNCHER launcher.c manifest.c fetch.c launcher_rc.o -lwinhttp
-   -lbcrypt -lcomctl32 -o DKB-Setup.exe. The flag (LOAD_LIBRARY_SEARCH_SYSTEM32) makes Windows load winhttp.dll and
+   -lbcrypt -lcomctl32 -o Galaxy-Setup.exe. The flag (LOAD_LIBRARY_SEARCH_SYSTEM32) makes Windows load winhttp.dll and
    bcrypt.dll, which are not KnownDLLs, from System32 only, never from the folder the exe was downloaded to. */
 #ifndef UNICODE
 #define UNICODE
@@ -220,7 +220,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE previous, LPWSTR args, int show)
 #ifdef DKB_LAUNCHER_TEST
     b = GetEnvironmentVariableW(L"DKB_LAUNCHER_BASE", base, PATH_CHARS);
 #endif
-    if (!b || b >= PATH_CHARS) swprintf(base, PATH_CHARS, L"%ls\\DKB-Recomp", folder);
+    if (!b || b >= PATH_CHARS) swprintf(base, PATH_CHARS, L"%ls\\Galaxy-Recomp", folder);
     for (size_t len = wcslen(base); len > 3 && base[len - 1] == L'\\'; len--) base[len - 1] = 0;   /* "x\" would end the quote */
     /* Every path built below base (versions\<tag>.part\<top>\python\pythonw.exe is the longest, under 320 characters
        more) must fit PATH_CHARS: swprintf cuts a longer one short, and a cut path can name another folder of the base,

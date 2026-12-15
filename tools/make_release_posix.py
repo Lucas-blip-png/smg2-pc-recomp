@@ -1,6 +1,6 @@
 """Assemble the Bananza source package for Linux or macOS (docs/installer.md, "Bananza Linux and macOS packages").
 
-    python tools/make_release_posix.py --platform linux [--out build/release/DKB-Setup-<version>-linux] [--pack]
+    python tools/make_release_posix.py --platform linux [--out build/release/Galaxy-Setup-<version>-linux] [--pack]
     python tools/make_release_posix.py --platform macos --pack
 
 The folder holds every runtime source, the lifter, the translator's sources and the CLI installer, but no game data and no
@@ -34,7 +34,7 @@ LICENSES = {'runtime/shaders/ffx/LICENSE.txt': 'FidelityFX-FSR-LICENSE.txt',
             'tools/xlate/LICENSE': 'dkb_xlate-LICENSE.txt'}
 
 README_SETUP = """\
-DKB Recomp setup for {label}
+Galaxy Recomp setup for {label}
 
 This folder builds Donkey Kong Bananza (base game 1.0.0, or update 3.2.0) from your own dump. It holds the sources and the command-line
 installer only: no game data, no prebuilt binaries. Status: {status}
@@ -72,21 +72,21 @@ REQUIREMENTS = {
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--platform', choices=sorted(ARCH), required=True)
-    ap.add_argument('--out', type=Path, help='folder (replaced); default build/release/DKB-Setup-<version>-<platform>')
+    ap.add_argument('--out', type=Path, help='folder (replaced); default build/release/Galaxy-Setup-<version>-<platform>')
     ap.add_argument('--pack', action='store_true', help='also write the archive beside the folder: '
-                    'DKB-Setup-<version>-linux-x86_64.tar.gz or DKB-Setup-<version>-macos-arm64.zip (the usual format of each)')
+                    'Galaxy-Setup-<version>-linux-x86_64.tar.gz or Galaxy-Setup-<version>-macos-arm64.zip (the usual format of each)')
     args = ap.parse_args()
     plat = args.platform
     ver = mr.version()
-    name = f'DKB-Setup-{ver}-{plat}'
+    name = f'Galaxy-Setup-{ver}-{plat}'
     out = (args.out or mr.MAIN_ROOT / 'build' / 'release' / name).resolve()
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
     mr.GAME = 'dkb'
-    mr.build_sources(out)   # recomp/, tools/ (+ xlate, vendor/ryujinx), data/, installer/, dkb.ini.example, notices, VERSION
-    mr.runtime_lib(out, None)   # every runtime source, headers and dkb.ico
+    mr.build_sources(out)   # recomp/, tools/ (+ xlate, vendor/ryujinx), data/, installer/, galaxy.ini.example, notices, VERSION
+    mr.runtime_lib(out, None)   # every runtime source, headers and galaxy.ico
     for f in EXTRA_TOOLS:
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
     (out / 'licenses').mkdir()
@@ -111,9 +111,9 @@ def main():
     mr.check_folder(out)
     if args.pack:
         if plat == 'linux':
-            write_tar(out, out.parent / f'DKB-Setup-{ver}-{plat}-{ARCH[plat]}.tar.gz')
+            write_tar(out, out.parent / f'Galaxy-Setup-{ver}-{plat}-{ARCH[plat]}.tar.gz')
         else:
-            write_zip(out, out.parent / f'DKB-Setup-{ver}-{plat}-{ARCH[plat]}.zip')
+            write_zip(out, out.parent / f'Galaxy-Setup-{ver}-{plat}-{ARCH[plat]}.zip')
 
 
 def is_exe(p):

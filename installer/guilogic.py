@@ -64,7 +64,7 @@ class Catalog:
             return id
         values = {k: self.param(k, v) for k, v in params.items()}
         if self.game == 'bananza':
-            values['game_exe'] = 'dkb.exe' if os.name == 'nt' else 'dkb'
+            values['game_exe'] = 'galaxy.exe' if os.name == 'nt' else 'galaxy'
         return render({id: text}, id, values)
 
     def param(self, name, value):
@@ -147,7 +147,7 @@ class Form:
         if not self.dest.strip():
             return None
         try:
-            return statefile.load(Path(self.dest.strip()), 'dkb-install.json' if self.game == 'bananza' else statefile.NAME)
+            return statefile.load(Path(self.dest.strip()), 'galaxy-install.json' if self.game == 'bananza' else statefile.NAME)
         except statefile.StateError:
             return None
 
@@ -240,12 +240,12 @@ class Form:
 # ---- the launcher ------------------------------------------------------------------------------------------------
 
 SETTINGS = 'launcher.json'
-GAME_EXE = 'dkb.exe' if os.name == 'nt' else 'dkb'
+GAME_EXE = 'galaxy.exe' if os.name == 'nt' else 'galaxy'
 
 
 @dataclass
 class Launcher:
-    """How installer/launcher/launcher.c started the window: its base folder (DKB-Recomp), the launcher exe, and
+    """How installer/launcher/launcher.c started the window: its base folder (Galaxy-Recomp), the launcher exe, and
     whether an older version just handed over after an update (installer/update.py start_version)."""
     base: Path
     exe: Path | None = None
@@ -313,14 +313,14 @@ def install_state(dest):
     """'ready' when dest holds a finished Bananza install, 'unfinished' when it holds a started one, None when it holds
     none. Finished: the game exe is there and the check (dkb_verify, which runs the exe's self-test) is newer than the
     steps it checks, VERIFY_INPUTS. A setup run that stopped after one of them reran (an update's compile that put a new
-    dkb.exe in place) leaves a record newer than the check, so Play waits for the setup to finish; one that stopped
+    galaxy.exe in place) leaves a record newer than the check, so Play waits for the setup to finish; one that stopped
     earlier left the old game as it was (the runner records a step only once it is done). Other steps (the shaders, the
     wide layouts, the prompts) do not count: the runner itself does not run the check again after them, so a record
     of theirs newer than the check is a finished setup run, not a stopped one."""
     if not dest or not dest.strip():
         return None
     try:
-        state = statefile.load(Path(dest.strip()), 'dkb-install.json')
+        state = statefile.load(Path(dest.strip()), 'galaxy-install.json')
     except statefile.StateError:
         return None
     if state is None:
@@ -404,7 +404,7 @@ def libraries_failed(dest):
     building the pipeline libraries, so the automatic warm is not retried. The record holds no driver information, so a
     changed GPU or driver does not clear it; the player runs --warm-shaders by hand then."""
     try:
-        state = statefile.load(Path(dest), 'dkb-install.json')
+        state = statefile.load(Path(dest), 'galaxy-install.json')
     except statefile.StateError:
         return False
     record = (state or {}).get('steps', {}).get('dkb_shaders')
@@ -412,7 +412,7 @@ def libraries_failed(dest):
 
 
 def needs_legacy_warm(dest):
-    """For an older dkb.exe without --warm-shaders-if-needed: True if lib-warm.progress remains (an interrupted warm)
+    """For an older galaxy.exe without --warm-shaders-if-needed: True if lib-warm.progress remains (an interrupted warm)
     and setup did not record dkb_shaders.libraries = False."""
     p = Path(dest)
     return (p / 'shader-prepared.bin').is_file() and (p / 'lib-warm.progress').is_file() and not libraries_failed(p)
@@ -425,16 +425,16 @@ def can_translate_shaders(dest, layout):
 
 
 def record_libraries_warmed(dest):
-    """Best-effort atomic update of dkb-install.json recording steps.dkb_shaders.libraries = True."""
+    """Best-effort atomic update of galaxy-install.json recording steps.dkb_shaders.libraries = True."""
     p = Path(dest)
     try:
-        state = statefile.load(p, 'dkb-install.json')
+        state = statefile.load(p, 'galaxy-install.json')
         if not isinstance(state, dict):
             return
         record = state.get('steps', {}).get('dkb_shaders')
         if isinstance(record, dict) and record.get('libraries') is not True:
             record['libraries'] = True
-            statefile.save(p, state, 'dkb-install.json')
+            statefile.save(p, state, 'galaxy-install.json')
     except (OSError, statefile.StateError):
         pass
 
@@ -511,7 +511,7 @@ def _translate_and_warm(dest, layout, on_phase, on_progress, cancelled):
         return ('ready', None)
     dest_path = Path(dest)
     try:
-        state = statefile.load(dest_path, 'dkb-install.json')
+        state = statefile.load(dest_path, 'galaxy-install.json')
     except statefile.StateError:
         state = None
     game = (state or {}).get('game') or 'dkb100'

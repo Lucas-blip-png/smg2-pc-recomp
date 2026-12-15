@@ -1,9 +1,9 @@
-"""Check the settings table (runtime/cfg.c) and, with --exe, every accepted value through the real dkb.exe.
+"""Check the settings table (runtime/cfg.c) and, with --exe, every accepted value through the real galaxy.exe.
 
 Static: every metas[] key is in known[] and sections[], every default satisfies its own accepts list or range, no
 duplicates, every key the menu uses has a row, every opt_choice row of the menu has one name per value of its row, and
 documented DKB_ names exist in known[] (warnings only).
-Runtime (--exe): a scratch copy of the exe and its DLLs loads a dkb.ini through `dkb.exe --probe-cfg` with
+Runtime (--exe): a scratch copy of the exe and its DLLs loads a galaxy.ini through `galaxy.exe --probe-cfg` with
 DKB_PROBE_CFG_INI set; the probe prints "key = value" for every row. Run i sets each key to its i-th accepted value
 (all keys in one ini), so the whole table takes about twenty launches.
 """
@@ -117,7 +117,7 @@ class Static(unittest.TestCase):
 
     def test_menu_choices_match_values(self):
         """Every opt_choice row names each value of its setting: #621's mip bias row had 2 names for the 3 values of
-        LOD_BIAS, so amd could be set only in dkb.ini and the row showed it as the raw value."""
+        LOD_BIAS, so amd could be set only in galaxy.ini and the row showed it as the raw value."""
         # opt_choice (runtime/ui/option_rows.cpp) builds the choices from the key's metas[] row: an empty value first
         # when the default is empty (the automatic choice), then the values list in order. It shows names[i] for
         # choice i and offers only the first n. So the names count must equal n and n the number of choices, unless
@@ -166,7 +166,7 @@ class Static(unittest.TestCase):
     def test_frame_gen_by_rows(self):
         """The Made by row. On Windows it names the first three values in order, so fsr4 (last) is not offered: setup
         makes no pack there. Off Windows it is a list of builtin, fsr3 and fsr4, each a value of the setting, without
-        dlss (NVIDIA's route is D3D12), and each value has its name beside it in the same order. dkb.ini.example
+        dlss (NVIDIA's route is D3D12), and each value has its name beside it in the same order. galaxy.ini.example
         offers fsr4 and its pack folder. Each check is its own subtest, so a failure names every one that fails."""
         values = next(v for k, _, v, _ in METAS if k == 'FRAME_GEN_BY').split('|')
         menu = (ROOT/'runtime/ui/menu.cpp').read_text(encoding='utf-8')
@@ -180,7 +180,7 @@ class Static(unittest.TestCase):
             r'by_names\[\] = \{([^}]*)\}', other).group(1))]
         count = re.search(r'opt_choice_list\("DKB_FRAME_GEN_BY",\s*\w+,\s*by_values,\s*by_names,\s*(\d+|n_by),', other)
         n_by = re.search(r'#ifdef __linux__\s*const int n_by = (\d+);\s*#else\s*const int n_by = (\d+);', other)
-        ini = (ROOT/'dkb.ini.example').read_text(encoding='utf-8')
+        ini = (ROOT/'galaxy.ini.example').read_text(encoding='utf-8')
         with self.subTest('fsr4 is the last value, so the Windows names match the first values'):
             self.assertEqual(values[-1], 'fsr4')
         with self.subTest('Windows: the names follow the values in order, without fsr4'):
@@ -204,7 +204,7 @@ class Static(unittest.TestCase):
             self.assertNotRegex(other, r'\bopt_choice\(')
         with self.subTest('ui_text.h has UI_MENU_FRAME_GEN_FSR4'):
             self.assertIn('UI_MENU_FRAME_GEN_FSR4', (ROOT/'runtime/ui_text.h').read_text(encoding='utf-8'))
-        with self.subTest('dkb.ini.example offers fsr4 and its pack folder'):
+        with self.subTest('galaxy.ini.example offers fsr4 and its pack folder'):
             start = ini.index('# What makes the frames of frame_gen')
             self.assertIn('fsr4, AMD', ini[start:ini.index('# frame_gen_by = ', start)])
             self.assertIn('# fsr4fi_pack =', ini)
@@ -226,7 +226,7 @@ class Runtime(unittest.TestCase):
             raise unittest.SkipTest('needs --exe')
         cls.tmp = tempfile.mkdtemp(prefix='cfg-settings-')
         src = Path(EXE).resolve().parent
-        shutil.copy2(EXE, Path(cls.tmp)/'dkb.exe')
+        shutil.copy2(EXE, Path(cls.tmp)/'galaxy.exe')
         for dll in src.glob('*.dll'):
             shutil.copy2(dll, cls.tmp)
         cls.env = {k: v for k, v in os.environ.items() if not k.startswith('DKB_')}
@@ -238,10 +238,10 @@ class Runtime(unittest.TestCase):
 
     @classmethod
     def dump(cls, ini):
-        path = Path(cls.tmp)/'dkb.ini'
+        path = Path(cls.tmp)/'galaxy.ini'
         path.write_text(''.join(f'{k.lower()} = {v}\n' for k, v in ini.items()), encoding='utf-8')
         env = dict(cls.env, DKB_PROBE_CFG_INI=str(path))
-        r = subprocess.run([str(Path(cls.tmp)/'dkb.exe'), '--probe-cfg'], env=env, cwd=cls.tmp, capture_output=True,
+        r = subprocess.run([str(Path(cls.tmp)/'galaxy.exe'), '--probe-cfg'], env=env, cwd=cls.tmp, capture_output=True,
                            text=True, timeout=120)
         out = r.stdout+r.stderr
         assert r.returncode == 0, f'exit {r.returncode}: {out}'
@@ -267,7 +267,7 @@ class Runtime(unittest.TestCase):
         print(f'runtime: {len(plan)} keys, {sum(len(s) for s in plan.values())} values', file=sys.stderr)
 
     def test_dkb_prefix_in_file(self):
-        # The issues ask for DKB_ names in dkb.ini; the file takes them as the environment does.
+        # The issues ask for DKB_ names in galaxy.ini; the file takes them as the environment does.
         k, d, v, _ = METAS[0]
         val = next(s for s in samples(k, d, v) if s != self.base[k])
         self.assertEqual(self.dump({'DKB_'+k: val})[k], val)
@@ -281,7 +281,7 @@ class Runtime(unittest.TestCase):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--exe', help='dkb.exe for the runtime checks (it is copied to a scratch folder)')
+    ap.add_argument('--exe', help='galaxy.exe for the runtime checks (it is copied to a scratch folder)')
     ap.add_argument('--cc')   # accepted for the other tests' command line; no C helper is needed
     args, rest = ap.parse_known_args()
     EXE = args.exe

@@ -1,4 +1,4 @@
-# perf_run: controlled dkb.exe runs with an evidence bundle
+# perf_run: controlled galaxy.exe runs with an evidence bundle
 
 Scripts: `tools/perf_run.ps1` (launch, sample, bundle) and `tools/perf_evidence.py` (statistics and verdicts).
 Output: `build/agent-perf/<yyyyMMdd-HHmmss>-<first|repeat>/`. Nothing here changes game code.
@@ -6,7 +6,7 @@ Output: `build/agent-perf/<yyyyMMdd-HHmmss>-<first|repeat>/`. Nothing here chang
 ## Run types, one command each
 
 Every command: `pwsh -NoProfile -ExecutionPolicy Bypass -File tools\perf_run.ps1 ...` from the repo root. Each run needs
-no other `dkb.exe` running: the script refuses to start while one runs, and it never stops a process it did not start.
+no other `galaxy.exe` running: the script refuses to start while one runs, and it never stops a process it did not start.
 
 | Run type | Command arguments | Harness or measurement |
 |---|---|---|
@@ -24,11 +24,11 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 
 - `-Visit first|repeat`. `first`: a fresh, empty profile and an empty shader cache. `repeat` (needs `-From`): copies the
   profile and shader cache of a completed first-visit bundle. A bundle is reusable only with `complete: true`.
-- `-Exe` (default `build\dkb100\dkb.exe`), `-Exefs` (default `build\extracted\dkb100-dump\exefs`, where
+- `-Exe` (default `build\dkb100\galaxy.exe`), `-Exefs` (default `build\extracted\dkb100-dump\exefs`, where
   `tools\extract_nup.py` writes it) and `-Romfs` (default `build\extracted\dkb100\romfs`, the packed folder with `romfs.bin`
-  and `index.json`): relative to the repo root or absolute. The runner copies the exe folder's `dkb.exe`,
-  `*.dll`, `*.bin` and `dkb.ini` into `<bundle>\bin\` and runs the copy, so every bundle holds
-  a full copy of `dkb.exe` (about 190 MB). The source folder is not written to.
+  and `index.json`): relative to the repo root or absolute. The runner copies the exe folder's `galaxy.exe`,
+  `*.dll`, `*.bin` and `galaxy.ini` into `<bundle>\bin\` and runs the copy, so every bundle holds
+  a full copy of `galaxy.exe` (about 190 MB). The source folder is not written to.
 - Requires PowerShell 7 (`#Requires -Version 7.0`). GPU and process sampling use `nvidia-smi`; on a machine without it the
   GPU columns of `samples.csv` read `n/a` and the run goes on.
 - `-Script walk|idle`. `idle`: the menu presses that reach the cave scene, then nothing. `walk` (default): the same
@@ -51,7 +51,7 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 
 ## Guards
 
-- Refuses to start while any `dkb.exe` runs. Never stops a process it did not start.
+- Refuses to start while any `galaxy.exe` runs. Never stops a process it did not start.
 - The game is closed by `CloseMainWindow()`, the normal exit path (flushes logs). It is killed only after 60 s with no
   exit, and the run is marked `forced_close` and not reusable. In the walking verification runs one exit took over 20 s.
 - Inherited `DKB_*` and `DKB_*` variables are cleared for the run and restored afterwards.
@@ -61,11 +61,11 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 
 | File | Content |
 |---|---|
-| `run.json` | Status, script, measure mode, exe source and run-copy paths, SHA-256, copied files, `dkb.ini` text and hash, settings, cleared variables, machine, stop reason, exit code. |
+| `run.json` | Status, script, measure mode, exe source and run-copy paths, SHA-256, copied files, `galaxy.ini` text and hash, settings, cleared variables, machine, stop reason, exit code. |
 | `samples.csv` | Every 5 s: AC line, GPU temp, power, SM and memory clock, utilisation, VRAM, throttle mask (`nvidia-smi`), process working set, commit, peak, handles, threads. |
 | `flight/<dump>/frames.tsv` | Per-frame records (flight mode): interval and render-thread waits (pace, fence, drain, pipe, xlate, tex, astc) and counts. |
 | `flight/<dump>/f*.png` | Thumbnails (only with `-Thumbs`). |
-| `bin/logs/dkb.log` | The game log. Written here because the runner runs the copy with stderr on the console (see below). |
+| `bin/logs/galaxy.log` | The game log. Written here because the runner runs the copy with stderr on the console (see below). |
 | `input-<script>.txt` | The scripted input that was used. |
 | `visit.json` | `visit`, `complete`, `stop`, `exit_code`. |
 | `evidence.txt` / `evidence.json` | Statistics, anatomy of slow frames, and verdicts. |
@@ -73,10 +73,10 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 
 ## Log location
 
-`runtime/main.c` `log_open` writes `logs\dkb.log` next to the exe only when stderr is not a file (its comment:
+`runtime/main.c` `log_open` writes `logs\galaxy.log` next to the exe only when stderr is not a file (its comment:
 a run whose stderr is not a file "also writes its log" next to the exe; `2> file` keeps its own file). So a run with stderr redirected to a file keeps its log in that file, as designed. An earlier note called
 this a bug; that was wrong. The harness does not redirect stderr, and it runs a copy of the exe folder, so the log is
-at `<bundle>\bin\logs\dkb.log`. The log text is also available from the stderr file in older bundles.
+at `<bundle>\bin\logs\galaxy.log`. The log text is also available from the stderr file in older bundles.
 
 ## Verdicts (the project's performance acceptance thresholds, numbered 10 to 14)
 

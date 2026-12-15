@@ -219,14 +219,14 @@ class Files(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / 'run-1'
             out.mkdir()
-            r = sc.warp_failed(dict(name='x', seconds=60), out, out / 'profile', 'NoSuchStage', {}, 'dkb.exe', Args(),
+            r = sc.warp_failed(dict(name='x', seconds=60), out, out / 'profile', 'NoSuchStage', {}, 'galaxy.exe', Args(),
                                sc.save_warp.SaveError('no stage "NoSuchStage" in the RomFS'))
             self.assertEqual((r['ok'], r['ending'], r['perf']), (False, 'warp failed', 'no data'))
             self.assertTrue((out / 'result.json').is_file())
 
 
 class Folder(unittest.TestCase):
-    """A scenario given as a folder, as the game saves one beside dkb.exe (runtime/scenario_save.c)."""
+    """A scenario given as a folder, as the game saves one beside galaxy.exe (runtime/scenario_save.c)."""
 
     def test_folder_mode(self):
         with tempfile.TemporaryDirectory() as d:

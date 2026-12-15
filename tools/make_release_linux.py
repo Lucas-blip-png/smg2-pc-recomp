@@ -3,8 +3,8 @@
     .venv/bin/python tools/make_release_linux.py --out build/release/TotK-Setup-linux \\
         [--appimage build/release/TotK-Setup-x86_64.AppImage]
     .venv/bin/python tools/make_release_linux.py --out build/release/TotK-Setup-linux --prove
-    .venv/bin/python tools/make_release_linux.py --game dkb --out build/release/DKB-Setup-linux \\
-        [--appimage build/release/DKB-Setup-x86_64.AppImage]
+    .venv/bin/python tools/make_release_linux.py --game dkb --out build/release/Galaxy-Setup-linux \\
+        [--appimage build/release/Galaxy-Setup-x86_64.AppImage]
 
 The same model as the Windows release (tools/make_release.py, whose download cache, unpacking and checks this reuses): the
 folder carries the setup and a toolchain, never game code; the player's machine builds the game. Everything that runs on
@@ -16,13 +16,13 @@ the .NET 10 SDK and Python 3.12+ with Pillow (.venv). The folder holds:
                file puts the folder, tools/ and recomp/ on sys.path
     llvm/      LLVM 23 (clang, lld, llvm-ar, the clang resource headers) and llvm/sysroot: the files of the sniper SDK
                sysroot the game's compile and link read, nothing else (recorded while building the runtime library)
-    runtime/   libdkbrt.a (build_game.py --make-runtime-lib --sysroot), the runtime headers, romfs.c, patches.c and
+    runtime/   libgalaxyrt.a (build_game.py --make-runtime-lib --sysroot), the runtime headers, romfs.c, patches.c and
                ov_zstd.c (compiled per install), totk.png (the window icon), deps/ (Vulkan headers 1.4.363, VMA, zstd
                built static; SDL3, Opus and libvpx come from the sysroot)
     bin/       dkb_xlate (+ .id), hactool, ninja, libSDL3.so.0 (the sysroot's; the game finds it beside itself);
                --game dkb: spirv-as and spirv-dis (SPIRV-Tools, built here from the pinned source; needs cmake), with
                which setup makes the FSR 4 frame generation pack (installer/fsr4fi.py)
-    recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, dkb.ini.example, VERSION
+    recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, galaxy.ini.example, VERSION
     AppRun, totk-setup.desktop, totk-setup.png   the AppImage entry: python/bin/python3 -m installer.gui
     setup.sh, play.sh                             the same entry for the unpacked folder (--tarball); play.sh = --play
 
@@ -57,7 +57,7 @@ CHECK = MAIN_ROOT / 'build' / 'release-linux-check'
 # runtime library differ. mr.GAMES (tools/make_release.py) has the lifted version and the name of each game.
 GAMES = {'totk': dict(icon='totk', title='TotK Recomp Setup',
                       comment='Builds Tears of the Kingdom for this PC from your own game files'),
-         'dkb': dict(icon='dkb', title='DKB Recomp Setup',
+         'dkb': dict(icon='dkb', title='Galaxy Recomp Setup',
                      comment='Builds Donkey Kong Bananza for this PC from your own dump')}
 GAME = 'totk'
 STUB = False
@@ -291,7 +291,7 @@ def runtime_lib(out, llvm, sysroot):
          '--deps', out / 'runtime' / 'deps', '--ninja', out / 'bin' / 'ninja', '--version', version, *expected,
          '--gen', gen, '--out', build])
     rt = out / 'runtime'
-    shutil.copy2(build / 'libdkbrt.a', rt / 'libdkbrt.a')
+    shutil.copy2(build / 'libgalaxyrt.a', rt / 'libgalaxyrt.a')
     for p in sorted((ROOT / 'runtime').rglob('*')):
         if p.suffix in mr.RUNTIME_SUFFIXES and p.is_file():
             (rt / p.relative_to(ROOT / 'runtime')).parent.mkdir(parents=True, exist_ok=True)
@@ -299,7 +299,7 @@ def runtime_lib(out, llvm, sysroot):
     for name in build_game.INSTALL_SIDE:
         shutil.copy2(ROOT / 'runtime' / name, rt / name)
     from PIL import Image   # Tk loads no .ico off Windows: the window and the AppImage take a PNG
-    with Image.open(ROOT / 'runtime' / 'dkb.ico') as ico:
+    with Image.open(ROOT / 'runtime' / 'galaxy.ico') as ico:
         ico.size = max(ico.ico.sizes())
         ico.convert('RGBA').save(rt / f'{GAMES[GAME]["icon"]}.png')
     return build
@@ -326,7 +326,7 @@ def used_sysroot_files(out, llvm, sysroot, rtlib_build):
             used.update(re.findall(r'\S+', (probe / f'{i}.d').read_text().replace('\\\n', ' ')))
     trace = subprocess.run([str(c) for c in [
         llvm / 'bin' / 'clang', '--target=x86_64-linux-gnu', f'--sysroot={sysroot}', *build_game.LINK_FLAGS[:3],
-        '-Wl,--trace', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--whole-archive', out / 'runtime' / 'libdkbrt.a',
+        '-Wl,--trace', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--whole-archive', out / 'runtime' / 'libgalaxyrt.a',
         '-Wl,--no-whole-archive', '-L', out / 'runtime' / 'deps' / 'lib',
         *RELEASE_LIBS, '-o', probe / 'trace.out']],
         capture_output=True, text=True)
@@ -576,7 +576,7 @@ def required_payload(game):
     """The files a release folder of game must have. Bananza's: also what setup makes the FSR 4 frame generation pack
     with (installer/fsr4fi.py): the pack maker, the description of AMD's file, and spirv-as and spirv-dis."""
     required = ['AppRun', 'VERSION', 'python/bin/python3', 'llvm/bin/clang', 'bin/ninja',
-                'runtime/libdkbrt.a', 'bin/dkb_xlate', 'bin/dkb_xlate.id', 'bin/libSDL3.so.0']
+                'runtime/libgalaxyrt.a', 'bin/dkb_xlate', 'bin/dkb_xlate.id', 'bin/libSDL3.so.0']
     icon = GAMES[game]['icon']
     required += [f'{icon}-setup.desktop', f'{icon}-setup.png', 'runtime/' + icon + '.png']
     if game == 'dkb':
@@ -699,7 +699,7 @@ def prove(out):
     t0 = time.time()
     args = [out / 'python' / 'bin' / 'python3', out / 'tools' / 'build_game.py', '--toolchain', out / 'llvm',
             '--sysroot', out / 'llvm' / 'sysroot', '--deps', out / 'runtime' / 'deps', '--runtime', out / 'runtime',
-            '--runtime-lib', out / 'runtime' / 'libdkbrt.a', '--ninja', out / 'bin' / 'ninja', '--version', version,
+            '--runtime-lib', out / 'runtime' / 'libgalaxyrt.a', '--ninja', out / 'bin' / 'ninja', '--version', version,
             '--gen', gen, '--out', chk, '--exefs', ext / 'exefs', '--romfs', ext / 'romfs', '--profile', chk / 'profile']
     if GAME == 'dkb':
         args += ['--expected', out / 'tools' / 'data' / f'expected-{version}.json', '--modules', 'main,sdk']
@@ -727,7 +727,7 @@ def main():
     global GAME, STUB, STUB_GEN
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--game', choices=('totk', 'dkb'), default='totk',
-                    help='totk (default) or dkb: generated/dkb100, the Bananza installer, DKB-Setup and no hactool')
+                    help='totk (default) or dkb: generated/dkb100, the Bananza installer, Galaxy-Setup and no hactool')
     ap.add_argument('--out', type=Path, required=True, help='release folder (replaced)')
     ap.add_argument('--appimage', type=Path, help='also pack the folder as this AppImage')
     ap.add_argument('--tarball', type=Path, help='also pack the folder as this .tar.gz (setup.sh and play.sh at the top)')
@@ -764,7 +764,7 @@ def main():
     if args.ci_container:
         import subprocess as _sp
         dockerfile = ROOT / 'tools' / 'linux' / 'Dockerfile'
-        image = 'dkb-release:ci'
+        image = 'galaxy-release:ci'
         _sp.run(['docker', 'build', '-t', image, '-f', str(dockerfile), str(ROOT / 'tools' / 'linux')], check=True)
         # Create and clean the output folder on the host first: Docker creates a missing bind target as root, and the
         # container runs as the invoking user (valentderah PR #656, commit 0f7e166). Clean it here so the container

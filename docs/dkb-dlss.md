@@ -1,6 +1,6 @@
 # DLSS (experimental)
 
-`upscaler = dlss` in `dkb.ini` (or `DKB_UPSCALER=dlss`) replaces the game's own upscaler, the compute dispatch that
+`upscaler = dlss` in `galaxy.ini` (or `DKB_UPSCALER=dlss`) replaces the game's own upscaler, the compute dispatch that
 scales the rendered frame to the output resolution, with NVIDIA DLSS Super Resolution (`runtime/vk_dlss.c`). The window
 scaling is the `window_filter` setting's, as with any upscaler (below). The setting is read at start.
 
@@ -10,7 +10,7 @@ Needs:
   Windows `_nvngx.dll`, which the runtime finds through the driver's registry keys; on Linux `libnvidia-ngx.so.1`,
   which the dynamic loader finds with the driver's other libraries. On Linux that is the proprietary NVIDIA driver
   only: nouveau and NVK have no NGX core.
-- The DLSS model next to the game: `nvngx_dlss.dll` next to `dkb.exe` on Windows, `libnvidia-ngx-dlss.so.<version>`
+- The DLSS model next to the game: `nvngx_dlss.dll` next to `galaxy.exe` on Windows, `libnvidia-ngx-dlss.so.<version>`
   (for example `libnvidia-ngx-dlss.so.310.9.16`) next to `dkb` on Linux, where NGX takes any version. DKB Recomp does
   not ship it. Take it from NVIDIA's DLSS SDK release (`lib/Windows_x86_64/rel/` or `lib/Linux_x86_64/rel/`; 310.5 or
   later for preset M, which `dlss_preset = m` asks for) or, on Windows, from a game. The Bananza setup can fetch it
@@ -39,19 +39,19 @@ FSR 3.1 when the core does not load or the model is missing, and DLSS only with 
 ## Turning it on
 
 1. Put the model next to the game's executable (not in a subfolder; the log line names the path it looked for).
-2. Pick NVIDIA DLSS in the F1 menu's upscaler row, or write `upscaler = dlss` under `[display]` in `dkb.ini`.
+2. Pick NVIDIA DLSS in the F1 menu's upscaler row, or write `upscaler = dlss` under `[display]` in `galaxy.ini`.
 3. Restart the game: NGX adds its Vulkan extensions when the device is made, so DLSS starts only with a run that
    began with `upscaler = dlss`.
 4. Keep `scene_res = auto`, or choose `full` for DLAA (native anti-aliasing, update 3.2.0 only, `docs/dkb-testing.md`).
    Without that patch `full` draws the 3D scene at the output size and the game runs no upscale to replace.
-5. Read `logs/dkb.log` next to the executable. A run with DLSS on has `dlss: NGX core loaded`, then
+5. Read `logs/galaxy.log` next to the executable. A run with DLSS on has `dlss: NGX core loaded`, then
    `dlss: NGX initialised ...` and, once the game upscales, `dlss: Quality WxH -> WxH, preset K`. Every way it can
    stop logs one `dlss:` line with the reason; a `cfg: ... upscaler = '...' is not one of ...` line means the value
    was misspelt. `dlss: the game ran no upscale in the last 1800 frames` means the game draws its 3D scene at the
    output size, which a fast GPU reaches at the default `output_res`; a larger `output_res` (3840x2160) gives DLSS
    an upscale to replace.
 
-The model: `dlss_preset` in `dkb.ini` (`DKB_DLSS_PRESET`, `auto|j|k|l|m`, applies at the next upscale; F1 >
+The model: `dlss_preset` in `galaxy.ini` (`DKB_DLSS_PRESET`, `auto|j|k|l|m`, applies at the next upscale; F1 >
 Display, "DLSS model"). `auto`, the default, asks for DLSS 4's transformer model (preset K) in every quality mode but
 Ultra Performance, which has its own model (L). `j` and `k` are DLSS 4's transformer models, `l` and `m` DLSS 4.5's; a
 letter applies to every quality mode, Ultra Performance included. NVIDIA recommends K for DLAA,
@@ -59,7 +59,7 @@ Quality and Balanced and M for Performance; `auto` keeps K in Performance as wel
 resolution can move the input across the Balanced/Performance scale and each crossing would recreate the feature
 (about 80 ms). In the Hilltop Layer of Surf Hills (3.2.0, RTX 5090, `Quality 2560x1440 -> 3840x2160`) the upscale took
 2.6 to 3.7 ms of GPU time a frame with M and 0.8 ms with K. It runs near the end of the frame, while the game's main
-thread waits for the GPU, so the whole difference shows in the frame time. `dkb.log` names the preset of each feature
+thread waits for the GPU, so the whole difference shows in the frame time. `galaxy.log` names the preset of each feature
 (`dlss: Quality 2560x1440 -> 3840x2160, preset K`).
 
 What it does: the game has no temporal anti-aliasing of its own (no velocity target, no history), so the runtime
@@ -106,25 +106,25 @@ the next start, and 1.0.0 is unchanged. Where the game's own upscaler runs (`ups
 leaves the game's image, which on a 2560x1440 virtual display (`output_res`) is 1706x960, two
 thirds of it on each side (issue #152, update 3.2.0, `dlss: Quality 1138x640 -> 1706x960`); at the default 2880x1620
 that is 1920x1080; at 3840x2160 the upscaler goes 2560x1440 -> 3840x2160 and DLSS ran `Quality 2560x1440 -> 3840x2160` on 1.0.0. The frame is stretched from there to the window as with the game's upscaler, so DLSS looks soft
-when the window is much larger than that image. `render_scale` is a TotK setting and does nothing here (its menu row is hidden on Bananza); the HUD's "3D scene" line and `dkb.log` (`upscaler: WxH -> WxH`) report the game's own upscaler input and output sizes instead. The game scales its 3D resolution dynamically and runs the upscaler only while that is below the output size; once it reaches the full size (easy at 1080p on a fast GPU) the line reads "no upscaler" and DLSS has nothing to upscale.
+when the window is much larger than that image. `render_scale` is a TotK setting and does nothing here (its menu row is hidden on Bananza); the HUD's "3D scene" line and `galaxy.log` (`upscaler: WxH -> WxH`) report the game's own upscaler input and output sizes instead. The game scales its 3D resolution dynamically and runs the upscaler only while that is below the output size; once it reaches the full size (easy at 1080p on a fast GPU) the line reads "no upscaler" and DLSS has nothing to upscale.
 The first DLSS feature of a process loads the model and starts CUDA, about 2 s, so it is made at the title screen
 (the warm-up, `dlss: NGX initialised and ...`). With `DKB_DLSS_WARM_FULL` on (the default) the warm-up makes the
 feature for the size the game's upscaler writes (the virtual display with `scene_res` set, or on 3.2.0 with
 `scene_res` and `dlss_mode` at `auto`; two thirds of it with the game's own upscaler on 3.2.0, as above) and the motion
 pass's pipeline, and keeps both for the first upscale, which
 otherwise made them in the first frame of a level: 28 ms and 11 to 12 ms on entering the Hilltop Layer (3.2.0,
-`output_res` 3840x2160, RTX 5090). `dkb.log` then has `dlss: Quality WxH -> WxH, preset K` at the title screen and no
+`output_res` 3840x2160, RTX 5090). `galaxy.log` then has `dlss: Quality WxH -> WxH, preset K` at the title screen and no
 such line at the level; one at the level means the game wrote another size and the feature was made again there. The
 feature stays while DLSS is the chosen upscaler, whatever the game draws in between, so entering a level again makes
 none.
 
-`dkb.log` gets a `dlss:` summary at the first frame and every 1800 frames: how many frames had depth and motion
+`galaxy.log` gets a `dlss:` summary at the first frame and every 1800 frames: how many frames had depth and motion
 vectors, how many ran spatially, and how many started a new history.
 
 When anything is missing or fails (no NVIDIA GPU, no NGX core, no model next to the executable, NGX initialisation or feature
-creation fails, an input larger than the output), `dkb.log` gets one line starting with `dlss:` that says why, and
+creation fails, an input larger than the output), `galaxy.log` gets one line starting with `dlss:` that says why, and
 the game's own upscaler runs for the rest of the run.
-`DKB_DLSS_LOG=1` (`2` verbose) copies NGX's own log into `dkb.log` as `ngx:` lines; an evaluation that fails with
+`DKB_DLSS_LOG=1` (`2` verbose) copies NGX's own log into `galaxy.log` as `ngx:` lines; an evaluation that fails with
 `0xbad00005` (an invalid parameter) is named there.
 
 NGX's dynamic resolution has limits per mode. DLAA, Quality, Balanced and Performance take inputs from half the size a
@@ -179,8 +179,8 @@ terrain and skinned draw with a partner, moved or not, and the skinned draws tha
 test: a still object must get the camera's vector), and `ab` is `2` with the pass drawn in the B blocks of `DKB_AB`
 only, to compare its cost within one run. With `0` nothing of it is made, kept or run, and the camera's vectors are as
 before. Without a temporal upscaler (`dlss`, `fsr3` or `fsr4`) the store notes no draw and the snapshot keeps no copy of
-the object blocks and palettes, and `dkb.log` says so once ("objmv: no temporal upscaler ... the store notes no draw
-until one does"). `dkb.log` has `objmv:` lines every 1800 frames and at exit: the store's draws, pairs and time on the
+the object blocks and palettes, and `galaxy.log` says so once ("objmv: no temporal upscaler ... the store notes no draw
+until one does"). `galaxy.log` has `objmv:` lines every 1800 frames and at exit: the store's draws, pairs and time on the
 replay thread; from `2` on its skinned draws by the verdict of the bone rule (`taken`, or why the draw keeps the
 camera's vector), those whose positions move between two buffers, and how many pairs the rule that no draw is the
 partner of two changed; and the pass's draws a frame (rigid and terrain, then skinned: taken, without a partner, writing
@@ -196,7 +196,7 @@ same dispatch with AMD's FSR 3.1 temporal upscaler, `runtime/vk_fsr3.c`: the Fid
 It takes DLSS's inputs from `vk_dlss.c` (`vk_temporal_inputs`: the jitter, the scene depth and the camera motion
 vectors), the near and far distances from the scene's projection, and the game's depth as it is (the passes are built
 for a forward depth). A frame without a scene at the input size, or an unsupported GPU, leaves the dispatch to the game's
-upscaler; `dkb.log` gets `fsr3:` lines (the passes ready, the sizes, a summary every 1800 frames, and
+upscaler; `galaxy.log` gets `fsr3:` lines (the passes ready, the sizes, a summary every 1800 frames, and
 `fsr3: N frames, T temporal, R resets` at exit). RCAS is not used. The temporal inputs do not depend on NGX, so `fsr3` also builds and runs where NGX is not (macOS); DLSS runs on Windows and Linux.
 
 ### The reactive mask (`reactive_mask`, issue #580)
@@ -212,7 +212,7 @@ the mask as its transparency-and-composition mask, which tightens the clamp of t
 and ends its locks there; the reactive input, which throws the history away, stays unused, as in the scene of #580 it
 brought stair-stepped edges back on the moving faces. `view` shows the mask in red over the picture in grey instead of
 the picture; `ab` turns the mask on in the B blocks of `DKB_AB` only, to compare both at nearly the same moment of one
-run. With `off` nothing of it is made or run. `dkb.log` has a `reactive:` line at the first frame and every 1800 with
+run. With `off` nothing of it is made or run. `galaxy.log` has a `reactive:` line at the first frame and every 1800 with
 the pass's GPU time (0.02 ms a frame at 1280x720 on a Radeon RX 7900 XTX with RADV). Only FSR 3.1 takes it: the Linux
 FSR 4 library tried (fsr4-vk 4.1.1) showed no visible change with either mask forced to 1 and rejects a dispatch with
 both, and DLSS was not tried.
@@ -247,7 +247,7 @@ needs AMD's library, which this project does not ship:
   The Bananza setup can fetch them: tick "Download AMD FSR 4 from AMD" (or run `python -m installer ... --fsr4 accept`).
   The window first shows AMD's license of that SDK release, fetched from AMD's repository, and fetches nothing unless the
   user accepts it. The step (`installer/fsr4.py`, `dkb_fsr4`) then downloads both libraries from the repository at the tag,
-  checks each against its pinned size and SHA-256, and puts them next to `dkb.exe` with the license
+  checks each against its pinned size and SHA-256, and puts them next to `galaxy.exe` with the license
   (`AMD-FidelityFX-SDK-license.md`). The release and the hashes are pinned because AMD gives its terms per release: its
   `docs/license.md` puts what it does not list under AMD's binary-only license, and lists the signedbin libraries among
   the MIT files in v2.1.0 to v2.4.0 (v2.4.0 is the first release with the Vulkan ones). A newer release takes new hashes
@@ -256,17 +256,17 @@ needs AMD's library, which this project does not ship:
   user's choice either way.
 - Linux: AMD publishes no Linux library; a Vulkan FSR 4 build that exports the same entry points (`ffxCreateContext`,
   `ffxDestroyContext`, `ffxQuery`, `ffxDispatch`), such as fsr4-vk, is named `amd_fidelityfx_upscaler_vk.so` and put in
-  one folder. Set `upscaler = fsr4` in `dkb.ini` before the start: such a library records with descriptor buffers, so the
+  one folder. Set `upscaler = fsr4` in `galaxy.ini` before the start: such a library records with descriptor buffers, so the
   device enables `VK_EXT_descriptor_buffer` (only when the GPU has it, and only for this setting with the library found).
-  Without the extension the library refuses its context and `dkb.log` says so.
+  Without the extension the library refuses its context and `galaxy.log` says so.
   The device also enables `VK_KHR_compute_shader_derivatives` with `computeDerivativeGroupLinear` when both are
   supported. The fsr4-vk 4.1.1 INT8 and Auto providers fall back to FSR 3.1 if this feature was left disabled.
   This library is the upscaler only. AMD's frame generation (`frame_gen_by = fsr4`) loads no library: it runs a pack,
   which the Linux setup makes from AMD's frame generation DLL file (docs/dkb-framegen.md). Whether it runs with
   `upscaler = fsr3` and no such library on the machine is not yet run.
 
-The folder is the one `fsr_dir` names (in `dkb.ini`), and when the library is not there the folder of the program (`dkb.exe`
-or `dkb`). `dkb.log` has `fsr4: loaded <path>` for the file that was taken.
+The folder is the one `fsr_dir` names (in `galaxy.ini`), and when the library is not there the folder of the program (`galaxy.exe`
+or `dkb`). `galaxy.log` has `fsr4: loaded <path>` for the file that was taken.
 
 The inputs are the same as the other temporal upscalers' (`vk_temporal_inputs`), but the library cannot take them as the game
 has them: the scene depth is a D24S8 image and the colour may hold a NaN, which would stay in its history. One small pass
@@ -276,7 +276,7 @@ reversed (`FFX_UPSCALE_ENABLE_DEPTH_INVERTED`) and, when the projection's far pl
 `FFX_UPSCALE_ENABLE_DEPTH_INFINITE`, with the true near and far distances from the projection; the context is made again if
 that changes. A reversed projection is not used (the game's upscaler runs for it). The library writes an RGBA16F picture at
 the output size and FSR 3.1's output pass writes it into the game's output image. On Linux a 1x1 exposure texture of 1 is given
-to the library, as a Vulkan FSR 4 build wants one when AMD's own exposure is not used. `dkb.log` has `fsr4: input pass in use:
+to the library, as a Vulkan FSR 4 build wants one when AMD's own exposure is not used. `galaxy.log` has `fsr4: input pass in use:
 ...` at the first frame, naming the formats, the sizes, the near and far distances and whether the far plane is infinite.
 
 The colour is taken as perceptual when it is not a float or sRGB format; the setting `FSR4_LDR = 1` (`DKB_FSR4_LDR` in the
@@ -285,7 +285,7 @@ environment, read at start) takes it as perceptual up to 1 whatever its format, 
 A context is never destroyed while a submission may still use it: when the output size changes and no slot for the old context
 is free, FSR 4 skips that frame (the game's upscaler runs) and tries again on the next.
 
-With no library, a failed load, or no 4.x provider (as on NVIDIA), `dkb.log` gets one `fsr4:` line saying why and the FSR 3.1
+With no library, a failed load, or no 4.x provider (as on NVIDIA), `galaxy.log` gets one `fsr4:` line saying why and the FSR 3.1
 path above runs instead, as does a dispatch that fails. The API headers are in `runtime/third_party/ffx_api`.
 
 ## Intel XeSS (`upscaler = xess`, Windows)
@@ -293,7 +293,7 @@ path above runs instead, as does a dispatch that fails. The API headers are in `
 `upscaler = xess` (read each frame) is the same replacement with Intel's XeSS Super Resolution, `runtime/vk_xess.c`.
 Nothing of Intel's is in the repository or the release: put `libxess.dll` from the XeSS SDK
 (https://github.com/intel/xess/releases, `bin/libxess.dll` of `XeSS_SDK_<version>.zip`; Intel's licence lets it be
-redistributed unmodified with its notice) next to `dkb.exe`. `dkb.log` then has `xess: loaded <path>, XeSS SR <version>`.
+redistributed unmodified with its notice) next to `galaxy.exe`. `galaxy.log` then has `xess: loaded <path>, XeSS SR <version>`.
 XeSS runs on any GPU with the Vulkan features it asks for: natively on Intel Arc, through its DP4a path elsewhere. It
 asks for `VK_EXT_mutable_descriptor_type`, which the device enables wherever it has it, so the upscaler can be changed
 while the game runs.
@@ -311,15 +311,15 @@ that, 9 ms with it). Every call into the library is made on the replay thread, a
 
 On the Hilltop Layer with a 1920x1080 scene upscaled to 2880x1620 (RTX 5060 Ti), the whole frame's GPU time was 5.68 ms
 with FSR 3.1, 6.10 ms with DLSS and 7.40 ms with XeSS 2.0.2. With no `libxess.dll`, a failed load or a failed context or
-dispatch, `dkb.log` gets one `xess:` line and FSR 3.1 runs instead. Its images and context stay until the game closes
+dispatch, `galaxy.log` gets one `xess:` line and FSR 3.1 runs instead. Its images and context stay until the game closes
 when another upscaler is chosen.
 
 ## When an upscaler is not chosen
 
-An upscaler the Upscaler row (or `upscaler` in `dkb.ini`) no longer chooses gives back what it holds about 120 frames
+An upscaler the Upscaler row (or `upscaler` in `galaxy.ini`) no longer chooses gives back what it holds about 120 frames
 (2 s at 60 fps) after it was last chosen, once the GPU is done with it (`runtime/temporal_idle.h` for the rule,
 `vk_dlss.c` `vk_temporal_idle_tick` for where each upscaler is asked; the rule is Longshot's, commit `e314e2b7`). One
-`dkb.log` line says what went, and the next upscale with that upscaler makes it again:
+`galaxy.log` line says what went, and the next upscale with that upscaler makes it again:
 
 - `dlss: not used for 120 frames: its feature let go; ...`: NGX's feature, with its model memory and history (making it
   again takes about 80 ms of one frame).

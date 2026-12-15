@@ -114,7 +114,7 @@ static int load(void) {
     if (!sep) return 0;
     strcpy(sep + 1, "libxess.dll");
     if (!plat_file_exists(path))
-        return rt_log("xess: no libxess.dll beside dkb.exe (bin/libxess.dll of Intel's XeSS SDK, docs/dkb-dlss.md); "
+        return rt_log("xess: no libxess.dll beside galaxy.exe (bin/libxess.dll of Intel's XeSS SDK, docs/dkb-dlss.md); "
                       "FSR 3.1 runs instead"), 0;
     wchar_t wide[1280];
     if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 1280)) return 0;

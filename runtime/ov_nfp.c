@@ -11,7 +11,7 @@
 //
 // The Amiibo tab of the menu (F1) picks the tag from the files under DKB_AMIIBO_DIR (the amiibo folder next to the
 // program unless set), by folder (ov_nfp_folders, ov_nfp_tags below).
-// DKB_AMIIBO=<file> (dkb.ini: amiibo = <file>) is the tag at the reader: a dump of an NTAG215 as most tools write it
+// DKB_AMIIBO=<file> (galaxy.ini: amiibo = <file>) is the tag at the reader: a dump of an NTAG215 as most tools write it
 // (".bin": 540 bytes, or 532 or 572) or a Flipper Zero NFC file (".nfc": a "Page N: xx xx xx xx" line per page). The
 // file is read each time the game starts looking for a tag, so the setting can change while the game runs. With the
 // tag at the reader from the start, the game finds it as soon as it looks, reads it, and the tag counts as lifted off

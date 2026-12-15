@@ -55,4 +55,4 @@ Reports from other machines are welcome. Please open an issue with the CPU, GPU,
 
 ## Presets
 
-`preset = recommended` in `dkb.ini`, or Preset in the F1 menu, picks a level from the video memory, RAM and logical processors at start. The levels are listed in [dkb-testing.md](dkb-testing.md) under `preset`. A preset only fills in defaults, so any option you set yourself wins. On the machine above (8 GB VRAM, 16 GB RAM, 16 logical processors), `recommended` picks level 3.
+`preset = recommended` in `galaxy.ini`, or Preset in the F1 menu, picks a level from the video memory, RAM and logical processors at start. The levels are listed in [dkb-testing.md](dkb-testing.md) under `preset`. A preset only fills in defaults, so any option you set yourself wins. On the machine above (8 GB VRAM, 16 GB RAM, 16 logical processors), `recommended` picks level 3.

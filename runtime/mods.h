@@ -31,12 +31,12 @@ typedef struct {
     void *ctx;
 } ModsHooks;
 
-// Scans root. order and disabled: comma-separated folder names (dkb.ini mods_order, mods_disabled; either may be NULL).
+// Scans root. order and disabled: comma-separated folder names (galaxy.ini mods_order, mods_disabled; either may be NULL).
 // log: write the per-mod lines and the first 16 conflicts to the log. Returns 0 when root cannot be listed.
 int mods_scan(const char *root, const char *order, const char *disabled, const ModsHooks *hooks, int log, ModList *out);
 void mods_free(ModList *l);
 
-// romfs.c: the scan of the mods root against the RomFS index with the current dkb.ini order and enabled state (fs_init
+// romfs.c: the scan of the mods root against the RomFS index with the current galaxy.ini order and enabled state (fs_init
 // first); 0 when mods are off ("0") or the root cannot be listed. romfs_mods_dir: the root's path, 0 when mods are off.
 int romfs_mods_scan(ModList *out, int log);
 int romfs_mods_dir(char *out, size_t cap);

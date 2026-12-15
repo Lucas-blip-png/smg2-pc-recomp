@@ -214,7 +214,7 @@ static void tex_init(void *p) {
     return;
 }
 // DKB_LOCK_HOLDS=1 (diagnostic, off by default) times every outermost hold of tex_lock and keeps, by the return
-// address of the function that took it (the caller's call site, as an exe offset for dkb.map), the holds over 200 us:
+// address of the function that took it (the caller's call site, as an exe offset for galaxy.map), the holds over 200 us:
 // with DKB_TRACE=perf the slices of parallel passes waited about 3 ms a frame for this lock, up to 3 ms at a time.
 #define HOLD_SITES 16
 static int holds_on = -1;

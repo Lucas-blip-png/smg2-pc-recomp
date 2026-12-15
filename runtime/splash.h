@@ -41,7 +41,7 @@ void splash_view(SplashView *v, const BootProgress *p, double now, double step_s
 
 // "v0.4.1 · game 3.2.0" from the build's version texts
 void splash_version_text(char *out, size_t n);
-const char *splash_project_name(void);   // "DKB Recomp" (TotK Recomp for a TotK build)
+const char *splash_project_name(void);   // "Galaxy Recomp" (TotK Recomp for a TotK build)
 
 // A simulated start for DKB_SPLASH_TEST=<seconds>: the progress a long first start would report at t seconds of a test
 // lasting total seconds (a device step, the shaders at a translator's uneven pace, the pipelines). 1 while it runs,

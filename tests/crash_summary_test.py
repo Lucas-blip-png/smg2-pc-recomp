@@ -71,9 +71,9 @@ def main():
     exe = cfg.out / 'crash_summary_test.exe'
     subprocess.run([cfg.cc, '-std=gnu11', '-Wall', '-Wextra', '-Werror',
                     '-I', str(ROOT / 'runtime'), str(c), '-o', str(exe)], check=True)
-    for flags, location, dump in (([], 'dkb+0x345, main+0x5000', True),
+    for flags, location, dump in (([], 'galaxy+0x345, main+0x5000', True),
                                   (['driver'], 'driver.dll+0x345', True),
-                                  (['no-dump'], 'dkb+0x345, main+0x5000', False)):
+                                  (['no-dump'], 'galaxy+0x345, main+0x5000', False)):
         result = subprocess.run([str(exe.resolve()), *flags], capture_output=True, text=True)
         assert result.returncode == 71, result
         lines = result.stderr.splitlines()

@@ -1,6 +1,6 @@
-// dkb.exe entry: reserves the guest address space, parses the command line and runs one mode.
+// galaxy.exe entry: reserves the guest address space, parses the command line and runs one mode.
 //
-//   dkb.exe [--exefs DIR] [--romfs DIR] [--profile DIR] <mode>
+//   galaxy.exe [--exefs DIR] [--romfs DIR] [--profile DIR] <mode>
 //     --selftest        layout, dispatch table and host-function registry; needs no game files
 //     --probe-loader    load and relocate the modules, check them against the measured 1.2.1 values
 //     --probe-kernel, --probe-ipc, --probe-ipc-lifetime, --probe-services, --probe-fs    host probes
@@ -45,8 +45,8 @@
 unsigned rt_trace;
 
 // Log file. A game run whose stderr is not a file already (started from Explorer, a shortcut or a console) also
-// writes its log to logs\dkb.log next to dkb.exe, so a player has one to attach to a report; run_game.py and
-// `2> file` keep their own file. Each start moves the earlier logs to dkb.1.log .. dkb.4.log. A file stops at 64 MiB
+// writes its log to logs\galaxy.log next to galaxy.exe, so a player has one to attach to a report; run_game.py and
+// `2> file` keep their own file. Each start moves the earlier logs to galaxy.1.log .. galaxy.4.log. A file stops at 64 MiB
 // (DKB_TRACE can write that much). Lines from before log_open wait in a static buffer: mem_init runs first so that
 // nothing else lands in the guest address space, and an earlier open would put the CRT's heap there.
 #define LOG_KEEP 5
@@ -113,7 +113,7 @@ static int same_release(const char *a, const char *b) {
 }
 
 // DKB_TOOLS_VERSION is set by the setup tools that start the game (installer/guilogic.py play_env). A setup run that
-// stopped before its compile step leaves the old dkb.exe in place, so the two versions can differ. The menu shows the
+// stopped before its compile step leaves the old galaxy.exe in place, so the two versions can differ. The menu shows the
 // same fact on screen (ui/menu.cpp hint_alpha).
 const char *rt_stale_tools(void) {
     const char *tools = cfg_get("DKB_TOOLS_VERSION");
@@ -133,8 +133,8 @@ static void log_open(int game) {
     if (cut && (size_t)(cut - dir) + sizeof "/logs" <= sizeof dir) {
         strcpy(cut, "/logs");
         plat_file_mkdir_p(dir);
-        const char *base = "dkb";
-        for (int i = LOG_KEEP - 1; i > 0; i--) {   // dkb.3.log -> dkb.4.log, ..., dkb.log -> dkb.1.log
+        const char *base = "galaxy";
+        for (int i = LOG_KEEP - 1; i > 0; i--) {   // galaxy.3.log -> galaxy.4.log, ..., galaxy.log -> galaxy.1.log
             if (i > 1) snprintf(from, sizeof from, "%s/%s.%d.log", dir, base, i - 1);
             else snprintf(from, sizeof from, "%s/%s.log", dir, base);
             snprintf(to, sizeof to, "%s/%s.%d.log", dir, base, i);
@@ -342,7 +342,7 @@ static void crash_handler(const PlatCrash *x) {
     uintptr_t rip = x->rip;
     // x->module names the DLL of a fault outside this executable (the last-chance filter: a driver, a Vulkan layer);
     // its offset is then into that module, and the lifted-function lookup below finds nothing.
-    rt_logf("FATAL: %s (%#x) at host %p (%s+%#llx)", x->what, x->code, (void *)rip, x->module ? x->module : "dkb",
+    rt_logf("FATAL: %s (%#x) at host %p (%s+%#llx)", x->what, x->code, (void *)rip, x->module ? x->module : "galaxy",
             (unsigned long long)x->offset);
     if (x->access >= 0)
         rt_logf(", %s address %#llx", x->access == 1 ? "writing" : x->access == 8 ? "executing" : "reading",
@@ -368,7 +368,7 @@ static void crash_handler(const PlatCrash *x) {
     // Launchers may show only the end of the log, after the register dump and the frame chain.
     rt_logf("Crash summary: %s %s (%s), %s (%#x) at %s+%#llx",
             rt_game_version ? "TotK" : "Bananza", rt_game_display, rt_port_version,
-            x->what, x->code, x->module ? x->module : "dkb", (unsigned long long)x->offset);
+            x->what, x->code, x->module ? x->module : "galaxy", (unsigned long long)x->offset);
     if (f) rt_logf(", %s", ldr_describe(f, d, sizeof d));
     rt_log_raw("\n", 1);
     fflush(stderr);
@@ -676,8 +676,8 @@ static int usage(const char *argv0) {
 }
 
 // Paths for a copied folder (tools/package_build.py). Per path: DKB_EXEFS, DKB_ROMFS, DKB_PROFILE_DIR, else the
-// folder next to dkb.exe (exefs with main.npdm, romfs with romfs.bin, any profile folder) if it is there, else the
-// path baked in at build time. A relative value is relative to dkb.exe's folder.
+// folder next to galaxy.exe (exefs with main.npdm, romfs with romfs.bin, any profile folder) if it is there, else the
+// path baked in at build time. A relative value is relative to galaxy.exe's folder.
 static char pp_exefs[PLAT_PATH_MAX * 2], pp_romfs[PLAT_PATH_MAX * 2], pp_profile[PLAT_PATH_MAX * 2];
 
 static const char *portable_path(const char *dir, const char *var, const char *sub, const char *must, char *out, size_t cap,
@@ -731,10 +731,10 @@ int main(int argc, char **argv) {
     // --set KEY=VALUE first: mem_init and the lines below already read settings.
     for (int i = 1; i + 1 < argc; i++)
         if (!strcmp(argv[i], "--set") && !cfg_set_arg(argv[++i])) {
-            fprintf(stderr, "--set %s: not KEY=VALUE with a known setting (dkb.ini.example lists them)\n", argv[i]);
+            fprintf(stderr, "--set %s: not KEY=VALUE with a known setting (galaxy.ini.example lists them)\n", argv[i]);
             return 2;
         }
-    mem_init();   // first: claim the guest address space before anything else can land there; reads dkb.ini
+    mem_init();   // first: claim the guest address space before anything else can land there; reads galaxy.ini
     // Right after the settings can be read and before anything loads or calls the Vulkan loader (SDL's video init,
     // vk_init): the loader reads VK_DRIVER_FILES when it first lists the drivers.
     vk_driver_env_apply();
@@ -783,16 +783,16 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--version")) {
             // The port version (VERSION, plus the commit of a checkout) and the game it was built for, so a report says
             // which build it came from.
-            printf("%s %s (%s %s)\n", "dkb", rt_port_version,
+            printf("%s %s (%s %s)\n", "galaxy", rt_port_version,
                    rt_game_version ? "Tears of the Kingdom" : "Donkey Kong Bananza", rt_game_display);
             return 0;
         } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
             printf("%s [--exefs DIR] [--romfs DIR] [--profile DIR] [--set KEY=VALUE ...] [--seconds S [--shot PNG]]\n"
-                   "  --set KEY=VALUE  a dkb.ini setting for this run only (dkb.ini.example lists the keys); the file "
+                   "  --set KEY=VALUE  a galaxy.ini setting for this run only (galaxy.ini.example lists the keys); the file "
                    "is not changed\n"
                    "  --version        the port version and the game it was built for\n"
                    "  --seconds S      play for S seconds and exit; --shot PNG saves the last frame\n"
-                   "Settings: dkb.ini next to the exe, or the environment (DKB_ and the key in capitals).\n",
+                   "Settings: galaxy.ini next to the exe, or the environment (DKB_ and the key in capitals).\n",
                    argv[0]);
             return 0;
         } else if (!strcmp(argv[i], "--set")) {
@@ -813,7 +813,7 @@ int main(int argc, char **argv) {
     const char *fp = cfg_get("DKB_FNPROF");
     if (fp && !strcmp(fp, "1")) fnprof_start();   // after log_open: it logs, and the dump goes next to the log
     // Outside log_open, so the line also reaches a frontend that captures stderr into its own file (log_open then keeps
-    // no logs/dkb.log).
+    // no logs/galaxy.log).
     const char *stale = rt_stale_tools();
     if (stale)
         rt_log("version: this game was built with %s but started by the %s setup tools; run the setup again to rebuild it",
@@ -832,7 +832,7 @@ int main(int argc, char **argv) {
     if (!strcmp(mode, "--probe-loader")) return probe_loader();
     if (!strcmp(mode, "--probe-cfg")) return probe_cfg();
 #ifdef _WIN32
-    if (!strcmp(mode, "--probe-dpi")) return probe_dpi();   // the Win32 DPI awareness of dkb.manifest
+    if (!strcmp(mode, "--probe-dpi")) return probe_dpi();   // the Win32 DPI awareness of galaxy.manifest
 #endif
 #ifdef _WIN32
     if (!strcmp(mode, "--probe-commit-later")) return probe_commit_later();

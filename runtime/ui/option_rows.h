@@ -78,9 +78,9 @@ void opt_bind_key_header(void);
 int opt_bind_row(const char *key, const char *label, UiTextId desc, const char *const cells[3], const bool enabled[3], bool controller,
                  const char *note = nullptr);
 
-// dkb.ini is written a moment after the last change (a held slider would rewrite it every frame) and when the menu
+// galaxy.ini is written a moment after the last change (a held slider would rewrite it every frame) and when the menu
 // closes. opt_save_tick: on every frame the menu lays out; force: write now if anything is pending. 1 while a write is
 // pending.
 int opt_save_tick(int force);
-// A change made outside a row (Reset, F10): dkb.ini is written as after a row's change.
+// A change made outside a row (Reset, F10): galaxy.ini is written as after a row's change.
 void opt_save_soon(void);

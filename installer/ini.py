@@ -1,6 +1,6 @@
-"""dkb.ini: set the game language and keep everything else (keys and syntax as runtime/cfg.c reads them).
+"""galaxy.ini: set the game language and keep everything else (keys and syntax as runtime/cfg.c reads them).
 
-A new file starts from dkb.ini.example, whose lines are all commented defaults. The language goes into `lang`
+A new file starts from galaxy.ini.example, whose lines are all commented defaults. The language goes into `lang`
 (a Switch language code, runtime/ov_system.c): an active `lang = ...` line is rewritten in place, else the commented
 `# lang = ...` line of the example is activated, else the line is added to [language] (created at the end if
 missing). Other lines, comments and line order stay as they are.
@@ -60,7 +60,7 @@ def get_language(text):
 
 
 def get_value(text, key):
-    """The value of key in dkb.ini's text as runtime/cfg.c cfg_load reads it: a key without "DKB_" (the prefix is
+    """The value of key in galaxy.ini's text as runtime/cfg.c cfg_load reads it: a key without "DKB_" (the prefix is
     accepted), case ignored; the value trimmed and out of double quotes; an empty value leaves the key unset; the later
     line wins; lines starting with '#', ';' or '[' are not settings. None when unset."""
     want, found = key.upper(), None
@@ -98,7 +98,7 @@ def set_value(text, key, value, section):
     return '\n'.join(lines) + '\n'
 
 
-def write(dest, lang, example=None, name='dkb.ini', fallback=None, change=None):
+def write(dest, lang, example=None, name='galaxy.ini', fallback=None, change=None):
     """Write dest/<name> with lang (or, given change, with change(text) instead); an existing file keeps its other
     lines. Without that file, an existing dest/<fallback> (the older name) is the starting text. Returns the path."""
     path = Path(dest) / name

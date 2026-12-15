@@ -363,7 +363,7 @@ static void probe_applet(void) {
     CHECK(CALL("prepo.RequestImmediateTransmission", 0) == 0, "RequestImmediateTransmission");
     CHECK(CALL("prepo.AddInternetConnectionStatus", U(report), U("a"), U("b"), U("c")) == 0,
           "AddInternetConnectionStatus");
-    cfg_set("DKB_AMIIBO", "");   // an amiibo set in dkb.ini would give the reader a device (ov_nfp.c reader_on)
+    cfg_set("DKB_AMIIBO", "");   // an amiibo set in galaxy.ini would give the reader a device (ov_nfp.c reader_on)
     CHECK(CALL("nfp.Initialize", 0) == 0 && (uint32_t)CALL("nfp.GetState", 0) == 1, "nfp initialize");
     uint8_t handles[64];
     int32_t count = 7;
@@ -593,7 +593,7 @@ static void probe_feedback(uint32_t pid, uint32_t style) {
           near3(ms[0].dir, 1, 0, 0, 0.01),
           "fusion restart: %d states in the frame of the Start, %d after one sample (sampling %lld, angle %.4f rev)", same,
           next, (long long)ms[0].sampling, (double)ms[0].angle[2]);
-    // Gyro bias calibration on the private instance (not written to dkb.ini): a large steady bias with resting noise
+    // Gyro bias calibration on the private instance (not written to galaxy.ini): a large steady bias with resting noise
     // is measured and then subtracted, so a resting controller reads no rotation and its yaw holds; samples that swing
     // (the controller moved) are rejected and leave the measured bias in effect; an attempt without samples times out.
     const double bias[3] = {-0.031, -0.011, -0.141};

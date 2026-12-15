@@ -18,8 +18,8 @@ screen into it, how long to run, and what must hold afterwards. The save itself 
 folder build/saves/<save>/ (account.uid and save/ of a game profile from your own console or an earlier run). The input
 scripts are timings only (tools/input/), not game data.
 
-A recording made with DKB_INPUT_RECORD (input_record in dkb.ini, F1 > Advanced) also leaves a folder scenarios/<stamp>/
-beside dkb.exe: input.txt (with `wait file` lines at the screen changes), the save the game started from (account.uid
+A recording made with DKB_INPUT_RECORD (input_record in galaxy.ini, F1 > Advanced) also leaves a folder scenarios/<stamp>/
+beside galaxy.exe: input.txt (with `wait file` lines at the screen changes), the save the game started from (account.uid
 and save/, the player's own), scenario.toml and README.txt. Giving that folder instead of a name runs it as it is: the
 save comes from the folder itself and the input path in scenario.toml is relative to the folder.
 
@@ -71,7 +71,7 @@ SCENARIOS = ROOT / 'tests' / 'scenarios'
 SAVES = ROOT / 'build' / 'saves'
 RUNS = ROOT / 'build' / 'scenarios'
 WIN = os.name == 'nt'
-GAME_EXES = ('dkb.exe',) if WIN else ('dkb',)
+GAME_EXES = ('galaxy.exe',) if WIN else ('dkb',)
 sys.path.insert(0, str(ROOT / 'tools'))
 import perf_check  # noqa: E402
 import save_warp  # noqa: E402
@@ -170,7 +170,7 @@ STALL_S = 120   # the game logs perf lines every second while it runs; this long
 
 def hang_stacks(pid, out):
     """Every thread's stack of the hung process into out (gdb attached in batch mode; host addresses, no symbols:
-    tools/hang_stacks.py names them from dkb.map). Best effort: no gdb, or gdb failing, leaves a note."""
+    tools/hang_stacks.py names them from galaxy.map). Best effort: no gdb, or gdb failing, leaves a note."""
     gdb = shutil.which('gdb')
     if not gdb:
         out.write_text('no gdb on PATH: no stacks\n', encoding='utf-8')
@@ -739,7 +739,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('scenario', nargs='?')
     ap.add_argument('--list', action='store_true', help='list the scenarios and whether their save is present')
-    ap.add_argument('--build', type=Path, default=ROOT / 'build' / 'dkb100', help='build folder with dkb.exe')
+    ap.add_argument('--build', type=Path, default=ROOT / 'build' / 'dkb100', help='build folder with galaxy.exe')
     ap.add_argument('--repeat', type=int, default=1, help='runs per variant (default 1)')
     ap.add_argument('--jobs', '-j', type=int, default=1,
                     help=f'games at once (default 1, at most {MAX_JOBS}); for crash, NaN and picture checks: the runs are marked '
@@ -790,7 +790,7 @@ def main(argv=None):
         return SKIP
     exe = next((a.build / n for n in GAME_EXES if (a.build / n).is_file()), None)
     if exe is None:
-        print(f'scenario: no dkb.exe in {a.build} (build it with tools/build_game.py)')
+        print(f'scenario: no galaxy.exe in {a.build} (build it with tools/build_game.py)')
         return 2
     extra = {}
     if a.safe_gpu:
