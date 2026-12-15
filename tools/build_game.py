@@ -69,7 +69,6 @@ import urllib.request
 from pathlib import Path
 
 import romfs_index
-from build_shaders import stale as stale_shaders
 from check_content import GENERATED_MARKER
 
 WIN = os.name == 'nt'
@@ -980,9 +979,6 @@ def main():
     copy_romfs_patches(args.version, out)
     global RUNTIME
     RUNTIME = (args.runtime or RUNTIME).resolve()
-    stale = stale_shaders(RUNTIME)
-    if stale:
-        sys.exit(f'{stale[0].src}: its SPIR-V header no longer matches; run python tools/build_shaders.py')
     skip = {s for s in args.skip_runtime.split(',') if s}
     main_out = (ROOT / 'build' / args.version).resolve()
     pairs = None

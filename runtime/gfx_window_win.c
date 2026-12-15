@@ -1,6 +1,6 @@
 // The Win32 back end of the window (gfx_wsys.h): the window and its message loop on a thread of their own, F11
 // fullscreen, the settings DKB_WINDOW_SIZE and DKB_FULLSCREEN, the monitor's refresh rate, focus, the Vulkan surface.
-// The swapchain and the present are vk_present.c's. The in-game menu's keyboard and mouse come from the window
+// The swapchain and the present are vk_guest.c's. The in-game menu's keyboard and mouse come from the window
 // procedure (ui/menu_win.cpp), and so do the game's (input_win.c).
 //
 // The process is per-monitor DPI aware (galaxy.manifest): every size here is physical pixels, DKB_WINDOW_SIZE included,
@@ -13,15 +13,13 @@
 #include <imm.h>
 
 #include "cfg.h"
-#include "flight.h"
 #include "fs.h"
 #include "gfx.h"
 #include "gfx_wsys.h"
 #include "input.h"
 #include "input_win.h"
-#include "nvn_api.h"
 #include "ui/menu.h"
-#include "vk.h"
+#include <vulkan/vulkan.h>
 #include "platform/platform.h"
 #include <vulkan/vulkan_win32.h>
 
@@ -240,7 +238,6 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (menu_window_msg(h, m, w, l, &input_res)) return input_res;
     switch (m) {
     case WM_KEYDOWN:
-        if (w == VK_F9 && !(l & (1 << 30))) gfx_backend()->dump_request();   // DKB_DUMP=key; F10 is the system menu key
         if (w == VK_F11 && !(l & (1 << 30))) {   // bit 30: auto-repeat
             toggle_window_mode(h);
         }
@@ -421,12 +418,3 @@ void wsys_resize(int cw, int ch) {
     SetWindowPos(g_hwnd, NULL, 0, 0, ow, oh, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
-void wsys_probe_focus(int in) { SendMessageW(g_hwnd, WM_ACTIVATEAPP, in ? TRUE : FALSE, 0); }
-
-void wsys_probe_escape(void) { SendMessageW(g_hwnd, WM_KEYDOWN, VK_ESCAPE, 0); }
-
-int wsys_probe_click(int where) {
-    if (where == 0) SendMessageW(g_hwnd, WM_LBUTTONDOWN, MK_LBUTTON, 0);
-    else SendMessageW(g_hwnd, WM_MOUSEACTIVATE, (WPARAM)g_hwnd, MAKELPARAM(where == 1 ? HTCLIENT : HTCAPTION, WM_LBUTTONDOWN));
-    return 1;
-}

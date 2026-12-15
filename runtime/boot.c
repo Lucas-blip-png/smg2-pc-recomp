@@ -20,7 +20,6 @@
 #include "fs.h"
 #include "gfx.h"
 #include "input.h"
-#include "nvn_api.h"
 #include "platform/platform.h"
 #include "report.h"
 
@@ -217,193 +216,21 @@ void rt_write_png(const char *path, const uint8_t *rgba, uint32_t w, uint32_t h)
 }
 
 // SMPTE ST 2084 (PQ): a code value in [0, 1] to cd/m2.
-static float pq_nits(float e) {
-    const float m1 = 0.1593017578125f, m2 = 78.84375f, c1 = 0.8359375f, c2 = 18.8515625f, c3 = 18.6875f;
-    float p = powf(e, 1.0f / m2), num = p - c1;
-    return num > 0 ? 10000.0f * powf(num / (c2 - c3 * p), 1.0f / m1) : 0.0f;
-}
-
-// Linear light (1 = the SDR paper white) to an sRGB byte, highlights rolled off (extended Reinhard, white at 4).
-static uint8_t srgb_byte(float x) {
-    if (!(x > 0)) return 0;
-    x = x * (1.0f + x / 16.0f) / (1.0f + x);
-    if (x >= 1) return 255;
-    x = x <= 0.0031308f ? 12.92f * x : 1.055f * powf(x, 1.0f / 2.4f) - 0.055f;
-    return (uint8_t)(x * 255.0f + 0.5f);
-}
-
-// The presented texture t as 8-bit RGBA, box-filtered to ow x oh (the full size when they are its own), into out.
-// Returns 0, reading nothing, for a format it does not convert. 8-bit RGBA and BGRA are taken as they are. RGB10A2
-// (NVN_FORMAT_RGB10A2, an A2B10G10R10 image: red in the low 10 bits) is what Bananza 3.2.0 presents with its own HDR
-// output (DKB_HDR_NATIVE on an HDR10 swapchain, ov_gfx.c hdr_native_on; a Hilltop bench log has "fg: frame generation
-// 2x on ... history RGB10A2 (the game's own HDR picture, PQ)"): Rec. 2020 PQ code values, so they are decoded to light,
-// averaged as light, taken to Rec. 709 and tone mapped to sRGB with the paper white at 203 nits, the game's own (its
-// "hdr: metadata" line). An RGB10A2 picture without the game's HDR output has its codes taken as display values. A
-// test tool's picture, to compare runs with each other, not a colorimetric one. alpha: keep an 8-bit image's alpha
-// (--shot did), else every pixel is opaque.
-static int shot_pixels(const tex_t *t, uint32_t ow, uint32_t oh, uint8_t *out, int alpha) {
-    int fmt = t->d.format;
-    int bgra = fmt == NVN_FORMAT_BGRA8 || fmt == NVN_FORMAT_BGRA8_SRGB, rgb10 = fmt == NVN_FORMAT_RGB10A2;
-    if (!bgra && !rgb10 && fmt != NVN_FORMAT_RGBA8 && fmt != NVN_FORMAT_RGBA8_SRGB) return 0;
-    uint32_t w = t->d.width, h = t->d.height;
-    uint8_t *px = malloc(4ull * w * h);
-    if (!px) rt_fatal("boot: out of memory for the shot");
-    view_t view;
-    memset(&view, 0, sizeof view);
-    NVNcopyRegion r = {.width = (int)w, .height = (int)h, .depth = 1};
-    if (gfx_replay_async()) gfx_backend()->finish();   // the presented frame may still be queued for the replay
-    gfx_backend()->read_texels(t, &view, &r, px, 4ull * w, 4ull * w * h);
-    int pq = rgb10 && hdr_native_on() && gfx_window_hdr10();
-    static float lut[1024];   // a 10-bit code to what is averaged: light in paper whites (pq), else code / 1023
-    static int lut_pq = -1;
-    if (rgb10 && lut_pq != pq) {
-        for (int i = 0; i < 1024; i++) lut[i] = pq ? pq_nits((float)i / 1023.0f) / 203.0f : (float)i / 1023.0f;
-        lut_pq = pq;
-    }
-    for (uint32_t y = 0; y < oh; y++)
-        for (uint32_t x = 0; x < ow; x++) {
-            uint32_t x0 = x * w / ow, x1 = (x + 1) * w / ow, y0 = y * h / oh, y1 = (y + 1) * h / oh;
-            if (x1 <= x0) x1 = x0 + 1;
-            if (y1 <= y0) y1 = y0 + 1;
-            uint8_t *o = out + 4ull * (y * ow + x);
-            uint32_t k = 0;
-            if (rgb10) {
-                float s[3] = {0, 0, 0};
-                for (uint32_t sy = y0; sy < y1; sy++)
-                    for (uint32_t sx = x0; sx < x1; sx++, k++) {
-                        uint32_t v;
-                        memcpy(&v, px + 4ull * (sy * (uint64_t)w + sx), 4);
-                        s[0] += lut[v & 0x3ff], s[1] += lut[v >> 10 & 0x3ff], s[2] += lut[v >> 20 & 0x3ff];
-                    }
-                for (int c = 0; c < 3; c++) s[c] /= (float)k;
-                if (pq) {   // Rec. 2020 to Rec. 709 primaries (ITU-R BT.2087), linear
-                    float rr = 1.6605f * s[0] - 0.5876f * s[1] - 0.0728f * s[2];
-                    float gg = -0.1246f * s[0] + 1.1329f * s[1] - 0.0083f * s[2];
-                    float bb = -0.0182f * s[0] - 0.1006f * s[1] + 1.1187f * s[2];
-                    o[0] = srgb_byte(rr), o[1] = srgb_byte(gg), o[2] = srgb_byte(bb);
-                } else {
-                    for (int c = 0; c < 3; c++) o[c] = (uint8_t)(s[c] * 255.0f + 0.5f);
-                }
-            } else {
-                uint32_t sum[4] = {0};
-                for (uint32_t sy = y0; sy < y1; sy++)
-                    for (uint32_t sx = x0; sx < x1; sx++, k++)
-                        for (int c = 0; c < 4; c++) sum[c] += px[4ull * (sy * (uint64_t)w + sx) + (uint32_t)c];
-                for (int c = 0; c < 3; c++) o[c] = (uint8_t)(sum[bgra ? 2 - c : c] / k);
-                o[3] = alpha ? (uint8_t)(sum[3] / k) : 255;
-                continue;
-            }
-            o[3] = 255;
-        }
-    free(px);
-    return 1;
-}
-
-static void save_shot(const tex_t *t, const char *path) {
-    uint32_t w = t->d.width, h = t->d.height;
-    uint8_t *px = malloc(4ull * w * h);
-    if (!px) rt_fatal("boot: out of memory for the shot");
-    if (!shot_pixels(t, w, h, px, 1))
-        rt_fatal("boot: --shot supports 8-bit RGBA and BGRA and RGB10A2 targets, the presented texture has NVN format %#x",
-                 t->d.format);
-    rt_write_png(path, px, w, h);
-    free(px);
-    rt_logf("boot: shot %s (%ux%u)\n", path, w, h);
-}
-
-// DKB_SHOTS=lo-hi:step [DKB_SHOTS_DIR=dir]: every step-th present in [lo, hi] saved as <dir>/f<n>.png (n the
-// present), box-filtered to 480x270; DKB_SHOTS=w<lo>-<hi>:<step> takes them by world-clock seconds instead, the first
-// present at or after each step (full size with DKB_SHOTS_FULL=1), for finding short glitches. Pipeline builds stay asynchronous, so the
-// pictures show what a player sees. The presented formats shot_pixels converts are saved; another gets one line.
-// The PNG of a series shot is encoded and written by a thread of its own: at 2880x1620 the encode took about 100 ms
-// on the presenting thread, a hitch at every step, so with a shot every 600 presents most two-second windows under
-// 57 fps in a frame-rate run were a shot. At most SHOT_JOBS writers run at once; a shot beyond that is written on the
-// presenting thread as before. rt_shots_drain, on every exit path (gfx_exit_release), waits for the writers, so the
-// last pictures are whole when the process ends.
-enum { SHOT_JOBS = 4 };
-typedef struct { char path[PLAT_PATH_MAX]; uint8_t *px; uint32_t w, h; } ShotJob;
-static volatile int32_t shot_jobs;   // writers started and not yet done
-static void shot_write(void *arg) {
-    ShotJob *j = arg;
-    rt_write_png(j->path, j->px, j->w, j->h);
-    free(j->px);
-    free(j);
-}
-static void shot_thread(void *arg) {
-    shot_write(arg);
-    plat_dec32(&shot_jobs);
-}
-
-void rt_shots_drain(void) {
-    for (int i = 0; i < 200 && __atomic_load_n(&shot_jobs, __ATOMIC_ACQUIRE) > 0; i++) plat_sleep_ms(10);   // at most 2 s
-}
-
-static void series_shot(const tex_t *t, uint64_t n) {
-    static int parsed;
-    static unsigned long long lo, hi, step, next;
-    static const char *dir;
-    static int full, world;
-    if (!parsed) {
-        full = cfg_get("DKB_SHOTS_FULL") != NULL;
-        const char *e = cfg_get("DKB_SHOTS");
-        double wl, wh, ws;
-        if (e && e[0] == 'w' && sscanf(e + 1, "%lf-%lf:%lf", &wl, &wh, &ws) == 3 && ws > 0)   // world-clock seconds
-            world = 1, lo = (unsigned long long)(wl * 1e6), hi = (unsigned long long)(wh * 1e6),
-            step = (unsigned long long)(ws * 1e6), next = lo;
-        else if (!e || sscanf(e, "%llu-%llu:%llu", &lo, &hi, &step) != 3 || !step) hi = 0;
-        dir = cfg_get("DKB_SHOTS_DIR") ? cfg_get("DKB_SHOTS_DIR") : ".";
-        if (hi) plat_file_mkdir_p(dir);
-        parsed = 1;
-    }
-    if (world) {   // the first present at or after each step of the world clock
-        int64_t w = frame_step_world_us();
-        if (w < 0 || (unsigned long long)w < next || next > hi) return;
-        while (next <= (unsigned long long)w) next += step;
-    } else if (n < lo || n > hi || (n - lo) % step) {
-        return;
-    }
-    uint32_t ow = full ? t->d.width : 480, oh = full ? t->d.height : 270;
-    uint8_t *out = malloc(4ull * ow * oh);
-    if (!out) rt_fatal("boot: out of memory for a DKB_SHOTS frame");
-    if (!shot_pixels(t, ow, oh, out, 0)) {   // a format shot_pixels does not convert: said once, no file
-        static int told;
-        if (!told++)
-            rt_log("boot: DKB_SHOTS: the presented texture has NVN format %#x, which the shots do not convert; none "
-                   "is saved", t->d.format);
-        free(out);
-        return;
-    }
-    ShotJob *j = malloc(sizeof *j);
-    if (!j) rt_fatal("boot: out of memory for a DKB_SHOTS frame");
-    snprintf(j->path, sizeof j->path, "%s/f%05llu.png", dir, (unsigned long long)n);
-    j->px = out, j->w = ow, j->h = oh;
-    if (plat_inc32(&shot_jobs) > SHOT_JOBS || !plat_thread_spawn(shot_thread, j, "shot writer", 0)) {
-        plat_dec32(&shot_jobs);
-        shot_write(j);
-    }
-}
-
 // A --seconds run ends at the first present after the world clock (game time since the save's first frame,
 // frame_step_world_us) passed S seconds, so a run covers the same game time at any frame rate; any other frame is
-// counted by the back end only.
-void rt_frame_presented(const tex_t *t, uint64_t n) {
+// only counted (vk_guest.c).
+void rt_frame_presented(uint64_t n) {
     const RtConfig *cfg = rt_config();
-    series_shot(t, n);
     int64_t w = cfg->seconds ? frame_step_world_us() : -1;
     if (w < 0 || (double)w < cfg->seconds * 1e6) return;
-    if (cfg->shot) save_shot(t, cfg->shot);
     GfxStats g = gfx_stats();
-    rt_logf("boot: frames %llu presented (nvn calls %llu, distinct %llu, unimplemented %llu, validation errors %llu, "
-           "shader failures %llu, draws skipped %llu)\n", (unsigned long long)g.frames,
-           (unsigned long long)g.nvn_calls, (unsigned long long)g.nvn_distinct, (unsigned long long)g.unimplemented,
-           (unsigned long long)g.validation_errors, (unsigned long long)g.shader_failures,
-           (unsigned long long)g.draws_skipped);
+    rt_logf("boot: frames %llu presented (validation errors %llu)\n", (unsigned long long)n,
+            (unsigned long long)g.validation_errors);
     stats_line();
     if (rt_trace & RT_TRACE_HOSTCALL) hostfn_report();   // which host functions the run leaned on
     fflush(stdout);
     fflush(stderr);
     fs_save_flush();
-    gfx_backend()->save();   // the pipeline cache and keys; nothing on a back end without a device
     input_script_report();
     fnprof_write();
     prof_write();
@@ -426,44 +253,17 @@ static void guest_main(Cpu *c) {
     rt_fatal("boot: nn::init::Start returned");
 }
 
-static void prewarm_main(void *arg) {
-    (void)arg;
-    gfx_backend()->boot_prewarm();
-    const char *prep = cfg_get("DKB_TEST_PREPARE_SHADERS");   // Task 2.3 test hook; Task 2.6 builds the preparation
-    if (prep && !strcmp(prep, "1")) {
-        int cpus = (int)plat_cpu_usable();
-        gfx_shader_prepare_recorded(cpus, cpus / 2 > 16 ? 16 : cpus / 2 < 1 ? 1 : cpus / 2);
-    }
-    return;
-}
-
 static void boot_main(void *arg) {
     (void)arg;
-    // The start-up screen (vk_splash.c) first: its thread opens the window and draws there while the rest of the boot
-    // prepares the shaders and pipelines beside it
-    gfx_backend()->splash(GFX_SPLASH_START);
     check_npdm();
-    // A --shot image must not depend on build timing, so --shot builds pipelines on the drawing thread; DKB_SHOT_ASYNC=1
-    // keeps the background builds and the prebuild a player has, for runs that time the game (tools/scenario.py).
-    const char *shot_async = cfg_get("DKB_SHOT_ASYNC");
-    if (!rt_config()->shot || (shot_async && !strcmp(shot_async, "1"))) gfx_backend()->boot_async();
-    // Shaders and pipelines recorded in earlier runs are made ready while the modules load; the guest waits for them.
-    PlatThread *warm = plat_thread_new(prewarm_main, NULL, "prewarm");
     ldr_load(rt_config()->exefs);
     rt_patches_init();
     frame_step_init();
-    res_init();
     cb_addr[0] = hostfn_register("<rtld loader_ready>", cb_loader_ready);
     cb_addr[1] = hostfn_register("<rtld module_inits>", cb_module_inits);
     cb_addr[2] = hostfn_register("<rtld module_finis>", cb_module_finis);
     hostfn_seal();
-    uint64_t held = plat_now_ms();
-    if (warm) plat_thread_join(warm);
-    else gfx_backend()->boot_prewarm();
-    held = plat_now_ms() - held;
-    rt_log("boot: guest starts %llu ms after process start (%llu ms of it waiting for the prewarm)",
-           (unsigned long long)(plat_process_uptime_ns() / 1000000), (unsigned long long)held);
-    gfx_backend()->splash(GFX_SPLASH_GUEST);   // the screen says the game starts (a DKB_SPLASH_TEST run waits here)
+    rt_log("boot: guest starts %llu ms after process start", (unsigned long long)(plat_process_uptime_ns() / 1000000));
     rt_guest_start_ns = kern_now_ns();
     kern_run_on_guest_main(guest_main);
     rt_fatal("boot: the guest main thread ended");

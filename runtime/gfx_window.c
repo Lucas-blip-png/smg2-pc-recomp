@@ -1,13 +1,11 @@
-// The window's host side, shared by the graphics back ends: the close and exit sequence, focus and its messages, the
-// window settings, the 60 Hz vsync thread and the aspect fit. The device side (swapchain or drawable, present,
-// capture, in-game menu) belongs to the back end: gfx_window_start, gfx_window_resize and gfx_window_present_mode call
-// GfxBackend.window_start / window_resize / present_mode (gfx.h), and vk_present.c or mtl_*.m own the rest.
+// The window's host side: the close and exit sequence, focus and its messages, the window settings, the 60 Hz vsync
+// thread and the aspect fit. The game's Vulkan device makes its surface on this window and vk_guest.c blits the game's
+// images into the window's swapchain (gfx_window_start opens the window through gfx_guest_window_start).
 //
-// Threads: the window thread (the back end's) owns the window and never runs guest code. The vsync thread signals the
-// bound system events. Presents come from any host thread (the back end's present worker); the swapchain is rebuilt
-// lazily: a resize only marks it dirty (gfx_window_mark_dirty), the next present (or gfx_window_resize) rebuilds it.
+// Threads: the window thread owns the window and never runs guest code. The vsync thread signals the bound system
+// events. A resize only marks the swapchain dirty (gfx_window_mark_dirty); vk_guest.c rebuilds it at its next present.
 //
-// The in-game menu (ui/menu.h) draws over the game image in the back end's present, after its blit. The window's size
+// The in-game menu (ui/menu.h) draws over the game image in vk_guest.c's present, after its blit. The window's size
 // and fullscreen state are the settings DKB_WINDOW_SIZE and DKB_FULLSCREEN, which the back end applies at start and
 // whenever a cfg_set changes them (gfx_window_settings_live -> gfx_window_apply_settings).
 //
@@ -25,7 +23,6 @@
 #include "gfx_wsys.h"
 #include "host.h"
 #include "input.h"
-#include "nvn_api.h"
 #include "platform/platform.h"
 
 #define VSYNC_NS 1000000000ull
@@ -46,17 +43,15 @@ int gfx_window_closing(void) { return gfx_window_exiting() != 0; }
 int gfx_window_dirty(void) { return plat_cas32(&g_dirty, 0, 0) != 0; }
 int gfx_window_take_dirty(void) { return plat_xchg32(&g_dirty, 0); }
 
-// The back end's present path, under its present lock: a settings change (cfg_version) reaches the camera's field of
-// view and the window thread, which applies a changed size or fullscreen. backend (may be NULL) runs between the two
-// with first = 1 at the first call and 0 after a change, for the back end's own settings (vk_present.c:
-// DKB_VK_PRESENT). The first call only reads the settings: the window was made with them.
+// The present path (vk_guest.c present_one): a settings change (cfg_version) reaches the window thread, which applies a
+// changed size or fullscreen. backend (may be NULL) runs first, with first = 1 at the first call and 0 after a change.
+// The first call only reads the settings: the window was made with them.
 void gfx_window_settings_live(void (*backend)(int first)) {
     static unsigned seen;
     static int started;
     unsigned v = cfg_version();
     if (started && v == seen) return;
     seen = v;
-    res_fov_live();
     if (backend) backend(!started);
     if (started) gfx_window_apply_settings();
     started = 1;
@@ -91,22 +86,16 @@ void gfx_exit_release(void) {
         for (;;) plat_sleep_ms(1000);
     // A hung GPU or driver present must not keep the process alive: end it after a grace period regardless.
     plat_thread_spawn(exit_watchdog, NULL, "exitwd", 0);
-    rt_shots_drain();   // the series shots being written finish first (boot.c series_shot)
     input_shutdown();   // RenHDrum's pads released before the process ends (ExitProcess runs no atexit handlers)
-    // The queued present goes out first, without the start lock: the thread presenting it may be waiting for that lock
-    // in gfx_window_start (or for the window thread, which a resize holds there).
-    gfx_backend()->exit_wait();
-    plat_rmutex_lock(&g_start_lock);   // the back end's window_start and this release are serialised
-    gfx_backend()->exit_release();
+    plat_rmutex_lock(&g_start_lock);   // a window start in progress finishes first
     plat_rmutex_unlock(&g_start_lock);
 }
 
-// The window thread must keep pumping messages: on the SDL back end the present thread asks it for the window size,
-// and vk_present_drain waits for that thread. So the exit runs on its own thread and gfx_window_closed returns at once.
+// The window thread must keep pumping messages: on the SDL back end the present thread asks it for the window size.
+// So the exit runs on its own thread and gfx_window_closed returns at once.
 static void exit_main(void *arg) {
     (void)arg;
     fs_save_flush();
-    gfx_backend()->save();
     prof_write();   // plat_exit runs no atexit handlers
     fnprof_write();   // DKB_FNPROF: the last window's counts
     gfx_exit_release();
@@ -120,7 +109,6 @@ void gfx_window_closed(void) {
     if (!plat_thread_spawn(exit_main, NULL, "exit", 0)) {
         // No thread to run the full exit on: save and end the process inline, as before the release step existed.
         fs_save_flush();
-        gfx_backend()->save();
         prof_write();
         input_shutdown();
         plat_exit(0);
@@ -271,12 +259,11 @@ void gfx_fit_rect(int cw, int ch, int dw, int dh, int out[4]) {
     out[0] = (dw - out[2]) / 2, out[1] = (dh - out[3]) / 2;
 }
 
-// The window thread, the back end's device and its swapchain or drawable; idempotent. The start lock keeps a present,
-// a resize and the exit from entering the back end's start or release at the same time.
+// The window thread and the window; idempotent. The start lock keeps a start and the exit from overlapping.
 void gfx_window_start(void) {
     if (gfx_window_exiting()) return;   // the surface is gone for good
     plat_rmutex_lock(&g_start_lock);
-    if (!gfx_window_exiting()) gfx_backend()->window_start();
+    if (!gfx_window_exiting()) gfx_guest_window_start();
     plat_rmutex_unlock(&g_start_lock);
     vsync_ensure();
 }
@@ -285,13 +272,10 @@ void gfx_window_resize(int client_w, int client_h) {
     if (gfx_window_exiting()) return;
     gfx_window_start();
     wsys_resize(client_w, client_h);
-    gfx_backend()->window_resize();
 }
 
-// The present mode the back end's swapchain or layer got (DKB_VK_PRESENT); the menu shows it. "" before one, "none"
-// when the back end has no swapchain.
-const char *gfx_window_present_mode(void) { return gfx_backend()->present_mode(); }
+// The game picks its swapchain's present mode; the menu shows "game".
+const char *gfx_window_present_mode(void) { return "game"; }
 
-// Whether the swapchain is HDR10 at the moment (any thread): ov_gfx.c tells the game HDR is on only then (native HDR).
-// 0 before the first swapchain, on SDR and on a back end without one.
-int gfx_window_hdr10(void) { return gfx_backend()->window_hdr10(); }
+// The window's swapchain is SDR: ov_gfx.c tells the game HDR is off.
+int gfx_window_hdr10(void) { return 0; }

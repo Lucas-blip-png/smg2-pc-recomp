@@ -1058,20 +1058,6 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertNotEqual(unpack((self.dest / 'romfs-patches-3440x1440-hud-edges' / hud).read_bytes()),
                             unpack((self.romfs / hud).read_bytes()))
 
-    def test_release_contains_layout_generator_and_menu_presets_match(self):
-        import ast
-        import re
-        text = (ROOT / 'tools/make_release.py').read_text(encoding='utf-8')
-        constants = {n.targets[0].id: ast.literal_eval(n.value) for n in ast.parse(text).body
-                     if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and
-                     n.targets[0].id in ('TOOLS_FILES', 'DKB_TOOLS_FILES')}
-        packaged = constants['TOOLS_FILES'] + constants['DKB_TOOLS_FILES']
-        self.assertTrue({'dkb_wide_layout.py', 'ultrawide_layout.py', 'dkb_ps_prompts.py'} <= set(packaged))
-        menu = (ROOT / 'runtime/ui/menu.cpp').read_text(encoding='utf-8')
-        sizes = re.search(r'static const char \*const wide\[\] = \{([^}]+)\}', menu)
-        self.assertIsNotNone(sizes)
-        self.assertEqual(tuple(re.findall(r'"(\d+x\d+)"', sizes[1])), b.WIDE_SIZES)
-
     def test_library_warm_failure_does_not_fail_the_step(self):
         def crash(ctx, step, command):
             if str(command[-1]) == '--warm-shaders':

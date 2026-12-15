@@ -15,7 +15,7 @@
 #include "input_win.h"
 #include "swkbd.h"
 #include "ui_text.h"
-#include "vk.h"
+#include <vulkan/vulkan.h>
 
 enum { B_A = 0, B_B = 1, B_PLUS = 10 };   // input.h bits
 

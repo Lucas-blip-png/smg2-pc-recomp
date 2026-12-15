@@ -924,7 +924,7 @@ void mem_init(void) {
         .alias = {alias, asize},
         .kernel = {RT_KERNEL_BASE, RT_KERNEL_SIZE},
         .hostfn = {RT_HOSTFN_BASE, RT_HOSTFN_SIZE},
-        .pool = pool ? strtoull(pool, NULL, 0) : DEFAULT_POOL + res_heap_extra_bytes(),   // resolution.c
+        .pool = pool ? strtoull(pool, NULL, 0) : DEFAULT_POOL,
     };
     if (!L.pool) rt_fatal("memory: DKB_APP_POOL is 0");
 }

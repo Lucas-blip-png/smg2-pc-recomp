@@ -7,10 +7,8 @@
 #include <string.h>
 
 #include "cfg.h"
-#include "flight.h"
 #include "gfx.h"
 #include "host.h"
-#include "nvn_mode_trace.h"
 #include "perfmon.h"
 #include "prof.h"
 #include "platform/platform.h"
@@ -47,22 +45,19 @@ static volatile int64_t present_gpu_ns, present_timed;
 void perf_present_gpu(uint64_t ns) { plat_add64(&present_gpu_ns, (int64_t)ns), plat_inc64(&present_timed); }
 
 void prof_start(void) {
-    flight_init();
     atexit(perf_summary_flush);   // boot.c's _exit path goes through prof_write instead
-    perf_base = (rt_trace & RT_TRACE_PERF) || flight_on;
+    perf_base = (rt_trace & RT_TRACE_PERF) != 0;
     if (rt_trace & RT_TRACE_PERF) plat_op_trace();   // operations in flight (platform.h), for ops_frame_log and vk_memory.c
     perf_on = perf_base || overlay >= 2;
     if (prof_sampler_start()) atexit(prof_write);   // a --seconds run ends in _exit: boot.c calls prof_write itself first
 }
 
 void prof_write(void) {
-    nvn_mode_trace_finish(); // current callers are process exit paths (boot, window close, ExitProcess)
     perf_summary_flush();
     prof_sampler_write();
 }
 
-// ---- DKB_TRACE=perf: frame interval and the time the render thread spends waiting, logged every 60 presents. The
-// flight recorder (DKB_FLIGHT=1, flight.c) takes the same numbers per frame.
+// ---- DKB_TRACE=perf: frame interval and the time the render thread spends waiting, logged every 60 presents.
 static uint64_t wait_ns[PERF_N], frame_ns[PERF_N], worst_ns[PERF_N];   // window totals, this frame, the slowest frame
 
 // ---- DKB_TRACE=perf: the replay of a slow frame by part (host.h PERF_PH_). The recording thread keeps a stack of the
@@ -582,7 +577,6 @@ void perf_present(uint64_t frame) {
     if (__atomic_load_n(&overlay, __ATOMIC_RELAXED))   // the overlay's only cost while it is off: this branch
         perfmon_frame(now, d, frame_ns, rep, __atomic_load_n(&counts[PERF_CNT_TEX_UP], __ATOMIC_RELAXED));
     kern_core_diag_frame(frame, d);
-    if (flight_on) flight_frame(frame, now, d, frame_ns, counts);
     if (!(rt_trace & RT_TRACE_PERF)) {
         kern_core_waits_frame(frame, d, 0);
         memset(frame_ns, 0, sizeof frame_ns);
@@ -624,7 +618,7 @@ void perf_present(uint64_t frame) {
     int64_t reup = win[PERF_CNT_TEX_REUP], sskip = win[PERF_CNT_SHADER_SKIP], waited = win[PERF_CNT_PIPE_WAIT];
     int64_t oneshot = win[PERF_CNT_ONESHOT_WAIT];
     uint64_t shader_keys, shader_xlated;
-    gfx_shader_counts(&shader_keys, &shader_xlated);
+    shader_keys = shader_xlated = 0;   // ponytail: no shader translation on the forwarded path; drop the fields with the perf line rework
     static uint64_t rt_prev[3];   // replay_tot at the previous line
     double rd[3];
     for (int i = 0; i < 3; i++) {

@@ -7,18 +7,12 @@
 //     --probe-dpi       the process DPI awareness (per-monitor v2) and the primary monitor's size; no game files
 //     --probe-commit-later   memory.c's background commits of staged pools against a heap shrink (Windows, about
 //                       5 s); no game files
-//     --probe-gfx-abi   NVN object layouts against nvn.h's reserved sizes; needs no game files
-//     --probe-nvn, --probe-nvn-tex, --probe-window, --probe-shader, --probe-vkmem, --probe-vkexec    graphics probes
-//     --probe-astc      the compute ASTC decoder against astc_decode_ldr; needs no game files
 //     --probe-movie     host VP9 movie::Decoder on one RomFS movie; skips without game data
-//     --probe-splash    the start-up screen drawn in a set of states and window sizes into PNGs (DKB_SPLASH_SHOTS
-//                       names the folder, splash-probe by default); needs a Vulkan device, no game files
 //     --probe-aoc       mount the add-on content next to the exe and read it back; DKB_AOC_SOURCE=<romfs folder> also
 //                       compares the bytes with the folder the pack was made from
-//     --boot            run the game to the first NVN call
+//     --boot            run the game with --seconds' start-up checkpoints
 //     --seconds S       run the game (implies --boot's start-up) until the world clock (game time since the loaded
 //                       save's first frame) passed S seconds, then exit 0 at that present
-//     --shot PNG        with --seconds: save that frame; env DKB_GPU=null|vulkan|metal (macOS) selects the back end
 //     (no mode)         run the game
 //
 // Also here: the runtime services the generated code calls besides rt_dispatch and rt_svc (rt_brk, rt_udf,
@@ -35,7 +29,6 @@
 #include "host.h"
 #include "platform/platform.h"
 #include "sha256.h"
-#include "splash.h"
 #include "sysinfo.h"
 #include "vk_driver_env.h"
 
@@ -658,8 +651,6 @@ static int selftest(void) {
     mem_kernel_free(k1, 0x200);
     CHECK(mem_kernel_alloc(0x200, 16) == k1, "a freed kernel-region block is not reused");
     check_memory();
-    CHECK(!vk_backend_selftest(), "the replay write-back deduplication");
-    CHECK(!splash_selftest(), "the start-up screen's estimate, texts and test sequence");
 
     float used, total, proc;
     plat_mem_info(&used, &total, &proc);
@@ -671,9 +662,8 @@ static int selftest(void) {
 
 static int usage(const char *argv0) {
     fprintf(stderr, "usage: %s [--exefs DIR] [--romfs DIR] [--profile DIR] [--set KEY=VALUE ...] [--version] [--help] [--selftest | --probe-loader | "
-                    "--probe-cfg | --probe-dpi | --probe-commit-later (Windows) | --probe-kernel | --probe-ipc | --probe-ipc-lifetime | --probe-services | --probe-fs | --probe-gfx-abi | "
-                    "--probe-nvn | --probe-nvn-tex | --probe-window | --probe-shader | --probe-shader-geometry | --probe-vkmem | "
-                    "--probe-vkexec | --probe-vkgeometry | --probe-vkgeometry-passthrough | --probe-vkgeometry-passthrough-ordering | --probe-vkclear | --probe-vkcopy-astc | --probe-vkpool | --probe-vkreset | --probe-astc | --probe-movie | --probe-splash | --probe-aoc | --prepare-shaders | --translate-shaders | --warm-shaders | --warm-shaders-if-needed | --boot |--seconds S [--shot PNG]]\n", argv0);
+                    "--probe-cfg | --probe-dpi | --probe-commit-later (Windows) | --probe-kernel | --probe-ipc | --probe-ipc-lifetime | --probe-services | --probe-fs | "
+                    "--probe-movie | --probe-aoc | --boot | --seconds S]\n", argv0);
     return 2;
 }
 
@@ -751,24 +741,8 @@ int main(int argc, char **argv) {
     // Timed guest waits (kernel.c block_inner) sleep in whole milliseconds; at the default 15.6 ms tick a 1 ms wait
     // costs a full tick. DKB_TIMER_1MS=0 keeps the default for comparison.
     if (cfg_bool("DKB_TIMER_1MS")) plat_timer_1ms();
-    cfg = (RtConfig){.exefs = rt_default_exefs, .romfs = rt_default_romfs, .profile = rt_default_profile,
-                     .gpu = cfg_get("DKB_GPU")};
+    cfg = (RtConfig){.exefs = rt_default_exefs, .romfs = rt_default_romfs, .profile = rt_default_profile};
     portable_paths(&cfg);   // command-line paths below still win
-    if (cfg.gpu && strcmp(cfg.gpu, "null") && strcmp(cfg.gpu, "vulkan") && strcmp(cfg.gpu, "guest") && strcmp(cfg.gpu, "metal")) {
-        rt_logf("DKB_GPU must be guest, null, vulkan or metal, not '%s'\n", cfg.gpu);
-        return 2;
-    }
-#ifndef __APPLE__
-    if (cfg.gpu && !strcmp(cfg.gpu, "metal")) {   // the Metal back end (mtl_*.m) is built on macOS only
-        rt_logf("DKB_GPU=metal is macOS only\n");
-        return 2;
-    }
-#elif !DKB_METAL4
-    if (cfg.gpu && !strcmp(cfg.gpu, "metal")) {   // built with an SDK older than macOS 26: mtl_*.m are empty (gfx.h)
-        rt_logf("DKB_GPU=metal needs a build made with the macOS 26 SDK (Xcode 26); this one runs on Vulkan (MoltenVK)\n");
-        return 2;
-    }
-#endif
     const char *mode = NULL;
     for (int i = 1; i < argc; i++) {
         const char **path = !strcmp(argv[i], "--exefs") ? &cfg.exefs : !strcmp(argv[i], "--romfs") ? &cfg.romfs
@@ -786,22 +760,19 @@ int main(int argc, char **argv) {
             // The port version (VERSION, plus the commit of a checkout) and the game it was built for, so a report says
             // which build it came from.
             printf("%s %s (%s %s)\n", "galaxy", rt_port_version,
-                   rt_game_version ? "Tears of the Kingdom" : "Donkey Kong Bananza", rt_game_display);
+                   rt_game_version ? "Tears of the Kingdom" : "Super Mario Galaxy 2", rt_game_display);
             return 0;
         } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-            printf("%s [--exefs DIR] [--romfs DIR] [--profile DIR] [--set KEY=VALUE ...] [--seconds S [--shot PNG]]\n"
+            printf("%s [--exefs DIR] [--romfs DIR] [--profile DIR] [--set KEY=VALUE ...] [--seconds S]\n"
                    "  --set KEY=VALUE  a galaxy.ini setting for this run only (galaxy.ini.example lists the keys); the file "
                    "is not changed\n"
                    "  --version        the port version and the game it was built for\n"
-                   "  --seconds S      play for S seconds and exit; --shot PNG saves the last frame\n"
+                   "  --seconds S      play for S seconds and exit\n"
                    "Settings: galaxy.ini next to the exe, or the environment (DKB_ and the key in capitals).\n",
                    argv[0]);
             return 0;
         } else if (!strcmp(argv[i], "--set")) {
             if (++i == argc) return usage(argv[0]);   // applied at the start of main
-        } else if (!strcmp(argv[i], "--shot")) {
-            if (++i == argc) return usage(argv[0]);
-            cfg.shot = argv[i];
         } else if (!mode && !strncmp(argv[i], "--", 2)) {
             mode = argv[i];
         } else {
@@ -809,7 +780,6 @@ int main(int argc, char **argv) {
             return usage(argv[0]);
         }
     }
-    if (cfg.shot && !cfg.seconds) return usage(argv[0]);
     if (cfg.seconds && mode) return usage(argv[0]);
     log_open(!mode);
     const char *fp = cfg_get("DKB_FNPROF");
@@ -844,30 +814,8 @@ int main(int argc, char **argv) {
     if (!strcmp(mode, "--probe-ipc-lifetime")) return probe_ipc_lifetime();
     if (!strcmp(mode, "--probe-services")) return probe_services();
     if (!strcmp(mode, "--probe-fs")) return probe_fs();
-    if (!strcmp(mode, "--probe-gfx-abi")) return probe_gfx_abi();
-    if (!strcmp(mode, "--probe-nvn")) return probe_nvn();
-    if (!strcmp(mode, "--probe-nvn-tex")) return probe_nvn_tex();
-    if (!strcmp(mode, "--probe-window")) return probe_window();
-    if (!strcmp(mode, "--probe-shader")) return probe_shader();
-    if (!strcmp(mode, "--probe-shader-geometry")) return probe_geometry_shader();
-    if (!strcmp(mode, "--probe-vkmem")) return probe_vkmem();
-    if (!strcmp(mode, "--probe-vkexec")) return probe_vkexec();
-    if (!strcmp(mode, "--probe-vkgeometry")) return probe_vkgeometry();
-    if (!strcmp(mode, "--probe-vkgeometry-passthrough")) return probe_vkgeometry_passthrough();
-    if (!strcmp(mode, "--probe-vkgeometry-passthrough-ordering")) return probe_vkgeometry_ordering();
-    if (!strcmp(mode, "--probe-vkclear")) return probe_vkclear();
-    if (!strcmp(mode, "--probe-vkcopy-astc")) return probe_vkcopy_astc();
-    if (!strcmp(mode, "--probe-vkpool")) return probe_vkpool();
-    if (!strcmp(mode, "--probe-vkreset")) return probe_vkreset();
-    if (!strcmp(mode, "--probe-astc")) return probe_astc();
-    if (!strcmp(mode, "--probe-vkdevice")) return probe_vkdevice();
     if (!strcmp(mode, "--probe-movie")) return probe_movie();
-    if (!strcmp(mode, "--probe-splash")) return probe_splash();
     if (!strcmp(mode, "--probe-aoc")) return probe_aoc();
-    if (!strcmp(mode, "--prepare-shaders")) return gfx_shader_tool(GFX_TOOL_PREPARE_SHADERS);
-    if (!strcmp(mode, "--translate-shaders")) return gfx_shader_tool(GFX_TOOL_TRANSLATE_SHADERS);
-    if (!strcmp(mode, "--warm-shaders")) return gfx_shader_tool(GFX_TOOL_WARM_SHADERS);
-    if (!strcmp(mode, "--warm-shaders-if-needed")) return gfx_shader_tool(GFX_TOOL_WARM_SHADERS_IF_NEEDED);
     if (!strcmp(mode, "--boot")) { cfg.boot = 1; rt_boot(); return 0; }
     fprintf(stderr, "%s: unknown option '%s'\n", argv[0], mode);   // a mistyped or unsupported flag is named (#402)
     return usage(argv[0]);

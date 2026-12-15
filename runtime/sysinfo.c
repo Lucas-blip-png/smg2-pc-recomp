@@ -68,9 +68,7 @@ int sysinfo_text(char *buf, size_t n) {
     float used, total, proc;
     plat_mem_info(&used, &total, &proc);
     if (total > 0) put(&o, "RAM: %.1f GB, %.1f GB in use, the game %.1f GB\n", total / 1024, used / 1024, proc / 1024);
-    char gpu[1024];   // the back end names its device and driver
-    if (gfx_backend()->device_text(gpu, sizeof gpu)) put(&o, "%s", gpu);
-    else put(&o, "GPU: no graphics device yet\n");
+    put(&o, "GPU: the game's own Vulkan device\n");
     put(&o, "Settings with a value:\n");
     size_t before = o.at;
     cfg_each_active(put_setting, &o);

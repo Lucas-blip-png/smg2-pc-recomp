@@ -111,7 +111,15 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         shadows, HUD) (#13).
   - [ ] Bananza's widescreen (dkb_wide), its installer, patches-dkb*, the dkb targets; the dkb-* workflows become
         galaxy-*.
-  - [ ] The NVN path and what only it uses; the TotK targets and patches.
+  - [x] The NVN path and what only it uses: the NVN front end, the NVN-to-Vulkan back end, the shader translator's
+        runtime side, ASTC, the upscalers and frame generation, Metal, the start-up screen, the flight recorder, the
+        `--shot`/`DKB_SHOTS` captures, `DKB_GPU`, the graphics probes and their tests; the menu lost its Graphics tab
+        and the NVN rows of the others. 587 files, 203,790 lines out. vk_guest.c is the only graphics path;
+        `--seconds S` now ends a Galaxy run (10 s: 601 frames, 0 validation errors). File select still at 26 s.
+  - [ ] The NVN tools: tools/xlate, the shader census, cache and replay scripts, fsr4fi, flight_view, the native
+        asset converters, and their tests.
+  - [ ] Menu texts (ui_text) and cfg keys left without a reader.
+  - [ ] The TotK targets and patches, and boot.c's TotK checkpoints.
   - [ ] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_`.
   - [ ] Rewrite what still says Bananza or DKB in comments and docs.
 

@@ -36,7 +36,6 @@
 #include <string.h>
 
 #include "cfg.h"
-#include "flight.h"
 #include "gfx.h"
 #include "host.h"
 #include "perfmon.h"

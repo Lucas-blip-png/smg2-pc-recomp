@@ -1,7 +1,7 @@
 // The SDL3 back end of the window (gfx_wsys.h), for hosts without Win32: the window on a thread of its own that also
 // runs SDL's event loop, F11 fullscreen (borderless, the desktop's mode), the settings DKB_WINDOW_SIZE and
-// DKB_FULLSCREEN, the display's refresh rate, focus, the Vulkan surface or (macOS, DKB_GPU=metal) the Metal view and
-// its CAMetalLayer. The swapchain or drawable and the present are the back end's (vk_present.c, mtl_present.m). Keyboard and mouse events go to input_sdl.c and to the menu (ui/menu_sdl.cpp).
+// DKB_FULLSCREEN, the display's refresh rate, focus and the Vulkan surface. The swapchain and the present are
+// vk_guest.c's. Keyboard and mouse events go to input_sdl.c and to the menu (ui/menu_sdl.cpp).
 //
 // SDL wants its video calls on the thread that initialised video, so this thread does them all: the others hand it
 // work through run_on_window (a user event and a wait) or post a user event. Video is initialised before the window
@@ -19,9 +19,6 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
-#ifdef __APPLE__
-#include <SDL3/SDL_metal.h>
-#endif
 
 #include "cfg.h"
 #include "gfx.h"
@@ -29,7 +26,7 @@
 #include "input.h"
 #include "input_sdl.h"
 #include "ui/menu.h"
-#include "vk.h"
+#include <vulkan/vulkan.h>
 #include "platform/platform.h"
 
 static SDL_Window *g_win;
@@ -220,7 +217,6 @@ static void handle(const SDL_Event *e) {
     menu_sdl_event(e);
     switch (e->type) {
     case SDL_EVENT_KEY_DOWN:
-        if (e->key.scancode == SDL_SCANCODE_F9 && !e->key.repeat) gfx_backend()->dump_request();   // DKB_DUMP=key
         if (e->key.scancode == SDL_SCANCODE_F11 && !e->key.repeat) {
             toggle_window_mode();
         }
@@ -260,9 +256,9 @@ static void video_init(void) {
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "0");
     g_video_ok = SDL_Init(SDL_INIT_VIDEO);
     if (!g_video_ok) rt_log("gfx: SDL video init failed (%s)", SDL_GetError());
-    // SDL's Vulkan queries need its Vulkan loader, which a window would load at creation: the instance and the device
-    // are made before the window. A Metal window needs no loader.
-    else if (gfx_backend()->window_api != GFX_WINDOW_METAL && !SDL_Vulkan_LoadLibrary(NULL)) {
+    // SDL's Vulkan queries need its Vulkan loader, which a window would load at creation: the game's instance is made
+    // before the window.
+    else if (!SDL_Vulkan_LoadLibrary(NULL)) {
         rt_log("gfx: SDL cannot load Vulkan (%s)", SDL_GetError());
         g_video_ok = 0;
     } else {
@@ -352,7 +348,7 @@ static void open_window(void *arg) {
     (void)arg;
     int w, h;
     gfx_cfg_window_size(&w, &h);
-    SDL_WindowFlags api = gfx_backend()->window_api == GFX_WINDOW_METAL ? SDL_WINDOW_METAL : SDL_WINDOW_VULKAN;
+    SDL_WindowFlags api = SDL_WINDOW_VULKAN;
     g_win = SDL_CreateWindow("Galaxy Recomp", w, h, api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!g_win) {
         rt_log("gfx: SDL_CreateWindow failed (%s)", SDL_GetError());
@@ -395,37 +391,6 @@ VkSurfaceKHR wsys_surface(VkInstance inst) {
     run_on_window(make_surface, &r);
     return r.surface;
 }
-
-#ifdef __APPLE__
-// The Metal back end's layer (mtl_present.m): SDL makes a view over the window's content with a CAMetalLayer behind it.
-// Both calls are Cocoa calls, so they run on the window thread.
-static SDL_MetalView g_metal_view;
-
-static void make_metal_view(void *arg) {
-    void **layer = arg;
-    if (!g_metal_view) g_metal_view = SDL_Metal_CreateView(g_win);
-    if (!g_metal_view) rt_log("gfx: SDL_Metal_CreateView failed (%s)", SDL_GetError());
-    *layer = g_metal_view ? SDL_Metal_GetLayer(g_metal_view) : NULL;
-}
-
-void *wsys_metal_layer(void) {
-    void *layer = NULL;
-    if (g_win) run_on_window(make_metal_view, &layer);
-    return layer;
-}
-
-static void drop_metal_view(void *arg) {
-    (void)arg;
-    if (g_metal_view) SDL_Metal_DestroyView(g_metal_view);
-    g_metal_view = NULL;
-}
-
-void wsys_metal_release(void) {
-    if (g_win) run_on_window(drop_metal_view, NULL);
-}
-
-void wsys_on_window(void (*fn)(void *arg), void *arg) { run_on_window(fn, arg); }
-#endif
 
 typedef struct { int w, h; } ClientSize;
 
@@ -477,30 +442,3 @@ void wsys_resize(int w, int h) {
     run_on_window(resize_window, wh);
 }
 
-// ---- --probe-window: synthetic events through the event handler, on the window thread
-static void probe_event(void *arg) { handle(arg); }
-
-void wsys_probe_focus(int in) {
-    SDL_Event e = {.window = {.type = in ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST,
-                              .windowID = SDL_GetWindowID(g_win)}};
-    run_on_window(probe_event, &e);
-}
-
-void wsys_probe_escape(void) {
-    SDL_Event e = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_ESCAPE, .key = SDLK_ESCAPE, .down = true,
-                           .windowID = SDL_GetWindowID(g_win)}};
-    run_on_window(probe_event, &e);
-    e.key.type = SDL_EVENT_KEY_UP, e.key.down = false;
-    run_on_window(probe_event, &e);
-}
-
-// SDL reports no activation by a title bar click: only the client click exists.
-int wsys_probe_click(int where) {
-    if (where == 2) return 0;
-    SDL_Event e = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = SDL_BUTTON_LEFT, .down = true,
-                              .windowID = SDL_GetWindowID(g_win)}};
-    run_on_window(probe_event, &e);
-    e.button.type = SDL_EVENT_MOUSE_BUTTON_UP, e.button.down = false;
-    run_on_window(probe_event, &e);
-    return 1;
-}
