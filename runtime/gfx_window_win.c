@@ -3,7 +3,7 @@
 // The swapchain and the present are vk_present.c's. The in-game menu's keyboard and mouse come from the window
 // procedure (ui/menu_win.cpp), and so do the game's (input_win.c).
 //
-// The process is per-monitor DPI aware (dkb.manifest): every size here is physical pixels, DKB_WINDOW_SIZE included,
+// The process is per-monitor DPI aware (galaxy.manifest): every size here is physical pixels, DKB_WINDOW_SIZE included,
 // and the swapchain matches the screen pixel for pixel. A window moved to a monitor at another display scale keeps its
 // client size (WM_GETDPISCALEDSIZE); the menu takes its text size floor from the window's DPI (gfx_window_dpi).
 #include <stdio.h>
@@ -332,7 +332,7 @@ static void take_foreground(HWND w) {
 static void window_main(void *arg) {
     (void)arg;
     HINSTANCE inst = GetModuleHandleW(NULL);
-    // Icon resource 1 of dkb.rc (runtime/dkb.ico): the title bar, the taskbar button and Alt+Tab.
+    // Icon resource 1 of galaxy.rc (runtime/galaxy.ico): the title bar, the taskbar button and Alt+Tab.
     WNDCLASSEXW wc = {.cbSize = sizeof wc, .lpfnWndProc = wnd_proc, .hInstance = inst,
                       .hIcon = LoadImageW(inst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXICON),
                                           GetSystemMetrics(SM_CYICON), LR_SHARED),
@@ -350,7 +350,7 @@ static void window_main(void *arg) {
     // DKB_BACKGROUND_WINDOW=1 (test runs): behind the other windows without focus, no flashing, never fullscreen at
     // start, and F11 keeps the window's place.
     int background = g_background = cfg_get("DKB_BACKGROUND_WINDOW") && atoi(cfg_get("DKB_BACKGROUND_WINDOW"));
-    g_hwnd = CreateWindowExW(0, wc.lpszClassName, L"DKB Recomp", WND_STYLE, CW_USEDEFAULT, CW_USEDEFAULT, ow, oh, NULL,
+    g_hwnd = CreateWindowExW(0, wc.lpszClassName, L"Galaxy Recomp", WND_STYLE, CW_USEDEFAULT, CW_USEDEFAULT, ow, oh, NULL,
                              NULL, inst, NULL);
     if (!g_hwnd) {
         rt_log("gfx: CreateWindowEx failed (%lu)", GetLastError());

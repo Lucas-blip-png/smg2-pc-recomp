@@ -3,10 +3,10 @@
     .venv-py314\\Scripts\\python tools\\make_release.py --out build/release/TotK-Setup [--zip build/release/TotK-Setup.zip]
     .venv-py314\\Scripts\\python tools\\make_release.py --out build/release/TotK-Setup --prove
 
-For Donkey Kong Bananza add --game dkb (needs generated/dkb100 and build/xlate): --out defaults to build/release/DKB-Setup and a
-bare --zip writes DKB-Setup-<version>-windows.zip beside it, and with it DKB-Launcher.exe and dkb-release.txt, the
+For Donkey Kong Bananza add --game dkb (needs generated/dkb100 and build/xlate): --out defaults to build/release/Galaxy-Setup and a
+bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it Galaxy-Launcher.exe and galaxy-release.txt, the
 manifest the launcher updates from (write_launcher_release). The folder carries every runtime source instead of
-libdkbrt.a, has no hactool, and --prove does not apply. The TotK description below is otherwise the same.
+libgalaxyrt.a, has no hactool, and --prove does not apply. The TotK description below is otherwise the same.
 
 Needs Python 3.14 (tarfile reads the MSYS2 .zst packages), uv and CMake on PATH (CMake: or in MSYS2 UCRT64's bin,
 C:\\msys64\\ucrt64\\bin or MSYS2_UCRT64_BIN) and network access on the first run. Downloads are
@@ -15,17 +15,17 @@ cached in toolchain/release-dl/ and checked against the sha256 in PINS; a mismat
     python/    python.org embeddable 3.14.9 + the packages of tools/requirements-installer.txt + tkinter (the Tcl/Tk 9.0
                files come out of the python.org installer's own component MSI, unpacked with msiexec /a and expand.exe;
                the installer is never run)
-    llvm/      llvm-mingw, x86_64 only, the files clang and lld need to compile and link dkb.exe
-    runtime/   libdkbrt.a (build_game.py --make-runtime-lib with llvm/), the runtime headers, romfs.c, patches.c and
+    llvm/      llvm-mingw, x86_64 only, the files clang and lld need to compile and link galaxy.exe
+    runtime/   libgalaxyrt.a (build_game.py --make-runtime-lib with llvm/), the runtime headers, romfs.c, patches.c and
                ov_zstd.c (compiled per install), deps/ (headers and import libraries of SDL3, Opus, libvpx, Vulkan and VMA)
     bin/       dkb_xlate.exe (+ .id), hactool.exe, SDL3.dll (built here with libusb, build_sdl), libusb-1.0.dll,
                libopus-0.dll, ninja.exe
-    recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, LICENSE, LICENSE-MIT, dkb.ini.example
+    recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, LICENSE, LICENSE-MIT, galaxy.ini.example
     VERSION    the repository's VERSION plus the commit, 0.1.0+973c626; the installer's release string
     TotK-Setup.exe  installer/launcher/launcher.c built with llvm/ (-mwindows): starts python/pythonw.exe -m installer.gui
                     with its own arguments (for Bananza it is also the launcher, docs/installer.md)
 
---prove compiles the generated C and links build/release-check/dkb.exe with nothing but the folder's python/, llvm/,
+--prove compiles the generated C and links build/release-check/galaxy.exe with nothing but the folder's python/, llvm/,
 runtime/ and bin/ (PATH holds the Windows system directory and those), then runs the four probes there.
 
 Both need one game version extracted and lifted first (tools/extract.py, recomp/gen.py): generated/v121 or, without
@@ -105,7 +105,7 @@ PINS = {
 TCLTK_PAYLOAD = ('a12', 'ac87609db3f715404dd41a989c2f1706ea1512f3d86217f938d11c63af8eb505')
 MSYS2_UCRT64_BIN = Path(os.environ.get('MSYS2_UCRT64_BIN', r'C:\msys64\ucrt64\bin'))   # CMake when it is not on PATH
 
-# llvm-mingw: what clang and lld need to compile and link dkb.exe for x86_64-w64-mingw32 (dynamic LLVM, libc++, compiler-rt).
+# llvm-mingw: what clang and lld need to compile and link galaxy.exe for x86_64-w64-mingw32 (dynamic LLVM, libc++, compiler-rt).
 LLVM_BIN = {'clang.exe', 'clang++.exe', 'clang-23.exe', 'ld.lld.exe', 'llvm-ar.exe', 'llvm-ranlib.exe', 'llvm-nm.exe',
             'llvm-objdump.exe', 'llvm-objcopy.exe', 'llvm-strip.exe', 'llvm-readobj.exe', 'llvm-dlltool.exe',
             'llvm-rc.exe', 'llvm-cvtres.exe', 'llvm-windres.exe', 'llvm-wrapper.exe', 'mingw32-common.cfg',
@@ -123,9 +123,9 @@ TOOLS_DIRS = ['vendor/macnativegames', 'data']   # data/: expected hashes
 RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 
 # --game dkb: Bananza builds the whole runtime from source at install time (installer/bananza.py, build_game.py
-# --full-build), so the folder carries every runtime source and the translator's inputs instead of libdkbrt.a.
+# --full-build), so the folder carries every runtime source and the translator's inputs instead of libgalaxyrt.a.
 GAME = 'totk'
-GAMES = {'totk': dict(lifted=('v121', 'v143'), name='TotK-Setup'), 'dkb': dict(lifted=('dkb100',), name='DKB-Setup')}
+GAMES = {'totk': dict(lifted=('v121', 'v143'), name='TotK-Setup'), 'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
 DKB_TOOLS_FILES = ['build_xlate.py', 'dkb_pack_romfs.py', 'dkb_shader_census.py', 'dkb_wide_layout.py',
                    'extract_nup.py', 'extract_nx.py', 'dkb_ps_prompts.py']   # extract_nup, extract_nx: .nup and .nx input
 # vendor/ryujinx, xlate: the translator identity hashes these. fsr4fi: the FSR 4 frame generation pack maker and the
@@ -454,7 +454,7 @@ def lifted_version():
 
 
 def runtime_lib(out, llvm):
-    """Build libdkbrt.a with the folder's llvm/ and copy it, the headers and the install-side sources into runtime/."""
+    """Build libgalaxyrt.a with the folder's llvm/ and copy it, the headers and the install-side sources into runtime/."""
     if GAME == 'dkb':   # no prebuilt library: the installer compiles the full runtime sources
         copy_tree(ROOT / 'runtime', out / 'runtime', lambda r: '__pycache__' in r)
         # build_game.runtime_sources() keeps only these files, so a release unpacked over an older one cannot
@@ -472,7 +472,7 @@ def runtime_lib(out, llvm):
          '--deps', out / 'runtime' / 'deps', '--ninja', out / 'bin' / 'ninja.exe', '--gen', gen, '--out', build],
         env=clean_env(llvm / 'bin', out / 'bin'))
     rt = out / 'runtime'
-    shutil.copy2(build / 'libdkbrt.a', rt / 'libdkbrt.a')
+    shutil.copy2(build / 'libgalaxyrt.a', rt / 'libgalaxyrt.a')
     for p in sorted((ROOT / 'runtime').rglob('*')):
         if p.suffix in RUNTIME_SUFFIXES and p.is_file():
             (rt / p.relative_to(ROOT / 'runtime')).parent.mkdir(parents=True, exist_ok=True)
@@ -502,11 +502,11 @@ def build_sources(out, *, setup_program=None):
         text = shader_list.history(MAIN_ROOT / 'refs' / 'MacNativeGames', MNG_COMMIT)
         (out / 'data' / 'shader_list.tsv').write_text(text, encoding='utf-8', newline='\n')
     copy_tree(ROOT / 'installer', out / 'installer', lambda r: '__pycache__' in r or r.startswith('launcher/'))
-    shutil.copy2(ROOT / 'dkb.ini.example', out / 'dkb.ini.example')
+    shutil.copy2(ROOT / 'galaxy.ini.example', out / 'galaxy.ini.example')
     if GAME == 'dkb':
         profile = json.loads((ROOT / 'tools' / 'release' / 'recomplauncher.json').read_text(encoding='utf-8'))
         if setup_program:   # The bundled installers can both prepare and play. Source packages use play.sh.
-            # prepare.done stays the same on every system: game/.dkb-setup-done, which a --prepare run writes last
+            # prepare.done stays the same on every system: game/.galaxy-setup-done, which a --prepare run writes last
             profile['prepare']['program'] = [setup_program]
             profile['start'] = {'program': [setup_program], 'args': ['--play', '{install}/game']}
         (out / 'recomplauncher.json').write_text(json.dumps(profile, indent=2) + '\n', encoding='utf-8')
@@ -547,7 +547,7 @@ def c_wide(text):
 
 LAUNCHER_TEXT = ('title', 'python_missing', 'confirm', 'checking', 'downloading', 'unpacking', 'no_release', 'network',
                  'checksum', 'unpack_failed', 'write_failed', 'start_failed')
-LAUNCHER = 'DKB-Launcher.exe'   # the standalone download: the same file as the folder's DKB-Setup.exe
+LAUNCHER = 'Galaxy-Launcher.exe'   # the standalone download: the same file as the folder's Galaxy-Setup.exe
 DEPENDENT_LOAD_FLAG = '0x800'   # LOAD_LIBRARY_SEARCH_SYSTEM32 for the launcher's static imports (build_launcher)
 
 
@@ -575,7 +575,7 @@ def build_launcher(out, llvm):
     run([llvm / 'bin' / 'llvm-windres.exe', '-I', ROOT / 'runtime', '-O', 'coff',
          ROOT / 'installer' / 'launcher' / 'launcher.rc', '-o', res], env=env)
     # winhttp.dll and bcrypt.dll are not KnownDLLs, so without the flag Windows looks for them first in the exe's own
-    # folder: a DLL of that name left in Downloads beside DKB-Launcher.exe would run inside it. 0x800 is
+    # folder: a DLL of that name left in Downloads beside Galaxy-Launcher.exe would run inside it. 0x800 is
     # LOAD_LIBRARY_SEARCH_SYSTEM32, which the loader then uses for every static import of the exe.
     exe = out / (GAMES[GAME]['name'] + '.exe')
     run([llvm / 'bin' / 'clang.exe', '-O2', '-mwindows', '-municode', '-Wall', '-Wl,-s',
@@ -626,7 +626,7 @@ def launcher_sources(game):
 
 
 def write_launcher_release(out, zip_path):
-    """Beside the zip: DKB-Launcher.exe (the folder's DKB-Setup.exe) and dkb-release.txt, the manifest the launcher
+    """Beside the zip: Galaxy-Launcher.exe (the folder's Galaxy-Setup.exe) and galaxy-release.txt, the manifest the launcher
     reads (installer/update.py parse_manifest): the version, its tag and the size and SHA-256 of both files. The
     workflow publishes the three with the tag's release."""
     launcher = zip_path.parent / LAUNCHER
@@ -716,7 +716,7 @@ def write_zip(out, path):
 
 
 def prove(out):
-    """Compile the generated C and link dkb.exe with the folder's tools only, then run the probes next to it."""
+    """Compile the generated C and link galaxy.exe with the folder's tools only, then run the probes next to it."""
     out = out.resolve()
     version = lifted_version()
     gen = MAIN_ROOT / 'generated' / version
@@ -725,7 +725,7 @@ def prove(out):
     env = clean_env(out / 'python', out / 'llvm' / 'bin', out / 'bin')
     t0 = time.time()
     run([out / 'python' / 'python.exe', out / 'tools' / 'build_game.py', '--toolchain', out / 'llvm',
-         '--deps', out / 'runtime' / 'deps', '--runtime', out / 'runtime', '--runtime-lib', out / 'runtime' / 'libdkbrt.a',
+         '--deps', out / 'runtime' / 'deps', '--runtime', out / 'runtime', '--runtime-lib', out / 'runtime' / 'libgalaxyrt.a',
          '--ninja', out / 'bin' / 'ninja.exe', '--version', version, '--gen', gen, '--out', chk, '--exefs', ext / 'exefs',
          '--romfs', ext / 'romfs', '--profile', chk / 'profile'], env=env)
     print(f'prove: build {time.time() - t0:.0f} s')
@@ -733,7 +733,7 @@ def prove(out):
         shutil.copy2(out / 'bin' / dll, chk / dll)
     failed = []
     for probe in PROBES:
-        r = subprocess.run([str(chk / 'dkb.exe'), probe], cwd=chk, env=clean_env(chk), capture_output=True, text=True,
+        r = subprocess.run([str(chk / 'galaxy.exe'), probe], cwd=chk, env=clean_env(chk), capture_output=True, text=True,
                            timeout=900)
         tail = (r.stdout.strip().splitlines() or [''])[-1]
         print(f'{probe}: exit {r.returncode}: {tail}')
@@ -746,10 +746,10 @@ def prove(out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--game', choices=sorted(GAMES), default='totk',
-                    help='totk (default) or dkb: generated/dkb100, DKB-Setup.exe, runtime built from source at install')
-    ap.add_argument('--out', type=Path, help='release folder (replaced); dkb default build/release/DKB-Setup')
+                    help='totk (default) or dkb: generated/dkb100, Galaxy-Setup.exe, runtime built from source at install')
+    ap.add_argument('--out', type=Path, help='release folder (replaced); dkb default build/release/Galaxy-Setup')
     ap.add_argument('--zip', type=Path, nargs='?', const=True,
-                    help='also write the folder as this zip; a bare --zip means DKB-Setup-<version>-windows.zip beside it (dkb)')
+                    help='also write the folder as this zip; a bare --zip means Galaxy-Setup-<version>-windows.zip beside it (dkb)')
     ap.add_argument('--prove', action='store_true', help='only run the compile-and-probe check on an existing folder')
     args = ap.parse_args()
     global GAME
@@ -763,7 +763,7 @@ def main():
         args.zip = out.parent / f'{GAMES[GAME]["name"]}-{version()}-windows.zip'
     if args.prove:
         if GAME == 'dkb':
-            sys.exit('--prove needs libdkbrt.a, which the dkb folder does not carry (it compiles the runtime at install)')
+            sys.exit('--prove needs libgalaxyrt.a, which the dkb folder does not carry (it compiles the runtime at install)')
         prove(out)
         return
     if out.exists():
@@ -775,7 +775,7 @@ def main():
     build_bin(out, sdl)
     build_deps(out, sdl)
     runtime_lib(out, llvm)
-    build_sources(out, setup_program='DKB-Setup.exe')
+    build_sources(out, setup_program='Galaxy-Setup.exe')
     build_launcher(out, llvm)
     collect_licenses(out)
     check_folder(out)

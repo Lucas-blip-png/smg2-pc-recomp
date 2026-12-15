@@ -26,8 +26,8 @@ labelled with Switch letters (or an Xbox pad) sees the letter printed on the but
 
 --xbox-keys takes the same permutation and adds LB, RB, LT, RT, Menu and View.
 
---keyboard [dkb.ini] makes the overlay for mouse and keyboard play (pad_prompts = keyboard, romfs.c keys_prompts_init):
-each of A, B, X, Y, L, R, ZL, ZR, + and - shows the first key bound to it (the bind_ lines of the given dkb.ini over
+--keyboard [galaxy.ini] makes the overlay for mouse and keyboard play (pad_prompts = keyboard, romfs.c keys_prompts_init):
+each of A, B, X, Y, L, R, ZL, ZR, + and - shows the first key bound to it (the bind_ lines of the given galaxy.ini over
 the defaults of runtime/input_map.c; no file: the defaults), as a one to three character label (KEY_LABELS) drawn by
 this tool from a 5x7 pixel font. The overlay is made for the bindings of the moment: rebinding needs this step again
 (the manifest's first line carries binds=<hash of the bind_ lines>, so the game's menu can say when they differ).
@@ -291,7 +291,7 @@ _FONT_ROWS = {
 GLYPH_ROWS = {c: r.split() for c, r in _FONT_ROWS.items()}
 assert all(len(r) == 7 and all(len(x) == 5 for x in r) for r in GLYPH_ROWS.values())
 
-# The label of each key name (the names of dkb.ini's bind_ lines, runtime/input_map.c key_names): at most three of the
+# The label of each key name (the names of galaxy.ini's bind_ lines, runtime/input_map.c key_names): at most three of the
 # characters above. Letters, digits and the punctuation keys show their own character.
 KEY_LABELS = {'space': 'SP', 'tab': 'TB', 'lshift': '\u21e7', 'rshift': '\u21e7', 'lctrl': 'CT', 'rctrl': 'CT',
               'lalt': 'AL', 'enter': 'EN', 'backspace': 'BS', 'capslock': 'CL', 'insert': 'IN', 'delete': 'DL',
@@ -317,7 +317,7 @@ def key_label(name):
 
 
 def binding_labels(ini_text=''):
-    """{button: label} for A, B, X, Y, L, R, ZL, ZR, PLUS and MINUS: the first key of each bind_ line of a dkb.ini (the
+    """{button: label} for A, B, X, Y, L, R, ZL, ZR, PLUS and MINUS: the first key of each bind_ line of a galaxy.ini (the
     last line of a button counts; key:default stands for the defaults in its place; a line with no key: entry leaves
     the button no key), the default key for a button without a line. A button whose key has no label is left out."""
     lines = binding_values(ini_text)
@@ -1008,7 +1008,7 @@ def main():
                                         'glyphs shows (ABYX swaps X and Y)')
     letters.add_argument('--xbox-keys', help='a permutation of ABXY with Xbox shoulder, trigger, Menu and View icons')
     letters.add_argument('--keyboard', nargs='?', const='', metavar='DKB_INI',
-                         help='prompts for mouse and keyboard: the first key bound to each button in this dkb.ini '
+                         help='prompts for mouse and keyboard: the first key bound to each button in this galaxy.ini '
                               '(bind_ lines over the defaults), or the default keys with no file')
     ap.add_argument('--installer-workspace', type=Path, help='owned installer workspace containing build staging')
     args = ap.parse_args()

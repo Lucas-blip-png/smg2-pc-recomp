@@ -1,4 +1,4 @@
-DKB Recomp 0.7.0: a static recompilation of *Donkey Kong Bananza* (Switch 2) to a native Windows exe with a Vulkan renderer. It is still experimental (0.x). This release is about the picture and the frame rate: ambient occlusion, FXAA, Intel XeSS, high-resolution and far shadows, a draw distance setting, NVIDIA Reflex, a choice of DLSS model, DLSS on Linux, AMD's machine-learning frame generation on Linux, and the RomFS read straight from your `.nup` files.
+Galaxy Recomp 0.7.0: a static recompilation of *Donkey Kong Bananza* (Switch 2) to a native Windows exe with a Vulkan renderer. It is still experimental (0.x). This release is about the picture and the frame rate: ambient occlusion, FXAA, Intel XeSS, high-resolution and far shadows, a draw distance setting, NVIDIA Reflex, a choice of DLSS model, DLSS on Linux, AMD's machine-learning frame generation on Linux, and the RomFS read straight from your `.nup` files.
 
 **The packages hold no game data, and no release ever will.** You build the game on your own PC from your own dump of **1.0.0 or the 3.2.0 update**, given as a `.nup` or `.nx` file or as ExeFS and RomFS folders. Other updates are not supported.
 
@@ -7,7 +7,7 @@ DKB Recomp 0.7.0: a static recompilation of *Donkey Kong Bananza* (Switch 2) to 
 ### Picture (F1 > Display, all off by default)
 - **Ambient occlusion** (`ao = medium|high`), adapted from Super Odyssey's GTAO: contact shadows in corners and under objects.
 - **FXAA** (`smaa = fxaa`): the cheapest anti-aliasing, one compute pass instead of SMAA's three.
-- **Intel XeSS** as an upscaler (`upscaler = xess`, Windows), with Intel's `libxess.dll` beside `dkb.exe`.
+- **Intel XeSS** as an upscaler (`upscaler = xess`, Windows), with Intel's `libxess.dll` beside `galaxy.exe`.
 - **Decoration draw distance** (`draw_distance`, 100 % by default): at 50 % the game draws about 45 % fewer objects a frame, for weak CPUs and GPUs.
 - **High-resolution shadows** (`shadow_high`, a 4096 shadow map) and **far shadows** (`shadow_far`, the sun's shadow reaches 700 m instead of 350).
 - **Minimal HUD** (`hud_minimal`, #704): the gold, chip, item, balloon and bottle counters slide out and stay out. The hearts stay. A HUD that comes back only when a number changes is still open in #704.
@@ -16,7 +16,7 @@ DKB Recomp 0.7.0: a static recompilation of *Donkey Kong Bananza* (Switch 2) to 
 - **DLSS model** (`dlss_preset`, F1 > Display under DLSS, #727): Automatic, J, K, L or M. Automatic keeps K, and L in Ultra Performance.
 - **DLSS on update 3.2.0 at the default `dlss_mode = auto`** and at `ultra_performance`, where 0.6.0 fell back to the game's own upscaler.
 - **DLSS Super Resolution on Linux (#715, thanks @roverdrubber)**, through the proprietary NVIDIA driver's NGX; setup fetches the model after you accept NVIDIA's license.
-- **AMD FSR 4 machine-learning frame generation on Linux (#713, #714, thanks @roverdrubber)**: `frame_gen_by = fsr4` at 2x. Setup makes the shader pack from AMD's own DLL after you accept AMD's license; nothing of AMD's is in the release. Tested on RADV with an RX 7900 XTX. On Windows it stays a `dkb.ini` setting for developers.
+- **AMD FSR 4 machine-learning frame generation on Linux (#713, #714, thanks @roverdrubber)**: `frame_gen_by = fsr4` at 2x. Setup makes the shader pack from AMD's own DLL after you accept AMD's license; nothing of AMD's is in the release. Tested on RADV with an RX 7900 XTX. On Windows it stays a `galaxy.ini` setting for developers.
 - **Cheaper DLSS before tonemapping (#703, thanks @Marjaperse)**, and its follow-ups across split submissions and for the texture LOD bias (#693, #694).
 
 ### Frame rate
@@ -59,12 +59,12 @@ roverdrubber (DLSS on Linux #715, AMD's ML frame generation #713 and #714, #696,
 
 | Package | For | Status |
 |---|---|---|
-| `DKB-Launcher.exe` | Windows 10/11 x64 | The simplest way. Put it in a folder of its own and start it. It downloads the tools zip below, checks its SHA-256, builds the game from your dump and offers each later release with one click (docs/installer.md, "Launcher and updates"). |
-| `DKB-Setup-<version>-windows.zip` | Windows 10/11 x64 | Supported. Carries its own tools and the installer window: unpack, run `DKB-Setup.exe`, pick your dump. |
-| `dkb-release.txt` | the launcher | The version, file names, sizes and SHA-256 the launcher checks. |
-| `DKB-Setup-<version>-linux-x86_64.tar.gz` | Linux x86-64, kernel 6.7 or later | Preview. Source package with `setup.sh`. You install the system packages it lists (`./setup.sh --check`), then it runs the command-line installer. |
-| `DKB-Setup-<version>-x86_64.AppImage` | Linux x86-64 (SteamOS, any distribution with glibc 2.31 or later) | Preview. Self-contained: bundles Python, LLVM and a sysroot, so no system packages are needed. Make it executable and run it. |
-| `DKB-Setup-<version>-macos-arm64.zip` | macOS 14.4 or later, Apple silicon | Preview. Same idea with `setup.command`; the game runs on MoltenVK. The native Metal back end (`DKB_GPU=metal`) needs macOS 26 and a build with the macOS 26 SDK (Xcode 26); otherwise the game stays on MoltenVK and says why. |
+| `Galaxy-Launcher.exe` | Windows 10/11 x64 | The simplest way. Put it in a folder of its own and start it. It downloads the tools zip below, checks its SHA-256, builds the game from your dump and offers each later release with one click (docs/installer.md, "Launcher and updates"). |
+| `Galaxy-Setup-<version>-windows.zip` | Windows 10/11 x64 | Supported. Carries its own tools and the installer window: unpack, run `Galaxy-Setup.exe`, pick your dump. |
+| `galaxy-release.txt` | the launcher | The version, file names, sizes and SHA-256 the launcher checks. |
+| `Galaxy-Setup-<version>-linux-x86_64.tar.gz` | Linux x86-64, kernel 6.7 or later | Preview. Source package with `setup.sh`. You install the system packages it lists (`./setup.sh --check`), then it runs the command-line installer. |
+| `Galaxy-Setup-<version>-x86_64.AppImage` | Linux x86-64 (SteamOS, any distribution with glibc 2.31 or later) | Preview. Self-contained: bundles Python, LLVM and a sysroot, so no system packages are needed. Make it executable and run it. |
+| `Galaxy-Setup-<version>-macos-arm64.zip` | macOS 14.4 or later, Apple silicon | Preview. Same idea with `setup.command`; the game runs on MoltenVK. The native Metal back end (`DKB_GPU=metal`) needs macOS 26 and a build with the macOS 26 SDK (Xcode 26); otherwise the game stays on MoltenVK and says why. |
 
 ## Requirements (Windows)
 
@@ -82,7 +82,7 @@ roverdrubber (DLSS on Linux #715, AMD's ML frame generation #713 and #714, #696,
 
 ## Reporting a bug
 
-Open an issue with the log (`logs/dkb.log`), the build line at its top (`dkb 0.7.0+<commit>`), your GPU and driver, and what you did before it failed. F1 > Menu > Save bug report packs the logs, `dkb.ini` and the last input recording into one zip. **Never share generated files, keys or screenshots that show game content.** Questions and chat: the [Discord server](https://discord.gg/kCkDsqu37y) (#help, #bugs, and #brasil in Portuguese).
+Open an issue with the log (`logs/galaxy.log`), the build line at its top (`dkb 0.7.0+<commit>`), your GPU and driver, and what you did before it failed. F1 > Menu > Save bug report packs the logs, `galaxy.ini` and the last input recording into one zip. **Never share generated files, keys or screenshots that show game content.** Questions and chat: the [Discord server](https://discord.gg/kCkDsqu37y) (#help, #bugs, and #brasil in Portuguese).
 
 ## Support the project
 

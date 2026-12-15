@@ -95,7 +95,7 @@ static const char *switch_language(const char *tag) {
 
 // The game's language as a Switch language code (DKB_LANG, else DKB_LOCALE, else the Windows user locale). TotK
 // accepts "zh-Hans" and "zh-Hant" for Chinese and falls back to Japanese for "zh-CN" and "zh-TW", so those two
-// spellings, which older dkb.ini files and menus wrote, are mapped to them.
+// spellings, which older galaxy.ini files and menus wrote, are mapped to them.
 static const char *configured_language(void) {
     static const char *const codes[] = {"ja", "en-US", "fr", "de", "it", "es", "ko", "nl", "pt", "ru",
                                         "en-GB", "fr-CA", "es-419", "zh-Hans", "zh-Hant", "pt-BR", "pl", "th"};
@@ -792,7 +792,7 @@ const char *ov_shared_font_dir(char *buf, size_t n) {
     const char *e = cfg_get("DKB_SHARED_FONTS");
     if (e && *e) snprintf(buf, n, "%s", e);
     else {
-        char exe[PLAT_PATH_MAX], probe[PLAT_PATH_MAX + 40];   // shared-fonts next to dkb.exe (tools/package_build.py), else the repo's
+        char exe[PLAT_PATH_MAX], probe[PLAT_PATH_MAX + 40];   // shared-fonts next to galaxy.exe (tools/package_build.py), else the repo's
         int len = plat_exe_path(exe, sizeof exe);
         char *cut = len && len < sizeof exe ? plat_last_sep(exe) : NULL;
         if (cut) *cut = 0;

@@ -150,7 +150,7 @@ void splash_view(SplashView *v, const BootProgress *p, double now, double step_s
     left_text(v->left, sizeof v->left, splash_eta_note(eta, now, now - step_secs, p->done, p->total));
 }
 
-const char *splash_project_name(void) { return rt_game_version ? "TotK Recomp" : "DKB Recomp"; }
+const char *splash_project_name(void) { return rt_game_version ? "TotK Recomp" : "Galaxy Recomp"; }
 
 void splash_version_text(char *out, size_t n) {
     snprintf(out, n, menu_text(UI_MENU_SPLASH_VERSION), rt_port_version, rt_game_display);

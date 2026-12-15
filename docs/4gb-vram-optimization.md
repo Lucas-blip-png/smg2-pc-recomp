@@ -1,8 +1,8 @@
 # 4 GB VRAM and laptop guide
 
 Settings for running Donkey Kong Bananza on GPUs with 4 GB of VRAM and gaming laptops (for example an RTX 3050 Ti
-Laptop, GTX 1650 or GTX 1050 Ti) with 6 to 8-core CPUs. The settings go in `dkb.ini` next to `dkb.exe`;
-`dkb.ini.example` describes every key and its default.
+Laptop, GTX 1650 or GTX 1050 Ti) with 6 to 8-core CPUs. The settings go in `galaxy.ini` next to `galaxy.exe`;
+`galaxy.ini.example` describes every key and its default.
 
 ## The 4 GB VRAM limit
 
@@ -18,7 +18,7 @@ One run reported by the author of this guide: Bananza 1.0.0 on build `0.3.0+a579
 - From then on, pools were released under pressure, with freezes of about 1.6 s (`replay: 1648.2 ms` in the perf
   trace), and the frame rate fell from 60 to 27 fps.
 
-If you see the same, please open an issue with your `dkb.log` and say which build you ran (`dkb.exe --version`).
+If you see the same, please open an issue with your `galaxy.log` and say which build you ran (`galaxy.exe --version`).
 
 ## Suggested settings
 

@@ -1,4 +1,4 @@
-// --probe-cfg: dkb.ini parsing, the environment override, the DKB_ names and a missing file (cfg.c). Needs no game
+// --probe-cfg: galaxy.ini parsing, the environment override, the DKB_ names and a missing file (cfg.c). Needs no game
 // files.
 #include <math.h>
 #include <stdint.h>
@@ -185,7 +185,7 @@ int probe_cfg(void) {
     CHECK(cfg_meta("BIND_A") == NULL && cfg_meta("FPS_COUNTER") == NULL && cfg_meta("NO_SUCH") == NULL,
           "meta: keys the menu does not show are NULL");
 
-    // cfg_reset: the key's active lines leave dkb.ini, the commented example stays
+    // cfg_reset: the key's active lines leave galaxy.ini, the commented example stays
     static const char rbase[] = "[audio]\n# volume = 100\n[input]\nmotion = 0\n";
     static const char *const vol[] = {"VOLUME"};
     plat_setenv("DKB_VOLUME", NULL);
@@ -579,7 +579,7 @@ int probe_cfg(void) {
     }
     CHECK(listed >= 30, "the defaults table was walked");
 
-    // dlss_mode names a scene ratio; presets: the table by level, below the environment and dkb.ini
+    // dlss_mode names a scene ratio; presets: the table by level, below the environment and galaxy.ini
     CHECK(dkb_dlss_mode_ratio("dlaa") == 1.0f && dkb_dlss_mode_ratio("quality") == 1.5f &&
               dkb_dlss_mode_ratio("balanced") > 1.72f && dkb_dlss_mode_ratio("balanced") < 1.73f &&
               dkb_dlss_mode_ratio("performance") == 2.0f && dkb_dlss_mode_ratio("ultra_performance") == 3.0f &&
@@ -616,7 +616,7 @@ int probe_cfg(void) {
     cfg_set("DKB_FPS_LIMIT", "45");
     plat_setenv("DKB_ASTC_BC", "1");
     CHECK(EQ(cfg_get("DKB_OUTPUT_RES"), "2560x1440") && EQ(cfg_get("DKB_SCENE_RES"), "full") && EQ(cfg_get("DKB_FPS_LIMIT"), "45") && EQ(cfg_get("DKB_ASTC_BC"), "1"),
-          "preset 4: a dkb.ini value and an environment value beat the preset");
+          "preset 4: a galaxy.ini value and an environment value beat the preset");
     plat_setenv("DKB_ASTC_BC", NULL);
     plat_setenv("DKB_PRESET", NULL);
     cfg_preset_resolve();

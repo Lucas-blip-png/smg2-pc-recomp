@@ -22,7 +22,7 @@
 // under the ground (shaders/splash_under.comp), splash = 3 the dawn over a jungle ridge (shaders/splash_jungle.comp).
 // Each is a pipeline of its own and only the one shown is compiled.
 //
-// DKB_SPLASH=0 (splash = 0 in dkb.ini) turns it off: the window opens at the game's first present, as before, and
+// DKB_SPLASH=0 (splash = 0 in galaxy.ini) turns it off: the window opens at the game's first present, as before, and
 // DKB_SPLASH_WATCH=1 then logs the first picture's time without holding frames. DKB_SPLASH_TEST=<seconds> shows a
 // simulated long start of that length (splash_test_progress) and holds the guest until it ends; DKB_SPLASH_SHOTS=<dir>
 // saves the presented screen as <dir>/splash-<n>.png every two seconds (only the screen: the game's frames never reach

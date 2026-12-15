@@ -956,7 +956,7 @@ void vk_device_fault_report(VkResult r) {
     if (q == VK_SUCCESS && ai && vi) q = get(c->device, &n, &info);
     if (bin && (q == VK_SUCCESS || q == VK_INCOMPLETE)) {
         // Best effort: any failure here is a log line only. The dump can hold derived shader code, so it stays in the
-        // local logs folder next to dkb.log and is never attached to reports.
+        // local logs folder next to galaxy.log and is never attached to reports.
         const VkDeviceFaultVendorBinaryHeaderVersionOneEXT *h = bin;
         if (n.vendorBinarySize >= sizeof *h)
             rt_log("vk: device fault binary header: vendor %#x device %#x driver %#x app name offset %u app version %#x "
@@ -966,7 +966,7 @@ void vk_device_fault_report(VkResult r) {
         char path[PLAT_PATH_MAX * 3 + 48];
         const char *cut = lp ? strrchr(lp, '/') : NULL;
         if (cut) {
-            snprintf(path, sizeof path, "%.*s/dkb-fault-%llu.bin", (int)(cut - lp), lp, (unsigned long long)time(NULL));
+            snprintf(path, sizeof path, "%.*s/galaxy-fault-%llu.bin", (int)(cut - lp), lp, (unsigned long long)time(NULL));
             if (plat_file_write_atomic(path, bin, (size_t)n.vendorBinarySize))
                 rt_log("vk: device fault binary saved: %s (%llu bytes)", path, (unsigned long long)n.vendorBinarySize);
             else rt_log("vk: device fault binary: cannot write %s", path);

@@ -468,7 +468,7 @@ extern "C" void menu_vk_release(void) {
 // <frames per page> frames (default 30) and its last frame's swapchain image goes to DKB_MENU_TEST_DIR (default: the
 // working directory) as menu-test-<frame>-<page>.png; after the last tab the menu closes.
 // DKB_MENU_TEST_SET=<frame>:<key>=<value>[,<key>=<value>...][;<frame>:...]: cfg_set of each key (DKB_ prefix
-// optional) at that presented frame; changes live settings with no input, menu open or not. dkb.ini is written only by
+// optional) at that presented frame; changes live settings with no input, menu open or not. galaxy.ini is written only by
 // the pseudo-key SAVE=1 (cfg_save, as a row change does; a failed write shows the menu's save note).
 enum { TAB_DISPLAY, TAB_GRAPHICS, TAB_GAME, TAB_SOUND, TAB_CONTROLS, TAB_AMIIBO, TAB_MODS, TAB_MENU, TAB_ADVANCED, TAB_DEBUG, TAB_COUNT };
 enum { TEST_PAGE_FRAMES = 30, TEST_SETS = 16 };
@@ -763,7 +763,7 @@ static const char *present_note(void) {
 // what they need while one is chosen. NVIDIA's is offered on Windows only, where its D3D12 route exists. AMD's
 // machine-learning frame generation (fsr4, vk_fsr4fi.c) is offered off Windows only, where DKB's setup makes its pack
 // (installer/fsr4fi.py): there the row is a list of its own values, since dlss stands before fsr4 in cfg.c's. On
-// Windows fsr4 is last in cfg.c's values, so the three names still match the first three, and set in dkb.ini the row
+// Windows fsr4 is last in cfg.c's values, so the three names still match the first three, and set in galaxy.ini the row
 // shows the raw value "fsr4", as the PRESET row does with lowspec; a step left or right from it picks Built-in.
 static void rows_frame_gen(void) {
     static const UiTextId names[] = {UI_MENU_OFF, UI_MENU_AUTO, UI_MENU_FRAME_GEN_2X, UI_MENU_FRAME_GEN_3X,
@@ -780,7 +780,7 @@ static void rows_frame_gen(void) {
         static const UiTextId by[] = {UI_MENU_FRAME_GEN_BUILTIN, UI_MENU_FRAME_GEN_FSR3, UI_MENU_FRAME_GEN_DLSS};
         opt_choice("DKB_FRAME_GEN_BY", UI_MENU_FRAME_GEN_BY, by, 3, UI_MENU_FRAME_GEN_BY_DESC, needs);
 #else
-        // NVIDIA's route is D3D12 (vk_dlssg.cpp), so dlss is left out; set in dkb.ini the row shows it as "dlss".
+        // NVIDIA's route is D3D12 (vk_dlssg.cpp), so dlss is left out; set in galaxy.ini the row shows it as "dlss".
         // fsr4 only on Linux, the one system setup makes its pack on (installer/fsr4fi.py platform).
         static const char *const by_values[] = {"builtin", "fsr3", "fsr4"};
         const char *by_names[] = {menu_text(UI_MENU_FRAME_GEN_BUILTIN), menu_text(UI_MENU_FRAME_GEN_FSR3),
@@ -1376,7 +1376,7 @@ static bool validation_layer_present(void) {
     return have != 0;
 }
 
-// Every setting the menu shows back to its default (the environment's keys stay), written to dkb.ini.
+// Every setting the menu shows back to its default (the environment's keys stay), written to galaxy.ini.
 static void reset_all(void) {
     const char *keys[128];
     int n = 0;
@@ -1588,7 +1588,7 @@ static void header_dk(float scale, const char *version) {
 }
 
 // ---- the Mods tab (mods.c): one row per mod in priority order. A or a click switches it on or off; left and right (the
-// row's arrows) move it up or down. The scan is read again each time the tab is entered and after each change; dkb.ini
+// row's arrows) move it up or down. The scan is read again each time the tab is entered and after each change; galaxy.ini
 // gets mods_order and mods_disabled, which the next start reads.
 struct ModRow { char id[300], title[220], note[500], body[1000]; };
 enum { MODS_MAX = 256 };
@@ -1629,7 +1629,7 @@ static void mods_rescan(void) {
     g_mods_stale = false;
 }
 
-// Writes dkb.ini's mods_order (every mod folder in the order shown, the loose mod apart) and mods_disabled.
+// Writes galaxy.ini's mods_order (every mod folder in the order shown, the loose mod apart) and mods_disabled.
 static void mods_write(int flip, int swap_with) {
     char order[4096] = "", off[4096] = "";
     int idx[MODS_MAX], n = 0;
@@ -1803,7 +1803,7 @@ static void layout_menu(const MenuTarget &target, float scale, bool had_popup) {
     ImGui::End();
 }
 
-static int g_save_pending;   // a changed setting still waits for its write to dkb.ini (opt_save_tick)
+static int g_save_pending;   // a changed setting still waits for its write to galaxy.ini (opt_save_tick)
 
 // ---- the performance overlay (DKB_PERF_OVERLAY), in the top right corner. "fps": the frame rate over the presents of
 // the last half second. "full": a panel of perfmon.c's numbers, in the style of SavageWindRecomp's perf_overlay_draw
@@ -1815,7 +1815,7 @@ static int g_save_pending;   // a changed setting still waits for its write to d
 // Off, it costs a cfg_version load per present.
 static unsigned g_perf_ver = ~0u;
 static int g_perf_mode;                  // 0 off, 1 fps, 2 full, 3 breakdown, 4 counter
-static std::atomic<int> g_perf_save;     // F10 changed the mode: dkb.ini is written on the present thread
+static std::atomic<int> g_perf_save;     // F10 changed the mode: galaxy.ini is written on the present thread
 static uint64_t g_perf_last_ns, g_perf_win_ns, g_perf_max_ns;
 static int g_perf_frames;
 static char g_perf_text[96];             // fps mode: the line; counter mode: the number alone
@@ -1908,7 +1908,7 @@ static void perf_tick(uint64_t now, const MenuTarget *t) {
 
 // ---- the Debug tab (DKB_DEBUG_MENU=1, for testers a developer asked): live numbers from what the runtime already
 // measures (perfmon.c's snapshot, perf.c, vk_pipeline.c, kernel.c's stall watchdog), the debug switches that exist as
-// environment variables or dkb.ini keys, and the bug report and log folder buttons. The numbers need the performance
+// environment variables or galaxy.ini keys, and the bug report and log folder buttons. The numbers need the performance
 // counters, so while the tab is shown they are on as in the overlay's full mode (g_dbg_forced); debug_perf_release,
 // called every frame from perf_tick's caller, puts the overlay's own mode back once the tab is left or the menu closed.
 static bool g_dbg_forced;
@@ -2292,7 +2292,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
     bool open = g_open.load(std::memory_order_relaxed);
     float hint = open ? 0.0f : hint_alpha(plat_now_ns());
     if (!open) {
-        if (g_save_pending) g_save_pending = opt_save_tick(1);   // closed: the last change goes to dkb.ini now
+        if (g_save_pending) g_save_pending = opt_save_tick(1);   // closed: the last change goes to galaxy.ini now
         if (g_test.at && !g_test.opened && frame >= g_test.at) {
             g_test.opened = frame;
             g_test.page = 0;

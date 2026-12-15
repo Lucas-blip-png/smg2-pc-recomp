@@ -4,7 +4,7 @@ The notice (CLI and window): newer_release() compares this release with the late
 install: any problem returns None.
 
 The launcher (installer/launcher/launcher.c starts the window with --base): every Windows release publishes
-dkb-release.txt (tools/make_release.py write_manifest), the tools zip it names and DKB-Launcher.exe.
+galaxy-release.txt (tools/make_release.py write_manifest), the tools zip it names and Galaxy-Launcher.exe.
 
     check()            the latest release and its manifest, as an Offer (newer, the same or older than this release)
     download()         the zip to <name>.part, kept under its final name only when its size and SHA-256 match
@@ -15,7 +15,7 @@ dkb-release.txt (tools/make_release.py write_manifest), the tools zip it names a
     replace_launcher() the launcher exe replaced by the new release's in one rename (a running one is renamed to .old
                        first)
 
-The base folder (launcher.c makes it: DKB-Recomp beside DKB-Launcher.exe):
+The base folder (launcher.c makes it: Galaxy-Recomp beside Galaxy-Launcher.exe):
 
     launcher.json            the window's settings: the install folder, whether to look for updates at start
     versions/current.txt     the tag that starts; previous.txt the one before it, kept until the next update
@@ -43,19 +43,19 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-REPO = 'Lucas-blip-png/dkb-pc-recomp'
+REPO = 'Lucas-blip-png/smg2-pc-recomp'
 API = f'https://api.github.com/repos/{REPO}/releases/latest'
 DOWNLOAD = f'https://github.com/{REPO}/releases/download/'
-LATEST_MANIFEST = f'https://github.com/{REPO}/releases/latest/download/dkb-release.txt'
-MANIFEST = 'dkb-release.txt'
+LATEST_MANIFEST = f'https://github.com/{REPO}/releases/latest/download/galaxy-release.txt'
+MANIFEST = 'galaxy-release.txt'
 FORMAT = 1
-USER_AGENT = 'dkb-recomp-launcher'
+USER_AGENT = 'galaxy-recomp-launcher'
 TIMEOUT = 3             # the notice and the check at start: a few seconds at most
 DOWNLOAD_TIMEOUT = 60   # a stalled download fails after a minute without data
 MANIFEST_LIMIT = 64 << 10
 TOOLS_LIMIT = 8 << 30
 LAUNCHER_LIMIT = 16 << 20
-LAUNCHER_EXE = 'DKB-Setup.exe'   # the launcher inside the release zip; DKB-Launcher.exe is the same file
+LAUNCHER_EXE = 'Galaxy-Setup.exe'   # the launcher inside the release zip; Galaxy-Launcher.exe is the same file
 
 # The lengths are the buffers of installer/launcher/manifest.h, so the two readers accept the same manifests
 TAG_RE = re.compile(r'(?=.{2,31}\Z)v\d+(?:\.\d+){0,3}')
@@ -178,9 +178,9 @@ class Manifest:
 
 
 def parse_manifest(text):
-    """dkb-release.txt as a Manifest; UpdateError('update.manifest_bad') for anything else, a cut-off file included.
+    """galaxy-release.txt as a Manifest; UpdateError('update.manifest_bad') for anything else, a cut-off file included.
 
-        dkb-release 1
+        galaxy-release 1
         version <the release's VERSION, 0.4.2+abc1234>
         tag v<its numbers>
         tools <sha256> <bytes> <zip name> <top folder in the zip>
@@ -196,8 +196,8 @@ def parse_manifest(text):
         except UnicodeDecodeError:
             raise bad('not ASCII') from None
     lines = text.replace('\r\n', '\n').split('\n')
-    if not lines or lines[0].split() != ['dkb-release', str(FORMAT)]:
-        raise bad('no dkb-release 1 header')
+    if not lines or lines[0].split() != ['galaxy-release', str(FORMAT)]:
+        raise bad('no galaxy-release 1 header')
     fields = {}
     for line in lines[1:]:
         words = line.split()
@@ -226,8 +226,8 @@ def parse_manifest(text):
 
 
 def write_manifest(version, tag, tools, top, launcher):
-    """The text of dkb-release.txt for the files tools and launcher (tools/make_release.py)."""
-    lines = [f'dkb-release {FORMAT}', f'version {version}', f'tag {tag}',
+    """The text of galaxy-release.txt for the files tools and launcher (tools/make_release.py)."""
+    lines = [f'galaxy-release {FORMAT}', f'version {version}', f'tag {tag}',
              f'tools {sha256(tools)} {tools.stat().st_size} {tools.name} {top}',
              f'launcher {sha256(launcher)} {launcher.stat().st_size} {launcher.name}']
     text = '\n'.join(lines) + '\n'

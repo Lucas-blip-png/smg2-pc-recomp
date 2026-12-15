@@ -7,7 +7,7 @@ what you can adjust today, what is known not to work, and how to tell us about a
 ## What you can adjust
 
 Most of these are in the settings menu (F1 or Esc; on a controller, the Guide button or Minus and Plus together).
-Every one can also be set in `dkb.ini` next to `dkb.exe`; `dkb.ini.example` describes each key.
+Every one can also be set in `galaxy.ini` next to `galaxy.exe`; `galaxy.ini.example` describes each key.
 
 **Input** ([docs/controls.md](docs/controls.md))
 
@@ -46,4 +46,4 @@ Every one can also be set in `dkb.ini` next to `dkb.exe`; `dkb.ini.example` desc
 ## Reporting a barrier
 
 Open an issue and describe what stops you, what you use (controller, screen reader, other assistive tools) and your
-`dkb.ini` if you changed it. Requests that the port can address go on the roadmap (#10).
+`galaxy.ini` if you changed it. Requests that the port can address go on the roadmap (#10).

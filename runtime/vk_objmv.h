@@ -1,4 +1,4 @@
-// DKB_OBJMV (objmv in dkb.ini, off by default; issue #580): per-object motion vectors for the rigid meshes, terrain
+// DKB_OBJMV (objmv in galaxy.ini, off by default; issue #580): per-object motion vectors for the rigid meshes, terrain
 // chunks and skinned characters that move by themselves. The game has no velocity pass and does not keep last frame's
 // object constants, so the replay keeps them: vk_objmv.c says what it keeps and how a draw finds its object in the
 // previous frame, and vk_objmv_pass.c draws the draws that moved again into the motion vectors. Off, every hook is one

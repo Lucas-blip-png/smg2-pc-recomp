@@ -1,4 +1,4 @@
-// dkb.exe --probe-vkmem: texture memory checks. The CPU part: block-linear copies against an
+// galaxy.exe --probe-vkmem: texture memory checks. The CPU part: block-linear copies against an
 // independent reference, ASTC void-extent blocks, and the NVN -> VkFormat table against GPU0. The GPU part:
 // guest heap imported as a VkBuffer, write watch against CPU, GPU and ReadFile writes, the virtual-pool page table,
 // and textures uploaded from block-linear storage and read back.
@@ -631,7 +631,7 @@ static int test_gpu(void) {
 int probe_vkmem(void) {
     // test_import checks a CPU-visible pool imported at vk_pool_init. The staged mirror (DKB_MIRROR_STAGED, auto: on
     // with NVIDIA on Windows) leaves such a pool unimported until its first GPU use, so the probe turns it off unless
-    // it is set; nothing is saved to dkb.ini.
+    // it is set; nothing is saved to galaxy.ini.
     if (!cfg_get("DKB_MIRROR_STAGED")) cfg_set("DKB_MIRROR_STAGED", "0");
     if (test_deswizzle() || test_box() || test_astc() || test_formats()) return 1;
     printf("probe-vkmem: cpu part passed (%u deswizzle cases, %u astc blocks, formats: %u mapped, %u supported by the GPU, "

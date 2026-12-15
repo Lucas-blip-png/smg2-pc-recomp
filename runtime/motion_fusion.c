@@ -78,7 +78,7 @@ struct MotionFusion {
     uint64_t calib_start_ns;            // when the attempt started (the timeout)
     char calib_pad[128];   // the controller the attempt measures (input.c pad_identity), written with the bias
     int calib_result;      // MOTION_CALIB_NONE, _DONE, _FAILED or _MOVED: the outcome the row shows between attempts
-    int persist;           // the gamepad's instance: a finished calibration is written to dkb.ini
+    int persist;           // the gamepad's instance: a finished calibration is written to galaxy.ini
     // The drift tracker: the estimate (rad/s, on top of gyro_bias when gyro_calibration is on), whether it settled,
     // and the rest window it is learned from. The estimate belongs to the controller and to the bias it was learned
     // against: kept through restarts, cleared with a new controller, a new calibration or a change of
@@ -117,7 +117,7 @@ MotionFusion *motion_global(void) {
 // Player 2 (Pauline in co-op) has her own six-axis sensor: the Switch reports one handle per Npad, and the game reads
 // both while co-op is on. Feeding her samples into the player 1 fusion would make her aim follow DK's controller.
 // A separate instance keeps the angle/direction history and the sample ring per player. It is not persisted: only the
-// open player 1 gamepad's gyro bias is calibrated and stored in dkb.ini (the Controls tab calibrates that one).
+// open player 1 gamepad's gyro bias is calibrated and stored in galaxy.ini (the Controls tab calibrates that one).
 static MotionFusion *global2;
 
 static void global2_init(void *arg) {
@@ -260,7 +260,7 @@ static int drift_track(MotionFusion *m, const double acc[3], const double gyro[3
     return 1;
 }
 
-// Write the calibrated bias to dkb.ini. Called with m->lock released: cfg_set takes cfg.c's own lock and cfg_save
+// Write the calibrated bias to galaxy.ini. Called with m->lock released: cfg_set takes cfg.c's own lock and cfg_save
 // rewrites the file, and neither belongs inside the sensor thread's critical section.
 static void save_bias(const double bias[3], const char *pad, double spread) {
     char buf[32];
@@ -276,7 +276,7 @@ static void save_bias(const double bias[3], const char *pad, double spread) {
         rt_log("motion: gyro bias calibrated from %d samples: %.5f %.5f %.5f rad/s (spread %.4f rad/s)", CALIB_SAMPLES,
                bias[0], bias[1], bias[2], spread);
     else
-        rt_log("motion: gyro bias %.5f %.5f %.5f rad/s could not be written to dkb.ini; it applies to this run only",
+        rt_log("motion: gyro bias %.5f %.5f %.5f rad/s could not be written to galaxy.ini; it applies to this run only",
                bias[0], bias[1], bias[2]);
 }
 
@@ -452,7 +452,7 @@ void motion_calibrate_start(MotionFusion *m, const char *pad, uint64_t now) {
     plat_mutex_unlock(&m->lock);
 }
 
-// One axis of dkb.ini; a value that is not a number leaves the axis at zero and is named in the log, so a
+// One axis of galaxy.ini; a value that is not a number leaves the axis at zero and is named in the log, so a
 // hand-edited or damaged line does not silently read as a calibrated zero.
 static double bias_value(const char *key) {
     const char *v = cfg_get(key);

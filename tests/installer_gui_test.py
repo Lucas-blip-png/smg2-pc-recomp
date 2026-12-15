@@ -4,7 +4,7 @@
 
 The end-to-end test runs the real CLI in --verify mode on a finished install (every step skips) and folds its events
 through the same code the window uses (the fixture's step keys are recomputed for the checkout under test, because the keys fingerprint recomp/, tools/ and runtime/). The install is build/inst-gui/e2e-install: hard links to build/install-test, so
-nothing there is written, except the state file and dkb.ini, which a run rewrites and which are copied. The run hashes
+nothing there is written, except the state file and galaxy.ini, which a run rewrites and which are copied. The run hashes
 the 17 GB RomFS; it is skipped when the hash differs from the expected one in all three tries. On the developer machine
 (RAM with a bad bit) a buffered read of a file sometimes returns flipped bits from the page cache while the file on
 disk is intact (an unbuffered read of install-test's romfs.bin gives the expected hash), so such a skip is the machine,
@@ -38,7 +38,7 @@ from installer.guilogic import (Catalog, DONE, FAILED, Form, GAME_EXE, Model, PE
 
 INSTALLED = ROOT / 'build' / 'install-test'
 FIXTURE = ROOT / 'build' / 'inst-gui' / 'e2e-install'
-COPIED = ('dkb.ini', statefile.NAME)   # written by a run, so never linked
+COPIED = ('galaxy.ini', statefile.NAME)   # written by a run, so never linked
 START = {'type': 'start', 'release': 'r1', 'mode': 'install', 'dest': 'D:\\T', 'log': 'D:\\T.log',
          'steps': ['check', 'extract', 'lift', 'compile', 'prepare', 'cleanup']}
 
@@ -531,7 +531,7 @@ class LauncherWindowTest(unittest.TestCase):
         self.work = tempfile.TemporaryDirectory()
         self.addCleanup(self.work.cleanup)
         self.app = gui.App(self.root, 'en', layouts.find(None), game='bananza',
-                           launcher=Launcher(base=Path(self.work.name) / 'DKB-Recomp'))
+                           launcher=Launcher(base=Path(self.work.name) / 'Galaxy-Recomp'))
 
     def tearDown(self):
         try:
@@ -570,7 +570,7 @@ class LauncherWindowTest(unittest.TestCase):
         from unittest.mock import patch
         from installer import update
         app = self.app
-        tools = update.Asset('0' * 64, 1 << 20, 'DKB-Setup-9.9.9-windows.zip', 'DKB-Setup')
+        tools = update.Asset('0' * 64, 1 << 20, 'Galaxy-Setup-9.9.9-windows.zip', 'Galaxy-Setup')
         offer = update.Offer('v9.9.9', '9.9.9', 1, manifest=update.Manifest('9.9.9', 'v9.9.9', tools, tools))
         zip_path = Path(self.work.name) / 'checked.zip'
         for cancel_during in ('download', 'stage'):
@@ -742,7 +742,7 @@ class PrecompileTest(unittest.TestCase):
             dest = Path(d)
             (dest / 'shader-prepared.bin').write_bytes(b'x' * 16)
             statefile.save(dest, {'format': 1, 'steps': {'dkb_shaders': {'prepared': True}}},
-                           'dkb-install.json')
+                           'galaxy-install.json')
             phases, progress = [], []
             with mock.patch('installer.guilogic._run_precompile_proc') as run:
                 def fake(cmd, cwd, on_line=None, cancelled=None):
@@ -755,7 +755,7 @@ class PrecompileTest(unittest.TestCase):
             self.assertEqual(res, ('ok', None))
             self.assertEqual(phases, ['warm'])
             self.assertEqual(progress, [(0, 512), (256, 512), (512, 512)])
-            self.assertTrue(statefile.load(dest, 'dkb-install.json')['steps']['dkb_shaders']['libraries'])
+            self.assertTrue(statefile.load(dest, 'galaxy-install.json')['steps']['dkb_shaders']['libraries'])
 
     def test_run_precompile_legacy_fallback(self):
         from unittest import mock
@@ -763,21 +763,21 @@ class PrecompileTest(unittest.TestCase):
             dest = Path(d)
             (dest / 'shader-prepared.bin').write_bytes(b'x' * 16)
             statefile.save(dest, {'format': 1, 'steps': {'dkb_shaders': {'prepared': True}}},
-                           'dkb-install.json')
+                           'galaxy-install.json')
             (dest / 'lib-warm.progress').write_bytes(b'1')   # an interrupted warm: the legacy fallback finishes it
             calls, phases = [], []
             with mock.patch('installer.guilogic._run_precompile_proc') as run:
                 def fake(cmd, cwd, on_line=None, cancelled=None):
                     calls.append(cmd)
                     if '--warm-shaders-if-needed' in cmd:
-                        return 2, ["dkb.exe: unknown option '--warm-shaders-if-needed'"]
+                        return 2, ["galaxy.exe: unknown option '--warm-shaders-if-needed'"]
                     return 0, ['prepare-shaders: done']
                 run.side_effect = fake
                 res = run_precompile(dest, on_phase=phases.append)
             self.assertEqual(res, ('ok', None))
             self.assertEqual(phases, ['warm'])
             self.assertIn('--warm-shaders', calls[1])
-            self.assertTrue(statefile.load(dest, 'dkb-install.json')['steps']['dkb_shaders']['libraries'])
+            self.assertTrue(statefile.load(dest, 'galaxy-install.json')['steps']['dkb_shaders']['libraries'])
 
     def test_run_precompile_translates_when_prepared_missing(self):
         from unittest import mock
@@ -787,7 +787,7 @@ class PrecompileTest(unittest.TestCase):
             (dest / 'romfs' / 'index.json').write_text('{}', encoding='utf-8')
             (dest / 'shader-cache').mkdir()
             statefile.save(dest, {'format': 1, 'game': 'dkb458752', 'steps': {'dkb_shaders': {'prepared': True}}},
-                           'dkb-install.json')
+                           'galaxy-install.json')
             tools_dir = dest / 'tools'
             tools_dir.mkdir()
             (tools_dir / 'dkb_shader_census.py').write_text('#\n', encoding='utf-8')
@@ -807,7 +807,7 @@ class PrecompileTest(unittest.TestCase):
             self.assertEqual(res, ('ok', None))
             self.assertEqual(phases, ['census', 'translate', 'pack', 'warm'])
             self.assertFalse((dest / 'seed-nvn2.bin').exists())
-            self.assertTrue(statefile.load(dest, 'dkb-install.json')['steps']['dkb_shaders']['libraries'])
+            self.assertTrue(statefile.load(dest, 'galaxy-install.json')['steps']['dkb_shaders']['libraries'])
 
     def test_run_precompile_skips_warm_when_setup_recorded_libraries_failed(self):
         from unittest import mock
@@ -816,7 +816,7 @@ class PrecompileTest(unittest.TestCase):
             (dest / 'shader-prepared.bin').write_bytes(b'x' * 16)
             (dest / 'lib-warm.progress').write_bytes(b'1')
             statefile.save(dest, {'format': 1, 'steps': {'dkb_shaders': {'prepared': True, 'libraries': False}}},
-                           'dkb-install.json')
+                           'galaxy-install.json')
             with mock.patch('installer.guilogic._run_precompile_proc') as run:
                 self.assertEqual(run_precompile(dest), ('ready', None))
                 run.assert_not_called()

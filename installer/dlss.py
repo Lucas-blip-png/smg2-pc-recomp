@@ -2,7 +2,7 @@
 from NVIDIA's own repository (NVIDIA/DLSS) when the user asks for them and accepts NVIDIA's license, never shipped
 with this project.
 
-runtime/vk_dlss.c loads the DLSS model from the game's folder: nvngx_dlss.dll next to dkb.exe on Windows,
+runtime/vk_dlss.c loads the DLSS model from the game's folder: nvngx_dlss.dll next to galaxy.exe on Windows,
 libnvidia-ngx-dlss.so.<version> next to dkb on Linux. On Windows NGX also looks for nvngx_dlssg.dll in that folder when
 frame generation is asked for (runtime/vk_dlssg.cpp). FILES is this OS's row of FILES_BY_OS, empty where NVIDIA
 publishes no DLSS (macOS), which turns the setup's step off (supported). The release is pinned (TAG) and so is each

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Setup for the DKB Recomp source package (Linux: setup.sh, macOS: setup.command; the same file under two names).
+# Setup for the Galaxy Recomp source package (Linux: setup.sh, macOS: setup.command; the same file under two names).
 #   --check            list the missing prerequisites with the command that installs them; exit 0 when all are present
 #   anything else      create .venv with uv (Python 3.12), then run: python -m installer --game bananza "$@"
 # It never uses sudo and never installs a system package. The package lists are those of docs/building.md in the repository.

@@ -1,4 +1,4 @@
-// Bananza HUD elements shown, hidden or dynamic (#704): hud_counters, hud_objective and hud_hearts in dkb.ini.
+// Bananza HUD elements shown, hidden or dynamic (#704): hud_counters, hud_objective and hud_hearts in galaxy.ini.
 //
 // The game's pane builder (patch set hudpanes, recomp/patches-dkb100.txt and patches-dkb458752.txt) calls pane_built
 // through patch page +0x2d0 with each new nn::ui2d pane in x0. Two of them lead to the elements:

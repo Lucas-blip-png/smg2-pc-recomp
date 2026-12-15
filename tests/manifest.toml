@@ -1219,7 +1219,7 @@ tier = 3
 area = "os"
 cmd = ["{game_exe}", "--probe-ipc"]
 exclusive = true
-known_failure = "audren frame event period 9.8 ms against 5 ms expected, then an access violation in dkb.exe reading address 0x38"
+known_failure = "audren frame event period 9.8 ms against 5 ms expected, then an access violation in galaxy.exe reading address 0x38"
 
 [[test]]
 name = "exe-probe-services"

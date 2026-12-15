@@ -73,16 +73,16 @@ class Release:
         self.folder = folder
         folder.mkdir(parents=True)
         self.launcher_bytes = launcher_bytes
-        self.zip = folder / f'DKB-Setup-{self.version}-windows.zip'
+        self.zip = folder / f'Galaxy-Setup-{self.version}-windows.zip'
         with zipfile.ZipFile(self.zip, 'w', zipfile.ZIP_DEFLATED) as z:
-            z.writestr('DKB-Setup/VERSION', self.version + '\n')
-            z.write(WORK / 'stub.exe', 'DKB-Setup/python/pythonw.exe')
-            z.writestr('DKB-Setup/installer/gui.py', '# the window\n')
-            z.writestr('DKB-Setup/DKB-Setup.exe', launcher_bytes)
-            z.writestr('DKB-Setup/llvm/bin/deep/file.txt', 'x' * 100000)
-        self.launcher = folder / 'DKB-Launcher.exe'
+            z.writestr('Galaxy-Setup/VERSION', self.version + '\n')
+            z.write(WORK / 'stub.exe', 'Galaxy-Setup/python/pythonw.exe')
+            z.writestr('Galaxy-Setup/installer/gui.py', '# the window\n')
+            z.writestr('Galaxy-Setup/Galaxy-Setup.exe', launcher_bytes)
+            z.writestr('Galaxy-Setup/llvm/bin/deep/file.txt', 'x' * 100000)
+        self.launcher = folder / 'Galaxy-Launcher.exe'
         self.launcher.write_bytes(launcher_bytes)
-        self.manifest_text = update.write_manifest(self.version, self.tag, self.zip, 'DKB-Setup', self.launcher)
+        self.manifest_text = update.write_manifest(self.version, self.tag, self.zip, 'Galaxy-Setup', self.launcher)
         self.manifest = update.parse_manifest(self.manifest_text)
 
 
@@ -129,23 +129,23 @@ class Server:
             data = data[:-200] + bytes(b ^ 0x55 for b in data[-200:])
         name = urllib.request.quote(release.zip.name, safe='')
         self.files = {
-            '/latest/dkb-release.txt': release.manifest_text.encode(),
+            '/latest/galaxy-release.txt': release.manifest_text.encode(),
             f'/download/{release.tag}/{update.MANIFEST}': release.manifest_text.encode(),
             f'/download/{release.tag}/{name}': data,
-            f'/download/{release.tag}/DKB-Launcher.exe': release.launcher_bytes,
+            f'/download/{release.tag}/Galaxy-Launcher.exe': release.launcher_bytes,
             '/api/latest': json.dumps({
                 'tag_name': release.tag, 'html_url': f'https://github.com/{update.REPO}/releases/tag/{release.tag}',
                 'body': 'notes', 'draft': False, 'prerelease': False,
                 'assets': [{'name': update.MANIFEST, 'size': len(release.manifest_text)},
                            {'name': release.zip.name, 'size': release.zip.stat().st_size,
                             'digest': 'sha256:' + sha(release.zip)},
-                           {'name': 'DKB-Launcher.exe', 'size': len(release.launcher_bytes)}]}).encode()}
+                           {'name': 'Galaxy-Launcher.exe', 'size': len(release.launcher_bytes)}]}).encode()}
 
     def open(self, request, timeout=None):
         """update.OPENER's open(): GitHub's https links of http_open's request mapped onto this server, with its
         headers (the generic User-Agent) passed on"""
         url = request.full_url
-        for prefix, local in ((update.API, '/api/latest'), (update.LATEST_MANIFEST, '/latest/dkb-release.txt'),
+        for prefix, local in ((update.API, '/api/latest'), (update.LATEST_MANIFEST, '/latest/galaxy-release.txt'),
                               (update.DOWNLOAD, '/download/')):
             if url.startswith(prefix):
                 mapped = urllib.request.Request(self.url(local + url[len(prefix):]), headers=dict(request.header_items()))
@@ -159,15 +159,15 @@ class Player:
     def __init__(self, name, launcher_bytes, server):
         self.dir = WORK / name
         self.dir.mkdir(parents=True)
-        self.exe = self.dir / 'DKB-Launcher.exe'
+        self.exe = self.dir / 'Galaxy-Launcher.exe'
         self.exe.write_bytes(launcher_bytes)
-        self.base = self.dir / 'DKB-Recomp'
+        self.base = self.dir / 'Galaxy-Recomp'
         self.log, self.stub_log = self.dir / 'launcher-messages.txt', self.dir / 'started.txt'
         self.server = server
 
     def env(self, **extra):
         return {**os.environ, 'DKB_LAUNCHER_LOG': str(self.log), 'STUB_LOG': str(self.stub_log),
-                'DKB_LAUNCHER_MANIFEST': self.server.url('/latest/dkb-release.txt'),
+                'DKB_LAUNCHER_MANIFEST': self.server.url('/latest/galaxy-release.txt'),
                 'DKB_LAUNCHER_DOWNLOAD': self.server.url('/download/'), **extra}
 
     def run(self, wait=True, **extra):
@@ -413,7 +413,7 @@ def main():
           (p.versions(), p.downloads()))
     check('update: the launcher exe replaced by B\'s, with no .old or .new left',
           sha(p.exe) == hashlib.sha256(b.launcher_bytes).hexdigest() and sorted(x.name for x in p.dir.iterdir()
-                                                                                if x.name.startswith('DKB-Launcher')) == ['DKB-Launcher.exe'],
+                                                                                if x.name.startswith('Galaxy-Launcher')) == ['Galaxy-Launcher.exe'],
           sorted(x.name for x in p.dir.iterdir()))
     check('update: requests were the API, the manifest and the zip, with the generic User-Agent',
           len(server.requests) - before == 3 and update.USER_AGENT in server.agents, server.requests[before:])

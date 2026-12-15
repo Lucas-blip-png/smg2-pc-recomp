@@ -7,7 +7,7 @@ this file only draws. The window text is in installer/text/<en|ru|zh>.json under
     --selftest [--shots DIR]   build every screen in each language and close by itself (PNG per screen with --shots)
     --lang en|ru|zh            window language (default: the Windows display language)
 
-Started by the launcher (installer/launcher/launcher.c: --base <DKB-Recomp> --launcher <exe>) the window also has a
+Started by the launcher (installer/launcher/launcher.c: --base <Galaxy-Recomp> --launcher <exe>) the window also has a
 home screen: Play, the release check at start (off with the screen's tick box, --no-update-check or
 DKB_NO_UPDATE_CHECK=1), the new release's notes and a one-click Update (installer/update.py). The update downloads and
 checks the new tools, starts their window with --after-update and closes once it is up; that window rebuilds the
@@ -211,7 +211,7 @@ class App:
         self.fitted = None               # the (width, height) fit last gave the window
 
         root.title(self.cat('ui.title'))
-        icon = layout.runtime / 'dkb.ico'
+        icon = layout.runtime / 'galaxy.ico'
         png = layout.runtime / 'totk.png'   # Tk loads no .ico off Windows; the Linux release converts it
         if os.name == 'nt' and icon.is_file():
             root.iconbitmap(default=str(icon))
@@ -1514,10 +1514,10 @@ def selftest(layout, shots=None, game='totk'):
     work = tempfile.TemporaryDirectory()   # the launcher's base and a finished-looking install folder, no network
     launcher = None
     if game == 'bananza':
-        launcher = Launcher(base=Path(work.name) / 'DKB-Recomp')
+        launcher = Launcher(base=Path(work.name) / 'Galaxy-Recomp')
         built = Path(work.name) / 'DKB-Bananza'
         built.mkdir()
-        (built / 'dkb-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
+        (built / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
         (built / play_command(built)[0]).write_bytes(b'')
         Settings(dest=str(built)).save(launcher.base)
         before = update.version_python(launcher.base / 'versions' / 'v0.0.1')   # a previous version: Go back shows
@@ -1527,10 +1527,10 @@ def selftest(layout, shots=None, game='totk'):
     app = App(root, 'en', layout, game=game, launcher=launcher)
     steps, mixed = [], []
     destination = 'Z:/selftest/Bananza' if game == 'bananza' else 'Z:/selftest/TotK'
-    tools = update.Asset('0' * 64, 131 << 20, 'DKB-Setup-9.9.9+abc1234-windows.zip', 'DKB-Setup')
+    tools = update.Asset('0' * 64, 131 << 20, 'Galaxy-Setup-9.9.9+abc1234-windows.zip', 'Galaxy-Setup')
     offer = update.Offer('v9.9.9', '9.9.9+abc1234', 1, '## What is new\n\n- Faster loading\n- A crash fixed (#1)',
                          'https://example.invalid/v9.9.9',
-                         update.Manifest('9.9.9+abc1234', 'v9.9.9', tools, update.Asset('0' * 64, 1, 'DKB-Launcher.exe')))
+                         update.Manifest('9.9.9+abc1234', 'v9.9.9', tools, update.Asset('0' * 64, 1, 'Galaxy-Launcher.exe')))
 
     def launcher_screens(tag):
         app.show_offer(offer, None)
@@ -1674,7 +1674,7 @@ def samples(events, game):
 def start_launcher(args, layout):
     """What a window the launcher started does first. A window of one of the base folder's versions confirms its start
     (installer/update.py confirm_start: it becomes current.txt; the old version stays as previous.txt) and puts its own
-    DKB-Setup.exe, checked with the zip it came in, in place of the launcher exe when they differ."""
+    Galaxy-Setup.exe, checked with the zip it came in, in place of the launcher exe when they differ."""
     launcher = Launcher(base=args.base.resolve(), exe=args.launcher, after_update=args.after_update,
                         allow_downgrade=args.allow_downgrade)
     tag = update.own_tag(launcher.base, layout.root)
@@ -1720,7 +1720,7 @@ def play_now(dest, layout=None):
         return 1
 
 
-# Options only the command-line setup takes. DKB-Setup.exe and the Linux AppImage start this window with their own
+# Options only the command-line setup takes. Galaxy-Setup.exe and the Linux AppImage start this window with their own
 # arguments, so a frontend that passes one of these gets `python -m installer` (cli.py) with the whole command line
 # instead of a window that rejects it (#402).
 CLI_OPTIONS = ('--dest', '--source', '--prepare', '--nup', '--exefs', '--romfs', '--keys', '--update', '--dlc', '--verify', '--clean',
@@ -1760,7 +1760,7 @@ def main(argv=None):
     ap.add_argument('--source', type=Path, help='prefill the game field: a .nup file, or a folder with exefs/ and romfs/')
     ap.add_argument('--dest', type=Path, help='prefill the install folder')
     ap.add_argument('--no-update-check', action='store_true', help='do not look for a newer release (or DKB_NO_UPDATE_CHECK=1)')
-    ap.add_argument('--base', type=Path, help='the launcher folder (DKB-Recomp; launcher.c passes it)')
+    ap.add_argument('--base', type=Path, help='the launcher folder (Galaxy-Recomp; launcher.c passes it)')
     ap.add_argument('--launcher', type=Path, help='the launcher exe that started this window')
     ap.add_argument('--after-update', action='store_true', help='started by the version before: rebuild the install folder')
     ap.add_argument('--allow-downgrade', action='store_true', help='also offer a latest release older than this one')

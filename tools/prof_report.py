@@ -1,8 +1,8 @@
 """Report for a DKB_PROFILE sampling profile (runtime/prof_win.c): top functions and the guest/runtime/outside split.
 
-usage: prof_report.py <profile> <dkb.map> [--top 40] [--chains 30]
+usage: prof_report.py <profile> <galaxy.map> [--top 40] [--chains 30]
 
-The map is the lld one from the link (build/<version>/dkb.map); its addresses are RVAs, the profile header carries the
+The map is the lld one from the link (build/<version>/galaxy.map); its addresses are RVAs, the profile header carries the
 runtime image base, so ASLR does not matter. Symbols in the map are labels without sizes: a Rip belongs to the nearest
 symbol at or below it.
 

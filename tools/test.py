@@ -151,7 +151,7 @@ TOOLS = {
     'ryu_src': ('the patched translator sources build_xlate.py prepared',
                 lambda: _first(ROOT / 'build' / 'xlate' / 'ryujinx')),
     'exefs': ('your dump\'s ExeFS folder (main, sdk, main.npdm)', _exefs),
-    'game_exe': ('your build of the game (tools/build_game.py)', lambda: _first(ROOT / 'build' / 'dkb100' / ('dkb' + EXE))),
+    'game_exe': ('your build of the game (tools/build_game.py)', lambda: _first(ROOT / 'build' / 'dkb100' / ('galaxy' + EXE))),
 }
 # Placeholders that are not tools.
 BUILTIN = {'root', 'out', 'gpu_name'}

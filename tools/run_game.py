@@ -1,7 +1,7 @@
 """Run a build of the game headless on a copy of the user's profile with a backed-up save and scripted input.
 
 The user's profile (build/profile) is never written: each run copies it to <exe dir>/prof-<tag>, swaps in the save
-backup, and deletes the copy afterwards. The log records how many other dkb.exe and ninja.exe processes ran, because
+backup, and deletes the copy afterwards. The log records how many other galaxy.exe and ninja.exe processes ran, because
 timings taken next to them are not comparable.
 
     python tools/run_game.py build/v143 --save <backup> --seconds 15 --tag idle --env DKB_TRACE=perf
@@ -42,7 +42,7 @@ def count(image):
 
 
 def busy():
-    return count('dkb.exe') + count('ninja.exe')
+    return count('galaxy.exe') + count('ninja.exe')
 
 
 def keep_in_background(proc):
@@ -151,7 +151,7 @@ def profile_copy(dest, save):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('exe_dir', type=Path, help='build directory holding dkb.exe')
+    ap.add_argument('exe_dir', type=Path, help='build directory holding galaxy.exe')
     ap.add_argument('--save', help='directory name under build/save-backup; default: the profile as it is')
     ap.add_argument('--script', type=Path, default=ROOT / 'tools' / 'input' / 'load_save.txt', help='DKB_INPUT_SCRIPT')
     ap.add_argument('--seconds', type=float, required=True,
@@ -161,7 +161,7 @@ def main():
     ap.add_argument('--shot', type=Path, help='PNG of the last frame; turns async pipeline builds off (boot.c)')
     ap.add_argument('--log', type=Path, help='default: <exe dir>/logs/<tag>.log')
     ap.add_argument('--env', action='append', default=[], metavar='KEY=VALUE', help='extra environment, repeatable')
-    ap.add_argument('--quiet', action='store_true', help='wait until no other dkb.exe or ninja.exe runs (benchmarks)')
+    ap.add_argument('--quiet', action='store_true', help='wait until no other galaxy.exe or ninja.exe runs (benchmarks)')
     ap.add_argument('--show', action='store_true', help='open the window on top; by default it opens behind other windows')
     a = ap.parse_args()
 
@@ -183,12 +183,12 @@ def main():
         for kv in a.env:
             k, _, v = kv.partition('=')
             env[k] = v
-        args = [str(exe_dir / 'dkb.exe'), '--profile', str(prof), '--seconds', str(a.seconds)]
+        args = [str(exe_dir / 'galaxy.exe'), '--profile', str(prof), '--seconds', str(a.seconds)]
         if a.shot:
             args += ['--shot', str(a.shot.resolve())]
         try:
             with open(log, 'w', encoding='utf-8', errors='replace') as f:
-                f.write(f'run_game: others running before: dkb.exe {count("dkb.exe")}, ninja.exe {count("ninja.exe")}\n')
+                f.write(f'run_game: others running before: galaxy.exe {count("galaxy.exe")}, ninja.exe {count("ninja.exe")}\n')
                 f.flush()
                 start = time.time()
                 proc = subprocess.Popen(args, cwd=exe_dir, env=env, stdout=f, stderr=subprocess.STDOUT)
@@ -196,7 +196,7 @@ def main():
                     threading.Thread(target=keep_in_background, args=(proc,), daemon=True).start()
                 rc = proc.wait()
                 f.write(f'run_game: rc={rc} wall={time.time() - start:.0f}s; others running after: '
-                        f'dkb.exe {count("dkb.exe")}, ninja.exe {count("ninja.exe")}\n')
+                        f'galaxy.exe {count("galaxy.exe")}, ninja.exe {count("ninja.exe")}\n')
         finally:
             shutil.rmtree(prof, ignore_errors=True)
     finally:

@@ -1,6 +1,6 @@
 """Find slowdowns in game logs taken with DKB_TRACE=perf, say what held each one back, and compare groups of runs.
 
-    python tools/perf_check.py build/dkb100/logs/dkb.log
+    python tools/perf_check.py build/dkb100/logs/galaxy.log
     python tools/perf_check.py run1.out run2.out --min-fps 50 --hitch-ms 100
     python tools/perf_check.py --group off='runs/gs0-*.out' --group on='runs/gs1-*.out'
     python tools/perf_check.py scenario.out --fail            exit 1 when a run has a slowdown (scripted scenarios)

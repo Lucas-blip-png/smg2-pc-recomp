@@ -74,9 +74,9 @@ python -m installer --game bananza --exefs "<dump>/base/exefs" --romfs "<dump>/b
 ```
 
 `--romfs-in-place` (the window's "Use the RomFS where it is") skips the 9 GB packed copy: the install gets only
-`romfs/index.json`, and `romfs_dir` in `dkb.ini` points the game at the extracted RomFS folder, which it reads file by
+`romfs/index.json`, and `romfs_dir` in `galaxy.ini` points the game at the extracted RomFS folder, which it reads file by
 file (runtime/romfs.c, loose mode). The folder must then stay where it is; if it moves, the game stops at start or at
-the first missing file and names the path. With `--nup` the same option reads the files straight out of the `.nup` files: the install gets `romfs/index.json` and `romfs/romfs-nup.bin` (the map of each file's place in the containers), `romfs_nup` in `dkb.ini` points the game at the map, and the `.nup` files must stay where they are (the game checks their size and table of contents at start). An `.nx` archive cannot be read in place. Otherwise it needs a folder of loose files, not a packed image. A resume
+the first missing file and names the path. With `--nup` the same option reads the files straight out of the `.nup` files: the install gets `romfs/index.json` and `romfs/romfs-nup.bin` (the map of each file's place in the containers), `romfs_nup` in `galaxy.ini` points the game at the map, and the `.nup` files must stay where they are (the game checks their size and table of contents at start). An `.nx` archive cannot be read in place. Otherwise it needs a folder of loose files, not a packed image. A resume
 without folders keeps the choice; giving the folders again without the option packs the copy and removes the key. Whether packed or in place, setup refuses a RomFS folder with fewer files than the detected version has (`romfs_file_count_update_only` in `tools/data/expected-<version>.json` when present, the update alone without the 1.0.0-only files it removes, else `romfs_file_count`; add-ons not counted) by more than 1 % as an incomplete extraction, warns when it is short by less, and warns on more than `romfs_file_count`.
 
 The shader translator is reused when its `.id` matches the current translator sources. Pass `--translator
@@ -111,9 +111,9 @@ The Bananza steps are:
 5. Build the target (`dkb100` or `dkb458752`) from the current runtime sources with `tools/build_game.py`, without `--runtime-lib`, then copy the
    executable, runtime libraries and RomFS index into place. The default worker limit is six; `--jobs` changes it.
 6. Translate the game's shaders: `tools/dkb_shader_census.py` writes the list of shader stages in the packed RomFS into
-   `seed-nvn2.bin`, `dkb.exe --translate-shaders` lowers and translates them into the shader cache beside the executable
+   `seed-nvn2.bin`, `galaxy.exe --translate-shaders` lowers and translates them into the shader cache beside the executable
    (a few minutes, about 3 GB), and the pack is deleted. Last, `tools/pack_shader_cache.py` folds the cache's loose files (four per shader, about 118,000 on 3.2.0) into `shader-cache/shader-cache.pack`, so the folder copies and deletes in seconds instead of half an hour on Windows; a failure there is a warning. Without this step the first visit to each area waits for its
-   shaders. Then `dkb.exe --warm-shaders` builds the driver's pipeline libraries; if that fails or the driver crashes
+   shaders. Then `galaxy.exe --warm-shaders` builds the driver's pipeline libraries; if that fails or the driver crashes
    (seen in `nvgpucomp64.dll` on NVIDIA 621.01) the installer warns and goes on, records `libraries: false` and does not
    retry, since the libraries only speed up the first draws. A translation failure fails the step.
 7. Generate backgrounds and both centered/edge HUD variants for all six ultrawide presets, including 3440x1440.
@@ -131,9 +131,9 @@ The Bananza steps are:
    remove only owned staging/build directories. Logs remain in the temporary folder. The setup itself does not start
    the game; the window's finish screen has a Play button that does, once the folder checks out as finished. Play and `--play` pass `DKB_TOOLS_VERSION` (the setup tools' release) to the game, which logs and shows a start-up notice when it was built by a different version (a setup run that stopped before the compile step leaves the old game in place).
 
-The portable output contains `dkb.exe`, its runtime DLLs, `dkb_xlate.exe` and `.id`, `exefs/`, packed `romfs/`,
-`romfs-index.bin`, `dkb.ini`, `dkb-install.json`, the `shader-cache/` folder of step 6, and twelve
-`romfs-patches-<width>x<height>[-hud-edges]/` folders. An existing `totk.ini` is migrated to `dkb.ini`.
+The portable output contains `galaxy.exe`, its runtime DLLs, `dkb_xlate.exe` and `.id`, `exefs/`, packed `romfs/`,
+`romfs-index.bin`, `galaxy.ini`, `galaxy-install.json`, the `shader-cache/` folder of step 6, and twelve
+`romfs-patches-<width>x<height>[-hud-edges]/` folders. An existing `totk.ini` is migrated to `galaxy.ini`.
 Saves and further shader caches are created beside the executable when it runs. Source dumps stay untouched.
 
 Setup owns those twelve preset overlay folders and overwrites matching hand-made overlays when generation succeeds.
@@ -164,13 +164,13 @@ is nothing to delete or the folder is not ours. The install folder is never touc
 folder and size with a Delete build files button.
 
 `python -m installer --dest "<install folder>" --uninstall` removes the whole install: the work folder and everything in the
-install folder except `profile/` (saves), `dkb.ini` and `mods/`, which stay. A command line cannot ask, so `--delete-saves` with it
+install folder except `profile/` (saves), `galaxy.ini` and `mods/`, which stay. A command line cannot ask, so `--delete-saves` with it
 removes those too and the install folder itself. It refuses a folder without this setup's record and any link inside it,
 before deleting anything, and exits 1 while a setup runs. The finish screen has an Uninstall button that asks for
 confirmation, then asks separately whether to delete the saves (default No).
 
 To reinstall after keeping player files, choose the same destination and provide a `.nup` or dump folders for the same
-game version. Setup recognizes the record left by uninstall and reuses `profile/`, `dkb.ini` and `mods/`. For a folder
+game version. Setup recognizes the record left by uninstall and reuses `profile/`, `galaxy.ini` and `mods/`. For a folder
 left by an older uninstaller without that record, install in an empty folder and copy the player files there afterward.
 
 CLI exit codes and JSON events are the same as below. Lightweight checks, with no game files:
@@ -187,13 +187,13 @@ Bananza release must include the complete runtime source/dependencies rather tha
 
 ## Launcher and updates (Windows)
 
-`DKB-Launcher.exe` on the release page is the one file a player downloads (about 100 KB). It is the same program as
-the zip's `DKB-Setup.exe`: beside a `python\` folder it starts the setup window as before and passes its own arguments
+`Galaxy-Launcher.exe` on the release page is the one file a player downloads (about 100 KB). It is the same program as
+the zip's `Galaxy-Setup.exe`: beside a `python\` folder it starts the setup window as before and passes its own arguments
 on, anywhere else it is the launcher. It is built from three files in `installer/launcher/`:
 
 - `launcher.c` (MIT, from TotK Recomp): the setup, the start of the installed version (`current.txt`, else
   `previous.txt`), the arguments and the catalog strings. `TotK-Setup.exe` is this file alone.
-- `manifest.c` (MIT): reads `dkb-release.txt`, accepting exactly what `installer/update.py parse_manifest` accepts
+- `manifest.c` (MIT): reads `galaxy-release.txt`, accepting exactly what `installer/update.py parse_manifest` accepts
   (`ManifestParsersTest` feeds both the same files).
 - `fetch.c` (GPL-3.0-or-later): the first install, that is the download, the checks, the unpack and the progress
   window. It is adapted from Longshot's and Project ReLink's setup programs (`THIRD_PARTY_NOTICES.md`), and only the
@@ -201,21 +201,21 @@ on, anywhere else it is the launcher. It is built from three files in `installer
 
 What the player does:
 
-1. Puts `DKB-Launcher.exe` in a folder of its own (for example `C:\Games\DKB\`) and starts it.
-2. The first start asks before it downloads anything, then reads `dkb-release.txt` of the latest release, downloads
-   the tools zip it names (the same `DKB-Setup-<version>-windows.zip`), checks its size and SHA-256 and unpacks it
+1. Puts `Galaxy-Launcher.exe` in a folder of its own (for example `C:\Games\DKB\`) and starts it.
+2. The first start asks before it downloads anything, then reads `galaxy-release.txt` of the latest release, downloads
+   the tools zip it names (the same `Galaxy-Setup-<version>-windows.zip`), checks its size and SHA-256 and unpacks it
    with Windows' own `tar.exe`. A file that does not match is deleted and nothing is unpacked or run. Closing the
    progress window cancels: during the download at once, during the unpack once `tar.exe` is done; either way nothing
    is kept or started. A second launcher started meanwhile waits for the first one's install and then starts it.
 3. The setup window opens with the install folder proposed beside the launcher's folder (`DKB-Bananza`); the player
    picks the `.nup` or the ExeFS and RomFS folders, as with the zip, and the setup builds the game.
-4. From then on the launcher opens on its home screen: Play (starts `dkb.exe` from the install folder and closes the
+4. From then on the launcher opens on its home screen: Play (starts `galaxy.exe` from the install folder and closes the
    launcher), Open folder, Install or rebuild (the form), and the release check.
 
-Everything the launcher keeps is in `DKB-Recomp` beside it (`installer/update.py` describes each file):
+Everything the launcher keeps is in `Galaxy-Recomp` beside it (`installer/update.py` describes each file):
 
 ```
-DKB-Recomp/
+Galaxy-Recomp/
   launcher.json            the install folder and the "look for a new release at start" setting
   versions/current.txt     the version that starts; previous.txt the one before it
   versions/<tag>/          an unpacked release zip (its own Python, LLVM, sources and installer)
@@ -224,22 +224,22 @@ DKB-Recomp/
   logs/launcher.log        what each check, download, verification and update did
 ```
 
-The game folder stays as described above: saves in `profile/`, `dkb.ini`, the shader cache, all beside `dkb.exe`.
+The game folder stays as described above: saves in `profile/`, `galaxy.ini`, the shader cache, all beside `galaxy.exe`.
 
 **The check.** At each start the window asks GitHub's API for the latest release of this repository (when the API
-does not answer, for instance past its 60 requests an hour, it reads `dkb-release.txt` from the release's download
+does not answer, for instance past its 60 requests an hour, it reads `galaxy-release.txt` from the release's download
 link instead). That is the only request; it carries a generic User-Agent and no personal data, and nothing is
 downloaded until the player clicks Update. The home screen then says one of: a newer release is available, with its
 notes as GitHub has them and an Update button; this is the latest release; the latest release is older (no update
 offered, unless the window was started with `--allow-downgrade`); or GitHub could not be asked (offline: Play still
-works). A release made before the launcher (no `dkb-release.txt`) is offered with its page only. Versions compare by
+works). A release made before the launcher (no `galaxy-release.txt`) is offered with its page only. Versions compare by
 their numbers (0.10.0 is newer than 0.9.9, the commit after `+` does not count); pre-releases and drafts are never
 offered. The tick box under it turns the check at start off (`launcher.json` `"check_updates": false`); Check now still
 asks once. `--no-update-check` and `DKB_NO_UPDATE_CHECK=1` turn it off as well.
 
 **The update**, on one click:
 
-1. The window checks that the release's `dkb-release.txt` names the release's own tag and that the API lists both
+1. The window checks that the release's `galaxy-release.txt` names the release's own tag and that the API lists both
    files with the manifest's sizes (and, where GitHub gives one, the same SHA-256 digest).
 2. It downloads the tools zip to `downloads/<sha256>.zip.part`, three tries, counting the bytes and hashing as they
    come; a file longer than the manifest says, cut short, or with another SHA-256 is deleted. Only a match is renamed
@@ -256,20 +256,20 @@ asks once. `--no-update-check` and `DKB_NO_UPDATE_CHECK=1` turn it off as well.
 4. It starts the new version's window with `--after-update` and waits until that window confirms its start: it writes
    its own tag to `current.txt` and the old one to `previous.txt`. If the new window exits first, `current.txt` still
    names the old version, the old window says so and the next start of the launcher runs the old version.
-5. The new window replaces the launcher exe with its own `DKB-Setup.exe` when they differ (the file came in the checked
-   zip): a copy, `DKB-Launcher.exe.new`, is checked again and renamed over the launcher in one step, which works because
+5. The new window replaces the launcher exe with its own `Galaxy-Setup.exe` when they differ (the file came in the checked
+   zip): a copy, `Galaxy-Launcher.exe.new`, is checked again and renamed over the launcher in one step, which works because
    the launcher has exited by then. A launcher that still runs (started a second time) cannot be overwritten but can be
-   renamed: it becomes `DKB-Launcher.exe.old`, deleted at a later start, and the copy takes its name. No `.new` copy is
+   renamed: it becomes `Galaxy-Launcher.exe.old`, deleted at a later start, and the copy takes its name. No `.new` copy is
    left behind.
 6. It runs the setup on the recorded install folder (`--dest` only, as a resume). The step keys decide what runs
    again: a release that changes the runtime recompiles, one that changes the lifter relifts, one that changes nothing
    game-derived skips the build. For 3.2.0 the generated code and objects in the shared `temp/` are reused. If the
    recorded dump is unavailable, setup verifies and reuses the installed ExeFS and packed RomFS. Saves (`profile/`)
-   and the `dkb.ini` settings are kept, as on every setup run.
+   and the `galaxy.ini` settings are kept, as on every setup run.
 
 A failure in the tools part (steps 1 to 4) changes nothing that runs: the installed version and the game folder are
 as they were. A failure or cancel of the setup run in step 6 leaves what the setup's resume handles. Before a rerun
-step finishes (the runner records a step only once it is done, and compile copies `dkb.exe` in at its end) the old
+step finishes (the runner records a step only once it is done, and compile copies `galaxy.exe` in at its end) the old
 game still plays and Play stays. After a rerun compile or translator step, until the final check (`dkb_verify`) has
 run again, the home screen shows the game as not built (`guilogic.install_state`) and Install or rebuild finishes it
 from the steps already done. Steps the check does not depend on (shaders, wide layouts, prompts) never hold Play back. The previous version folder stays until the next update and is the one the launcher starts when the current one
@@ -282,22 +282,22 @@ update does with a new one. Its start (`update.confirm_start`) makes it `current
 `previous.txt`, and its setup run brings the game folder back to it. Nothing is downloaded and both folders stay, so
 the next check offers the newer version again, unpacked already.
 
-**Uninstall.** Delete the install folder (it holds the saves), `DKB-Recomp` and `DKB-Launcher.exe`. The launcher
+**Uninstall.** Delete the install folder (it holds the saves), `Galaxy-Recomp` and `Galaxy-Launcher.exe`. The launcher
 writes nothing to the registry, the Start menu or AppData; the GPU driver's own shader cache stays in the driver's
 folder.
 
-**Publishing.** `tools/make_release.py --game dkb --zip` writes `DKB-Launcher.exe` and `dkb-release.txt` beside the
+**Publishing.** `tools/make_release.py --game dkb --zip` writes `Galaxy-Launcher.exe` and `galaxy-release.txt` beside the
 zip (`write_launcher_release`). The manifest is plain text, so the C launcher reads it without a JSON parser:
 
 ```
-dkb-release 1
+galaxy-release 1
 version 0.4.2+abc1234
 tag v0.4.2
-tools <sha256> <bytes> DKB-Setup-0.4.2+abc1234-windows.zip DKB-Setup
-launcher <sha256> <bytes> DKB-Launcher.exe
+tools <sha256> <bytes> Galaxy-Setup-0.4.2+abc1234-windows.zip Galaxy-Setup
+launcher <sha256> <bytes> Galaxy-Launcher.exe
 ```
 
-The release workflow (`.github/workflows/dkb-release.yml`) uploads all three as the Windows artifact. On a `v*` tag,
+The release workflow (`.github/workflows/galaxy-release.yml`) uploads all three as the Windows artifact. On a `v*` tag,
 `tools/check_release.py` then checks that the manifest reads as the launcher reads it, names the tag and gives the size
 and SHA-256 of the files about to be published, and the job publishes them. A tag `v` plus the repository's `VERSION`
 becomes the latest release. A pre-release tag (`v0.4.2-rc1`; its manifest names `v0.4.2`) becomes a pre-release,
@@ -306,7 +306,7 @@ jobs only read it. Older releases have no manifest: the launcher's first start t
 page.
 
 **Testing without a release.** A launcher built with `-DDKB_LAUNCHER_TEST` (never a release: the release build has no
-such variables) reads `DKB_LAUNCHER_BASE` in place of the `DKB-Recomp` folder, `DKB_LAUNCHER_MANIFEST` and
+such variables) reads `DKB_LAUNCHER_BASE` in place of the `Galaxy-Recomp` folder, `DKB_LAUNCHER_MANIFEST` and
 `DKB_LAUNCHER_DOWNLOAD` in place of the manifest link and the download prefix (http is accepted only for 127.0.0.1),
 and with `DKB_LAUNCHER_LOG` set it shows no window: its messages go to that file and its questions are answered yes.
 `tests/installer_update_test.py` covers the manifest (good, tampered, truncated), the check (newer, same,
@@ -340,17 +340,17 @@ holds only the game; the installer and its tools stay outside it.
    - their `prod.keys`;
    - the game language and the install folder.
 3. Waits for the setup, one time. The window shows each step and its progress.
-4. Plays `dkb.exe` from the install folder. The installer and the source NSP or XCI can be deleted.
+4. Plays `galaxy.exe` from the install folder. The installer and the source NSP or XCI can be deleted.
 
 The install folder (`main.c` `portable_paths()` reads this layout; it stays portable):
 
 ```
 <install folder>/
-  dkb.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll, dkb_xlate.exe
-  dkb.ini                       language; the other keys as commented defaults (dkb.ini.example)
+  galaxy.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll, dkb_xlate.exe
+  galaxy.ini                       language; the other keys as commented defaults (galaxy.ini.example)
   exefs/, romfs/                 extracted from the player's files
   profile/                       saves
-  logs/                          dkb.log of the last run, dkb.1.log to dkb.4.log of the runs before it
+  logs/                          galaxy.log of the last run, galaxy.1.log to galaxy.4.log of the runs before it
   shader and pipeline caches     prepared by the setup; shader-cache/shader-cache.pack holds the translations
   totk-install.json              what built this folder: release version, input hashes, finished steps
 ```
@@ -358,7 +358,7 @@ The install folder (`main.c` `portable_paths()` reads this layout; it stays port
 ## Updating the port
 
 The player runs a newer installer on the same folder. It reads `totk-install.json`, keeps `romfs/`, `exefs/`,
-`profile/` and `dkb.ini` after checking their hashes, rebuilds `dkb.exe` and re-prepares the shaders. A newer
+`profile/` and `galaxy.ini` after checking their hashes, rebuilds `galaxy.exe` and re-prepares the shaders. A newer
 release that changes nothing game-derived skips the rebuild.
 
 Given an update file other than the recorded one (1.2.1, then 1.4.3), the installer extracts and builds again from it and
@@ -376,10 +376,10 @@ keeps `profile/`. Saves carry over both ways: 1.4.3 converts a 1.2.1 save on loa
    to the installer.
 4. **Compile** the generated C, `modules.c`, `romfs.c`, `patches.c` and `ov_zstd.c` (they bake the per-install layout, RomFS
    hashes and the game version's patch page) and link
-   them with the prebuilt runtime library into `dkb.exe` (`build_game.py --runtime-lib`; about 3 min on 24 cores).
+   them with the prebuilt runtime library into `galaxy.exe` (`build_game.py --runtime-lib`; about 3 min on 24 cores).
 5. **Prepare** the RomFS patches and the shaders (`tools/make_romfs_patches.py`, `tools/prepare_shaders.py`,
-   `dkb.exe --prepare-shaders`) in the install folder, then fold the shader cache's loose files (four per shader, about
-   117,000) into `shader-cache/shader-cache.pack` (`tools/pack_shader_cache.py`). dkb.exe reads the pack first and
+   `galaxy.exe --prepare-shaders`) in the install folder, then fold the shader cache's loose files (four per shader, about
+   117,000) into `shader-cache/shader-cache.pack` (`tools/pack_shader_cache.py`). galaxy.exe reads the pack first and
    writes the translations it makes in play as loose files; running the tool again with the game closed folds those in.
    The patches are written twice: `romfs-patches` and `romfs-patches-xbox` (`--xbox-prompts`, the A/B and X/Y prompts
    swapped for `pad_layout = xbox_prompts`).
@@ -400,7 +400,7 @@ python -m installer --base FILE --update FILE --keys FILE --lang CODE --dest DIR
   `amd_fidelityfx_framegeneration_vk.dll` in the `fsr_dir` folder or in DIR, as the launcher does before play
   (`installer/fsr4fi.py` `pack_main`), prints the outcome in one line (after a line saying it makes the pack, when it
   does) and exits: 0 when the pack is ready or made or there is no file to make it from, 1 otherwise. DIR is any folder holding the game (`dkb`): in one setup installed the record of the
-  pack goes into `dkb-install.json`, in another (the game built with `tools/build_game.py`) into the pack as
+  pack goes into `galaxy-install.json`, in another (the game built with `tools/build_game.py`) into the pack as
   `setup-made.json`, which a later setup into DIR goes by. A folder without the game is refused. See
   `docs/dkb-framegen.md`.
 - stdout: one JSON event per line, types `start`, `plan`, `step` (started, done, skipped), `progress` (step, phase,
@@ -435,17 +435,17 @@ installer/            the installer: steps, CLI, window, en/ru text catalog
 python/               Python 3.14.9 embeddable + numpy, lz4, cryptography, cffi, pycparser (+ tkinter for the window)
 recomp/, tools/       the lifter and the build, extraction and shader scripts the steps run (copied from the repo)
 llvm/                 llvm-mingw, x86_64-only subset (Apache-2.0 with LLVM exception; mingw-w64 parts permissive)
-runtime/              libdkbrt.a and the headers the generated code and modules.c/romfs.c/patches.c include
+runtime/              libgalaxyrt.a and the headers the generated code and modules.c/romfs.c/patches.c include
 bin/                  dkb_xlate.exe, hactool.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll, ninja.exe
 data/                 shader_list.tsv (MacNativeGames, MIT)
 THIRD_PARTY_NOTICES.md
 LICENSE, LICENSE-MIT  the project's terms (GPL-3.0-or-later; MIT for the files that came from TotK Recomp)
-dkb.ini.example, VERSION  the default ini; the release string (the repository's VERSION plus the commit)
+galaxy.ini.example, VERSION  the default ini; the release string (the repository's VERSION plus the commit)
 ```
 
-`make_release.py --game dkb` makes the Bananza folder (`DKB-Setup-<version>-windows.zip` with `--zip`) from the
-same layout, with these differences: the launcher is `DKB-Setup.exe` (its two messages are the `dkb.launcher.*` ids);
-`runtime/` holds every runtime source instead of `libdkbrt.a`, because the installer compiles the whole runtime at
+`make_release.py --game dkb` makes the Bananza folder (`Galaxy-Setup-<version>-windows.zip` with `--zip`) from the
+same layout, with these differences: the launcher is `Galaxy-Setup.exe` (its two messages are the `dkb.launcher.*` ids);
+`runtime/` holds every runtime source instead of `libgalaxyrt.a`, because the installer compiles the whole runtime at
 install time; `bin/` has no `hactool.exe` (Bananza reads plain ExeFS and RomFS folders or a `.nup`); `tools/` adds
 `build_xlate.py`, `dkb_pack_romfs.py`, `dkb_shader_census.py`, `extract_nup.py`, `vendor/ryujinx` and `xlate` (the translator is built
 at install); the lifted tree is `dkb100` instead of `v121`/`v143`.
@@ -466,12 +466,12 @@ self-contained image built with `--game dkb` (see above).
 
 ### Bananza Linux and macOS packages
 
-Preview. `DKB-Setup-<version>-linux-x86_64.tar.gz` and `DKB-Setup-<version>-macos-arm64.zip` are built by
-`tools/make_release_posix.py --platform linux|macos --pack` in `.github/workflows/dkb-release.yml`, next to the Windows
+Preview. `Galaxy-Setup-<version>-linux-x86_64.tar.gz` and `Galaxy-Setup-<version>-macos-arm64.zip` are built by
+`tools/make_release_posix.py --platform linux|macos --pack` in `.github/workflows/galaxy-release.yml`, next to the Windows
 zip. They carry no binaries and no game data: the player already has the system packages, and the build runs on their
 machine. The folder holds `installer/`, `recomp/`, `tools/` (with the translator and its vendored sources), every
 `runtime/` source and header, `data/`, `licenses/`, `THIRD_PARTY_NOTICES.md`, `LICENSE*`, `VERSION` (version and commit, as
-on Windows), `dkb.ini.example`, `README-SETUP.txt`, `recomplauncher.json`, `play.sh` and `setup.sh` (Linux) or
+on Windows), `galaxy.ini.example`, `README-SETUP.txt`, `recomplauncher.json`, `play.sh` and `setup.sh` (Linux) or
 `setup.command` (macOS).
 
 The flow: unzip (the executable bit is kept), run `./setup.sh --check` to list what is missing (clang, lld, ninja, SDL3,
@@ -490,7 +490,7 @@ docs/DEVELOPERS.md in elripalda/RecompLauncher describes the format). The launch
 <copy> --dest <package folder>/game`. `--source` stands for `--nup`, or `--exefs` and `--romfs`, depending on what the
 path is. `--prepare` prints the `progress <0..1> <text>` lines the launcher shows under its setup step instead of JSON
 events (`events.py`, `LauncherReporter`): every step of the plan gets an equal share of the bar, and an error's text is
-the last line. The launcher then starts `play.sh`, which runs `game/dkb` from its folder (and says so when it is not
+the last line. The launcher then starts `play.sh`, which runs `game/galaxy` from its folder (and says so when it is not
 built yet), and backs up `game/profile/`. It runs the step again after it installs a newer package, which resumes or
 updates the recorded install as a second `setup.sh` run would. A missing system package stops the step with exit code 1
 before Python starts; `./setup.sh --check` in a terminal names it.
@@ -501,21 +501,21 @@ Desktop Mode. Building the release also needs `make` and `pkg-config`. The bundl
 Xft against the sniper sysroot so Russian text uses system TrueType fonts. The setup builds the game into the folder they pick, as on Windows, and the game is `dkb` there with
 `libSDL3.so.0` beside it. The folder inside the AppImage:
 
-The same script with `--game dkb` builds the Bananza folder (`DKB-Setup-x86_64.AppImage`): the same `python/`, `llvm/`
-and sysroot, no hactool, `runtime/libdkbrt.a` built from `generated/dkb100`, and the Bananza installer, which links that
+The same script with `--game dkb` builds the Bananza folder (`Galaxy-Setup-x86_64.AppImage`): the same `python/`, `llvm/`
+and sysroot, no hactool, `runtime/libgalaxyrt.a` built from `generated/dkb100`, and the Bananza installer, which links that
 library instead of compiling `runtime/` from source. It needs a lifted game (or `--stub`, which builds the library
-against `tools/ci/stub/dkb100`) and .NET 10 at pack time. The release workflow (`.github/workflows/dkb-release.yml`)
+against `tools/ci/stub/dkb100`) and .NET 10 at pack time. The release workflow (`.github/workflows/galaxy-release.yml`)
 builds it with `--stub` and publishes only the AppImage (`--tarball` still packs the folder as a `.tar.gz`, but the release no longer uploads it); the AppImage entry is `python/bin/python3 -m installer.gui` and `--check` and `--prove` apply as above.
 
 ```
 AppRun                starts python/bin/python3 -m installer.gui (no bytecode written into the read-only mount)
 totk-setup.desktop, totk-setup.png
-installer/, recomp/, tools/, data/, licenses/, THIRD_PARTY_NOTICES.md, dkb.ini.example, VERSION   as on Windows
+installer/, recomp/, tools/, data/, licenses/, THIRD_PARTY_NOTICES.md, galaxy.ini.example, VERSION   as on Windows
 python/               python-build-standalone 3.14 (with tkinter) + the installer's packages; a .pth puts the folder,
                       tools/ and recomp/ on sys.path
 llvm/                 LLVM 23 (clang, lld, llvm-ar) and llvm/sysroot: the files of the Steam Runtime 3 "sniper" SDK the
                       game's compile and link read (about 130 files)
-runtime/              libdkbrt.a, headers, the install-side sources, totk.png; deps/ with the Vulkan headers, VMA and a
+runtime/              libgalaxyrt.a, headers, the install-side sources, totk.png; deps/ with the Vulkan headers, VMA and a
                       static zstd
 bin/                  dkb_xlate, hactool, ninja, libSDL3.so.0; Bananza: spirv-as, spirv-dis (SPIRV-Tools 2026.1, built
                       from source here; they make the FSR 4 frame generation pack, installer/fsr4fi.py)
@@ -550,7 +550,7 @@ bin/                  dkb_xlate, hactool, ninja, libSDL3.so.0; Bananza: spirv-as
   ...`), which prints one JSON progress event per line. Tests and CI use the CLI.
 - Paths may hold any Unicode characters (a Cyrillic user name puts the temp and install folders under it). Every exe
   the setup runs or builds reads its arguments and paths as UTF-8 through an `activeCodePage` manifest: hactool
-  (our patch, [building.md](building.md)), dkb.exe (`runtime/dkb.rc`), ninja (upstream). The Python steps write
+  (our patch, [building.md](building.md)), galaxy.exe (`runtime/galaxy.rc`), ninja (upstream). The Python steps write
   their files and logs as UTF-8, and `build_game.py` quotes paths with spaces on its Ninja command lines.
 - A game file whose data fails its hash checks or ends early stops the setup with `check.input_damaged`, which names
   the file and asks to copy it again (`extract.DamagedFile`). A failed merge checks the base Program NCA alone to tell

@@ -124,7 +124,7 @@ import pathlib, sys
 a=sys.argv; out=pathlib.Path(a[a.index('--out')+1]); out.mkdir(parents=True,exist_ok=True)
 assert a[a.index('--version')+1]=='dkb100' and '--runtime-lib' not in a
 assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='expected-dkb100.json'
-(out/('dkb.exe' if sys.platform=='win32' else 'dkb')).write_bytes(b'synthetic executable')
+(out/('galaxy.exe' if sys.platform=='win32' else 'galaxy')).write_bytes(b'synthetic executable')
 (out/'romfs-index.bin').write_bytes(b'synthetic index')
 (out/'obj').mkdir(exist_ok=True)
 (out/'obj/guest.o').write_bytes(b'synthetic object')
@@ -232,7 +232,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
 
     def test_shell_special_temp_path_is_flagged(self):
         self.assertEqual(b.unsafe_temp_chars('/home/u/DKB (2)/build'), '()')
-        self.assertEqual(b.unsafe_temp_chars('/home/u/DKB Recomp/build-1_x.y'), '')
+        self.assertEqual(b.unsafe_temp_chars('/home/u/Galaxy Recomp/build-1_x.y'), '')
 
     def test_invalid_base_writes_nothing(self):
         (self.exefs / 'main').write_bytes(b'unsupported update')
@@ -272,7 +272,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         """A run as the AppImage runs it: APPIMAGE set, no --temp, and a layout without a temp folder."""
         self.options.temp = None
         self.layout = self.layout.__class__(**{**self.layout.__dict__, 'temp': None})
-        return patch.dict(os.environ, {'APPIMAGE': '/tmp/DKB-Setup.AppImage'})
+        return patch.dict(os.environ, {'APPIMAGE': '/tmp/Galaxy-Setup.AppImage'})
 
     def test_a_missing_temp_folder_is_replaced_by_the_work_folder(self):
         # RecompLauncher on Windows started the setup with TMP and TEMP naming no folder, and clang failed (#547)
@@ -346,7 +346,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             freed = b.clean(self.dest)[1]
             self.assertGreater(freed, 0)
             self.assertFalse(folder.exists())
-            self.assertTrue((self.dest / 'dkb-install.json').is_file())
+            self.assertTrue((self.dest / 'galaxy-install.json').is_file())
             self.assertEqual(self.run_install()[0], 0)
             removed, _ = b.uninstall(self.dest, keep_saves=False)
             self.assertIn(str(folder), removed)
@@ -365,7 +365,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             folder = b.work_folder(self.dest.resolve(), None, None)
             self.assertEqual(folder.parent, self.dest.resolve() / '.dkb-setup')
             self.assertTrue((folder / b.OWNER).is_file())
-            self.assertTrue((self.dest / ('dkb' + b.EXE)).is_file())
+            self.assertTrue((self.dest / ('galaxy' + b.EXE)).is_file())
 
     def test_posix_source_translator_build_rejects_unsafe_temp_parent_before_writes(self):
         missing_xlate = self.root / 'bin' / 'missing-xlate'
@@ -447,7 +447,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
             self.assertIn(build_game.flag_path(rt), gen_tokens)
             self.assertIn(build_game.flag_path(gen), gen_tokens)
             self.assertIn(build_game.flag_path(out), rt_tokens)
-            self.assertIn(f'-Map={build_game.flag_path(out / "dkb.map")}', ld_tokens)
+            self.assertIn(f'-Map={build_game.flag_path(out / "galaxy.map")}', ld_tokens)
 
         with patch.object(build_game, 'WIN', True):
             self.assertEqual(build_game.cmd_arg('plain/path'), 'plain/path')
@@ -509,7 +509,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(code, 0, events)
         (self.dest / 'profile').mkdir()
         (self.dest / 'profile' / 'save.bin').write_text('save')
-        (self.dest / 'dkb.ini').write_text('[x]')
+        (self.dest / 'galaxy.ini').write_text('[x]')
         (self.dest / 'mods').mkdir()
         return b.work_folder(self.dest.resolve(), self.temp, None)
 
@@ -519,7 +519,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertGreater(freed, 0)
         self.assertIn(str(folder), removed)
         self.assertFalse(folder.exists())
-        self.assertEqual({p.name for p in self.dest.iterdir()}, {b.SAVES_OWNER, 'dkb.ini', 'mods', 'profile'})
+        self.assertEqual({p.name for p in self.dest.iterdir()}, {b.SAVES_OWNER, 'galaxy.ini', 'mods', 'profile'})
         self.assertEqual((self.dest / 'profile' / 'save.bin').read_text(), 'save')
 
     def test_reinstall_after_keeping_saves_preserves_files_and_can_resume(self):
@@ -529,7 +529,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         mods.mkdir()
         mod = mods / 'personal.txt'
         mod.write_text('mod')
-        setting = self.dest / 'dkb.ini'
+        setting = self.dest / 'galaxy.ini'
         setting.write_text('music_volume = 37\n')
         b.uninstall(self.dest, self.temp)
 
@@ -635,7 +635,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertTrue((self.dest / b.STATE).is_file())
         self.assertTrue((self.dest / b.DEST_OWNER).is_file())
         b.uninstall(self.dest, self.temp)
-        self.assertEqual({p.name for p in self.dest.iterdir()}, {b.SAVES_OWNER, 'dkb.ini', 'mods', 'profile'})
+        self.assertEqual({p.name for p in self.dest.iterdir()}, {b.SAVES_OWNER, 'galaxy.ini', 'mods', 'profile'})
 
     def test_uninstall_can_delete_saves_too(self):
         folder = self.installed_with_saves()
@@ -662,7 +662,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         with self.assertRaises(b.InstallError):
             b.uninstall(self.dest, self.temp)
         self.assertTrue(folder.is_dir())
-        self.assertTrue((self.dest / 'dkb-install.json').is_file())
+        self.assertTrue((self.dest / 'galaxy-install.json').is_file())
         self.assertEqual((outside / 'keep.txt').read_text(), 'keep')
 
     def test_fsr4_only_after_accept(self):
@@ -810,7 +810,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(state['game'], 'dkb100')
         self.assertEqual(set(state['steps']), {'dkb_data','dkb_translator','lift','compile','dkb_shaders','dkb_wide','dkb_prompts','dkb_fsr4','dkb_fsr4fi','dkb_dlss','dkb_renhdrum','dkb_verify'})
         self.assertEqual((self.dest/'exefs/main').read_bytes(), (self.exefs/'main').read_bytes())
-        self.assertTrue((self.dest/('dkb'+b.EXE)).is_file())
+        self.assertTrue((self.dest/('galaxy' + b.EXE)).is_file())
         self.assertFalse((self.dest/'build.ninja').exists())
         self.assertFalse((self.dest/'totk-install.json').exists())
         self.calls.clear()
@@ -918,7 +918,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
 
     def test_wide_tool_change_invalidates_only_overlays(self):
         self.assertEqual(self.run_install()[0], 0)
-        ini = self.dest / 'dkb.ini'
+        ini = self.dest / 'galaxy.ini'
         ini.write_text('[display]\noutput_res = 3440x1440\nhud_position = centered\n')
         settings = ini.read_bytes()
         parser = self.root / 'tools/ultrawide_layout.py'
@@ -972,7 +972,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual([step for step, _ in self.calls], ['dkb_wide'])
 
     def test_failed_wide_generation_finishes_fresh_16x9_install_without_overlays(self):
-        template = self.root / 'dkb.ini.example'
+        template = self.root / 'galaxy.ini.example'
         template.write_text('[display]\nultrawide = 0\noutput_res = 1920x1080\n')
         self.layout = b.replace(self.layout, ini_example=template)
         generator = self.root / 'tools/dkb_wide_layout.py'
@@ -985,7 +985,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertFalse(any((self.dest / name).exists() for name in b.WIDE_FOLDERS))
         self.assertIn('dkb_verify', [step for step, _ in self.calls])
         self.assertTrue(b.statefile.load(self.dest, b.STATE)['steps']['dkb_verify']['selftest'])
-        self.assertIn('output_res = 1920x1080', (self.dest / 'dkb.ini').read_text())
+        self.assertIn('output_res = 1920x1080', (self.dest / 'galaxy.ini').read_text())
         workspace = next(self.temp.glob('dkb-*'))
         self.assertFalse((workspace / 'build').exists())
 
@@ -1320,8 +1320,8 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         denied.winerror = 740
         with patch.object(b.subprocess, 'Popen', side_effect=denied):
             with self.assertRaises(b.InstallError) as error:
-                b.run_tool(ctx, 'compile', [str(Path('x')/'dkb.exe'), '--selftest'])
-        self.assertEqual((error.exception.id, error.exception.params), ('dkb.elevation_required', {'exe': 'dkb.exe'}))
+                b.run_tool(ctx, 'compile', [str(Path('x')/'galaxy.exe'), '--selftest'])
+        self.assertEqual((error.exception.id, error.exception.params), ('dkb.elevation_required', {'exe': 'galaxy.exe'}))
 
     def test_native_directory_junction_is_rejected_without_following_it(self):
         workspace = self.cancelled_workspace()
@@ -1533,7 +1533,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         index = json.loads((self.dest/'romfs/index.json').read_text(encoding='utf-8'))
         self.assertEqual(index['loose'], str(self.romfs.resolve()))
         self.assertEqual([e['path'] for e in index['files']], ['folder/café.bin', 'other.bin'])
-        self.assertIn(f'romfs_dir = {self.romfs.resolve()}', (self.dest/'dkb.ini').read_text(encoding='utf-8'))
+        self.assertIn(f'romfs_dir = {self.romfs.resolve()}', (self.dest/'galaxy.ini').read_text(encoding='utf-8'))
         # The setup's RomFS tools read the loose folder through the same index (tools/romfs_index.py open_image).
         sys.path.insert(0, str(ROOT/'tools'))
         try:
@@ -1552,7 +1552,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.options.romfs, self.options.exefs = self.romfs, self.exefs
         self.assertEqual(self.run_install()[0], 0)
         self.assertTrue((self.dest/'romfs/romfs.bin').is_file())
-        self.assertNotIn('romfs_dir =', (self.dest/'dkb.ini').read_text(encoding='utf-8'))
+        self.assertNotIn('romfs_dir =', (self.dest/'galaxy.ini').read_text(encoding='utf-8'))
 
     def test_ordinary_update_reuses_in_place_romfs_without_rescanning_sources(self):
         self.options.romfs_in_place = True
@@ -1960,7 +1960,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         record = state['steps']['dkb_data']
         self.assertEqual(record['map_sha256'], b.sha256(self.dest/'romfs/romfs-nup.bin'))
         self.assertEqual(record['index_sha256'], b.sha256(self.dest/'romfs/index.json'))
-        ini = (self.dest/'dkb.ini').read_text(encoding='utf-8')
+        ini = (self.dest/'galaxy.ini').read_text(encoding='utf-8')
         self.assertIn(f'romfs_nup = {(self.dest/"romfs/romfs-nup.bin").resolve()}', ini)
         self.assertNotIn('romfs_dir =', ini)
         # A resume from the recorded container keeps the mode and does nothing.
@@ -1973,7 +1973,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(self.run_install()[0], 0)
         self.assertTrue((self.dest/'romfs/romfs.bin').is_file())
         self.assertFalse((self.dest/'romfs/romfs-nup.bin').exists())
-        self.assertNotIn('romfs_nup =', (self.dest/'dkb.ini').read_text(encoding='utf-8'))
+        self.assertNotIn('romfs_nup =', (self.dest/'galaxy.ini').read_text(encoding='utf-8'))
 
     def test_nx_romfs_in_place_is_refused(self):
         shutil.copy(ROOT / 'tools/extract_nx.py', self.root / 'tools')
@@ -2124,7 +2124,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(marker.read_text(encoding='utf-8'), 'test\n')
         self.assertTrue(lines[-1].startswith('progress 1.000 '), lines)
         # A run that stops part way leaves no marker, and says why on a plain last line.
-        (self.dest / ('dkb' + b.EXE)).unlink()
+        (self.dest / ('galaxy' + b.EXE)).unlink()
         def stop(ctx, step, command):
             if step == 'compile':
                 raise b.InstallError('dkb.space', path=str(ctx.dest), need=40, free=3)
@@ -2158,7 +2158,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertIn('simulated PREPARE_DONE write failure', '\n'.join(lines))
         self.assertFalse(marker.exists())
         self.assertFalse(marker_tmp.exists())
-        self.assertTrue((self.dest / ('dkb' + b.EXE)).is_file())
+        self.assertTrue((self.dest / ('galaxy' + b.EXE)).is_file())
         state = b.statefile.load(self.dest, b.STATE)
         self.assertEqual(state['release'], self.layout.release)
 
@@ -2610,7 +2610,7 @@ a=sys.argv; out=pathlib.Path(a[a.index('--out')+1]); out.mkdir(parents=True)
         self.assertIn('--exefs', command)
         self.assertNotIn('--keys', command)
         self.assertNotIn('--update', command)
-        self.assertIn('dkb.exe' if os.name=='nt' else 'dkb', Catalog('en','bananza')('ui.done_text', dest='here'))
+        self.assertIn('galaxy.exe' if os.name=='nt' else 'galaxy', Catalog('en','bananza')('ui.done_text', dest='here'))
         self.assertEqual(Catalog('en','totk')('ui.title'), 'TotK Setup')
 
     def test_native_gui_finish_fixtures_cover_all_real_steps(self):

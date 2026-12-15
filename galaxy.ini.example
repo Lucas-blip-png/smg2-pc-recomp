@@ -1,4 +1,4 @@
-# dkb.ini: settings for dkb.exe. Copy this file to dkb.ini next to dkb.exe and remove the '#' of a line to change it.
+# galaxy.ini: settings for galaxy.exe. Copy this file to galaxy.ini next to galaxy.exe and remove the '#' of a line to change it.
 # Each line shows the default; on a Steam Deck the device profile ([display]) changes a few of them. A DKB_*
 # environment variable of the same name (DKB_FPS_LIMIT for fps_limit) overrides the file. Keys are case-insensitive;
 # '#' and ';' start a comment; [sections] only group lines.
@@ -163,7 +163,7 @@
 # interrupted that way can stop for good. Read at each focus change.
 # assume_focus = 1
 # 0 hides the console window the game opens next to its own, for frontends such as Playnite; the log still goes to
-# logs/dkb.log. A command prompt the game was started from stays as it is. Changing this needs a restart.
+# logs/galaxy.log. A command prompt the game was started from stays as it is. Changing this needs a restart.
 # console = 1
 # Performance overlay in the top right corner: off, fps, full (frame rate, mean and longest frame time), breakdown
 # (full, with each frame's parts stacked in the graph: the game's own work, the GPU frame prep, the waits by cause, the
@@ -194,7 +194,7 @@
 # output_res = 1920x1080
 # 3D render scale: the scene's size relative to the game resolution, game (5/6, the game's own 1600x900 at 1080p) or
 # a percentage (25 to 400, at most 4096 pixels a side); above 100 supersamples the scene (anti-aliasing). Read at start.
-# TotK only: Bananza draws at the game's own size, and the HUD and dkb.log report its upscaler's input and output sizes.
+# TotK only: Bananza draws at the game's own size, and the HUD and galaxy.log report its upscaler's input and output sizes.
 # render_scale = game
 # What scales the 3D picture up (the menu's Upscaling method row): fsr and bilinear are both the game's own upscaler;
 # dlss, fsr3 and fsr4 below replace it. bilinear is also the older spelling of window_filter = linear, honoured only
@@ -207,7 +207,7 @@
 # with AMD FSR 3.1's temporal upscaler, from the same jitter, scene depth and camera motion DLSS gets; frames without a scene
 # at the input size go to the game's upscaler. The log has "fsr3:" lines (a summary every 1800 frames and at exit).
 # upscaler = fsr4 (experimental) runs AMD FSR 4 from the same inputs, through AMD's own signed DLLs
-# (amd_fidelityfx_loader_vk.dll and amd_fidelityfx_upscaler_vk.dll next to dkb.exe, docs/dkb-dlss.md) or, on Linux, a Vulkan
+# (amd_fidelityfx_loader_vk.dll and amd_fidelityfx_upscaler_vk.dll next to galaxy.exe, docs/dkb-dlss.md) or, on Linux, a Vulkan
 # FSR 4 library named amd_fidelityfx_upscaler_vk.so (set upscaler = fsr4 before the start there); without them, or on a GPU
 # with no FSR 4 (NVIDIA), the log has one "fsr4:" line saying why and FSR 3.1 runs instead.
 # upscaler = fsr
@@ -505,7 +505,7 @@
 
 [files]
 # Folder with RomFS mod files that replace or add game files (docs/dkb-testing.md, "Mods"). Default: the mods folder next
-# to dkb.exe; 0 turns mods off.
+# to galaxy.exe; 0 turns mods off.
 # romfs_mods =
 # The mods in that folder (docs/mods.md): folder names, comma-separated. mods_order lists them highest priority first (the
 # rest follow alphabetically, loose files last); mods_disabled names the ones that stay off. The menu's Mods tab (F1) writes
@@ -521,7 +521,7 @@
 # amiibo (docs/amiibo.md): the tag file at the game's NFC reader, a dump of your own figure (.bin, or a Flipper Zero
 # .nfc). The menu's Amiibo tab (F1) sets it from the files of the amiibo folder. Default: unset, no NFC reader.
 # amiibo =
-# The folder the Amiibo tab lists tag files from. Default: the amiibo folder next to dkb.exe.
+# The folder the Amiibo tab lists tag files from. Default: the amiibo folder next to galaxy.exe.
 # amiibo_dir =
 # The subfolder of the amiibo folder the Amiibo tab shows. The menu writes it. Default: the top folder.
 # amiibo_folder =
@@ -543,7 +543,7 @@
 # Extra lines in the log, comma separated: svc, host, ipc, fs, gfx, perf, sched, audio, present or all. The menu's
 # Performance log sets perf (frame timings). Default: none.
 # trace = perf
-# Flight recorder: keeps the last frames and saves them to a flight folder next to the folder of dkb.exe when a frame
+# Flight recorder: keeps the last frames and saves them to a flight folder next to the folder of galaxy.exe when a frame
 # takes longer than flight_spike_ms (0 to 60000).
 # flight = 0
 # flight_spike_ms = 100

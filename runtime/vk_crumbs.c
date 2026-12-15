@@ -257,7 +257,7 @@ VkPipelineCreateFlags vk_pipeline_capture_flags(void) {
 
 // DKB_GPU_CHECKPOINTS=1 with VK_KHR_pipeline_executable_properties: one log line per executable of a pipeline (its
 // statistics, which include the compiled binary size on NVIDIA) and its internal representations (the driver's ISA text
-// or binary) saved next to dkb.log, so a faulting shader binary of a known size and code offset can be matched to the
+// or binary) saved next to galaxy.log, so a faulting shader binary of a known size and code offset can be matched to the
 // NVN 2 stages that built it. The files hold code derived from the game: local only, ignored by git.
 enum { ISA_MAX_PIPES = 4096, ISA_MAX_BYTES = 512u << 20 };
 
@@ -327,7 +327,7 @@ static void isa_dump(VkPipeline p, uint64_t vs, uint64_t gs, uint64_t fs) {
                     if (!ir[j].pData) continue;
                     char path[PLAT_PATH_MAX * 3 + 96], suffix[24] = "";
                     if (i || j) snprintf(suffix, sizeof suffix, "-%u-%u", i, j);
-                    if (cut) snprintf(path, sizeof path, "%.*s/dkb-isa-%llx-%s%s.%s", (int)(cut - lp), lp, (unsigned long long)(uintptr_t)p, stage,
+                    if (cut) snprintf(path, sizeof path, "%.*s/galaxy-isa-%llx-%s%s.%s", (int)(cut - lp), lp, (unsigned long long)(uintptr_t)p, stage,
                                       suffix, ir[j].isText ? "txt" : "bin");
                     if (cut && plat_file_write_atomic(path, ir[j].pData, ir[j].dataSize)) {
                         rt_log("vk: pipeline %p executable %u representation \"%s\" saved: %s (%zu bytes)", (void *)p, i, ir[j].name, path, ir[j].dataSize);

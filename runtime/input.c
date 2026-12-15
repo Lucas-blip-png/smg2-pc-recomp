@@ -1,6 +1,6 @@
 // Host input for nn::hid (runtime/ov_input.c): an SDL3 gamepad (no SDL window needed), the keyboard and the mouse,
 // merged into Switch npad button bits and stick axes. Button order follows libnx HidNpadButton (ISC). The key and pad
-// bindings are the tables in input_map.c (dkb.ini overrides them). The keyboard and the mouse come from the window
+// bindings are the tables in input_map.c (galaxy.ini overrides them). The keyboard and the mouse come from the window
 // system's back end (input_wsys.h: input_win.c with Win32, input_sdl.c with SDL), which also owns the cursor capture.
 // Keys and their map: docs/controls.md.
 // The gamepad also rumbles (input_rumble) and, when it has a gyro and an accelerometer, feeds the six-axis sensor from a
@@ -259,7 +259,7 @@ void input_script_report(void) {
 // segment, so a played session replays as a script. A stick segment ends when an axis moves by more than REC_STICK_STEP.
 // An event that begins on the world clock is written timed ("@<ms>", hold in ms), one before it in ticks
 // (frame_step_ticks). When the world clock starts, held buttons and sticks are cut there and go on as timed events.
-// It also writes "wait file" lines at the screen changes (rec_note_open) and, beside dkb.exe, a scenarios/<stamp>/ folder
+// It also writes "wait file" lines at the screen changes (rec_note_open) and, beside galaxy.exe, a scenarios/<stamp>/ folder
 // with the script and the starting save (runtime/scenario_save.c).
 enum { REC_STICK_STEP = 2048 };
 static FILE *rec;
@@ -1582,7 +1582,7 @@ static int has_motion(SDL_Gamepad *g) {
 // The gyro bias's pad identity and selection below come from TotK Recomp's input.c at 889da4e (pull request #1197 and
 // its follow-up 0efa904, MIT).
 // Copy a controller name into cap bytes without splitting a UTF-8 sequence: a name cut mid-character would show as
-// garbage in the menu and be written to dkb.ini the same way.
+// garbage in the menu and be written to galaxy.ini the same way.
 static void copy_name(char *dst, size_t cap, const char *src) {
     if (!src) src = "";
     size_t n = strlen(src);
@@ -1596,7 +1596,7 @@ static void copy_name(char *dst, size_t cap, const char *src) {
 
 // Under lock: the identity of src (motion_source) for the saved bias. Its name, plus a hash of SDL's serial when the pad
 // reports one (Switch and PlayStation pads report their Bluetooth address), so two controllers of one model keep their
-// own bias; the hash keeps the address out of dkb.ini and the log, which players post with bug reports.
+// own bias; the hash keeps the address out of galaxy.ini and the log, which players post with bug reports.
 static void pad_identity(SDL_Gamepad *src, char *dst, size_t cap) {
     const char *name = SDL_GetGamepadName(src), *serial = SDL_GetGamepadSerial(src);
     char id[160];
@@ -1617,7 +1617,7 @@ static void pad_identity(SDL_Gamepad *src, char *dst, size_t cap) {
 
 // Under lock, for each gamepad the sensor code sees (a first one, one connected after another went away, or another
 // one chosen as Controller Device): the previous controller's bias and any attempt still collecting from it are
-// dropped, then the bias saved in dkb.ini is taken when gyro_bias_pad names this controller. It is taken with
+// dropped, then the bias saved in galaxy.ini is taken when gyro_bias_pad names this controller. It is taken with
 // gyro_calibration off too: the switch only decides whether motion_feed subtracts it, so turning the switch on mid-run
 // applies the saved bias.
 static void pad_bias_select(SDL_Gamepad *src) {
@@ -1629,7 +1629,7 @@ static void pad_bias_select(SDL_Gamepad *src) {
     if (saved && !strcmp(saved, id)) {
         motion_bias_load(motion_global());
         copy_name(calib_pad_name, sizeof calib_pad_name, SDL_GetGamepadName(src));
-        rt_log("input: gyro bias loaded from dkb.ini for %s", calib_pad_name);
+        rt_log("input: gyro bias loaded from galaxy.ini for %s", calib_pad_name);
     }
 }
 

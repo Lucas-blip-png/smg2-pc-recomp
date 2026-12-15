@@ -231,7 +231,7 @@ static int import_pool_timed(VkCtx *c, PoolRec *r, uint64_t addr, uint64_t size,
     // The Vulkan spec ties the memory types to the pointer given, but every guest pool here is plain committed
     // read/write memory (platform/win32.c plat_mem_reserve/plat_mem_commit: no write-combined, uncached or file-view
     // pages), so the answer is assumed to be the same for all of them. NVIDIA's driver took long in this query for the big guest pools of a level change (five guest threads in turn, 1.8 s in a DKB_PROFILE_SLOW dump:
-    // the callq before dkb.exe+9331ce7 is this call, handle type 0x80). The first answer is kept for the other pools;
+    // the callq before galaxy.exe+9331ce7 is this call, handle type 0x80). The first answer is kept for the other pools;
     // DKB_HOST_PROPS_CACHE=0 asks every time. A type that would not do fails in vkAllocateMemory below, like before.
     static volatile uint32_t host_bits;
     static int cache_on = -1;

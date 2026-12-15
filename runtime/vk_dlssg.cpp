@@ -66,7 +66,7 @@ typedef NgxResult (*PfnParams)(NgxParam **);
 typedef NgxResult (*PfnDestroy)(NgxParam *);
 // _nvngx.dll's Shutdown1 takes a second argument that NVIDIA's header leaves out (its static library passes it): an
 // out pointer through which the DLL stores how many NGX instances are left, unconditionally. Called with the
-// device alone it writes through whatever the second argument register holds (dkb.exe crashed in the D3D12 one
+// device alone it writes through whatever the second argument register holds (galaxy.exe crashed in the D3D12 one
 // writing address 0), so every call passes the address of a scratch value.
 typedef NgxResult (*PfnShutdown)(ID3D12Device *, unsigned *left);
 // CreateFeature and EvaluateFeature as the DLL exports them (four arguments each; the progress callback is NULL)
@@ -111,7 +111,7 @@ template <class T> void drop(T *&p) {
     if (p) p->Release(), p = nullptr;
 }
 
-// The folder of dkb.exe with a trailing backslash, or false.
+// The folder of galaxy.exe with a trailing backslash, or false.
 bool exe_dir(wchar_t *dir, size_t cap) {
     DWORD n = GetModuleFileNameW(nullptr, dir, (DWORD)cap);
     if (!n || n >= cap) return false;
@@ -554,7 +554,7 @@ bool start_on(const char **why) {
     }
     if (!make_depth_pass()) return *why = "the depth pass was not made", false;
     // NGX's D3D12 side on that device, with the Vulkan side's application id; NGX looks for nvngx_dlssg.dll in the
-    // data folder first (dkb.exe's) and writes its logs there
+    // data folder first (galaxy.exe's) and writes its logs there
     wchar_t dir[MAX_PATH + 1];
     if (!exe_dir(dir, MAX_PATH + 1)) return *why = "the exe's folder is not known", false;
     NgxResult r = S.f.init(kAppId, dir, S.device, kNgxVersionApi, nullptr);

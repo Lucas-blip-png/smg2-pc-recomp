@@ -1,7 +1,7 @@
 // Shader service client: turns an NVN program (control section, code, c1 constants and the
 // translator's answers) into SPIR-V plus reflection through `dkb_xlate.exe --serve` children, started lazily with
 // pipes and kept for the life of the process (a pool: DKB_XLATE_PROCS at run time, more for the boot prewarm).
-// Results are cached in memory and on disk (shader-cache/<key>.spv and <key>.res.json next to dkb.exe), so a shader
+// Results are cached in memory and on disk (shader-cache/<key>.spv and <key>.res.json next to galaxy.exe), so a shader
 // is translated once per machine and translator.
 //
 // Keys. The code hash is sha256 over stage (u32), the 0x880-byte control section, code_size (u64), the code, the c1
@@ -328,8 +328,8 @@ static void xlate_identity(void) {
            xlate_id[3], xlate_id[4], xlate_id[5], xlate_id[6], xlate_id[7], how);
 }
 
-// The repository root is the nearest parent of dkb.exe that holds build/xlate/dkb_xlate.exe. The shader cache lives
-// next to dkb.exe, so every build dir has its own (as the pipeline cache, vk_pipeline.c cache_path_init).
+// The repository root is the nearest parent of galaxy.exe that holds build/xlate/dkb_xlate.exe. The shader cache lives
+// next to galaxy.exe, so every build dir has its own (as the pipeline cache, vk_pipeline.c cache_path_init).
 static void use_preload_start(void);
 
 static void init_paths(void *param) {
@@ -349,7 +349,7 @@ static void init_paths(void *param) {
         }
     }
     const char *xlate_cfg = cfg_get("DKB_XLATE"), *cache_cfg = cfg_get("DKB_SHADER_CACHE");
-    char beside[PATH_CAP + 32];   // a packaged folder (tools/package_build.py) keeps the translator next to dkb.exe
+    char beside[PATH_CAP + 32];   // a packaged folder (tools/package_build.py) keeps the translator next to galaxy.exe
     if (exe_dir[0]) snprintf(beside, sizeof beside, "%s/dkb_xlate" PLAT_EXE_SUFFIX, exe_dir);
     if (xlate_cfg && *xlate_cfg && strlen(xlate_cfg) < sizeof xlate_exe) strcpy(xlate_exe, xlate_cfg);
     else if (exe_dir[0] && file_exists(beside)) strcpy(xlate_exe, beside);
@@ -3235,7 +3235,7 @@ void gfx_shader_record_flush(int force) {
 }
 
 // ---- preparation from record files: the answers met in play (DKB_TEST_PREPARE_SHADERS=1) or the seed that
-// tools/prepare_shaders.py writes from the MacNativeGames shader list (dkb.exe --prepare-shaders). Both use the record
+// tools/prepare_shaders.py writes from the MacNativeGames shader list (galaxy.exe --prepare-shaders). Both use the record
 // layouts above; a seed record has a zero input id (the use mask, hence the id, is the translator's to find) and its
 // pad byte holds the list priority (0 title, 1 warm-up, 2 rest).
 typedef struct { const uint8_t *rec; } PrgIdx;

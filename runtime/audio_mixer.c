@@ -244,7 +244,7 @@ static void output_open(Mixer *m, int rate) {
         return;
     }
 #ifdef SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES
-    // DKB_AUDIO_PERIOD (dkb.ini audio_period, frames; 0 or unset: automatic): the device period asked for, the same as
+    // DKB_AUDIO_PERIOD (galaxy.ini audio_period, frames; 0 or unset: automatic): the device period asked for, the same as
     // SDL_AUDIO_DEVICE_SAMPLE_FRAMES, which wins when both are set. Above the defaults below, so the Linux request for one
     // block and the Windows reopen at one block (both 240 frames) step aside: a device that crackles at 5 ms periods after
     // a clean mix (#576) can be given 960 or 1024 without an environment variable.

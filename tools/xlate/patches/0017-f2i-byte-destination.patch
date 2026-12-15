@@ -5,7 +5,7 @@
              Instruction fpType = srcType.ToInstFPType();
  
 -            bool isSignedInt = dstType is IDstFmt.S16 or IDstFmt.S32 or IDstFmt.S64;
-+            // Destination size 0 is the 8-bit destination, signed by bit 12: IDstFmt 4 is S8 and 0 is U8. DKB Recomp's
++            // Destination size 0 is the 8-bit destination, signed by bit 12: IDstFmt 4 is S8 and 0 is U8. Galaxy Recomp's
 +            // Ampere lowering (lower_to_maxwell.h, F2I byte mode, from Eglantine) emits it for F2I.S8 and F2I.U8, and
 +            // Eglantine's Maxwell F2I translation models it as I8. Without byte handling here, IDstFmt 4 read as
 +            // unsigned: every negative byte became 0, which zeroed the SNORM tangents Bananza's skinning pass packs.

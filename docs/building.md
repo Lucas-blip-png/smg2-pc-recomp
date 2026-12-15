@@ -82,7 +82,7 @@ of them.
    ```
 
 5. Lift the modules to C, write the RomFS overlay (the frame-rate fix), then compile and link
-   `build\<ver>\dkb.exe`:
+   `build\<ver>\galaxy.exe`:
 
    ```powershell
    .venv\Scripts\python recomp\gen.py --exefs build\extracted\<ver>\exefs --out generated\<ver> --patches recomp\patches-<ver>.txt
@@ -103,7 +103,7 @@ of them.
    `SDL3.dll`, `libiconv-2.dll` and `libopus-0.dll` next to the exe.
    For Xbox button prompts, run `make_romfs_patches.py` once more with `--xbox-prompts`: it writes
    `build\<ver>\romfs-patches-xbox` ([controls.md](controls.md), "Xbox button prompts"); `build_game.py` copies it next
-   to `dkb.exe` like `romfs-patches`.
+   to `galaxy.exe` like `romfs-patches`.
 
 6. Prepare the shaders (once per build folder and translator). It needs `refs\MacNativeGames` (`tools\fetch_refs.sh`)
    for the shared shader list:
@@ -114,23 +114,23 @@ of them.
 
    Without this step the first launch compiles shaders and pipelines during play and stutters until the caches fill.
    The AMD driver keeps its pipeline cache per exe path and holds a limited amount: preparing another build folder can
-   evict this one's. `dkb.exe --warm-shaders` rebuilds it from the shader cache.
+   evict this one's. `galaxy.exe --warm-shaders` rebuilds it from the shader cache.
 
-7. Run. The game keeps running when its window loses the focus (`assume_focus = 1` in `dkb.ini`, the default; the
+7. Run. The game keeps running when its window loses the focus (`assume_focus = 1` in `galaxy.ini`, the default; the
    Game tab switches it). With 0 it pauses, as it does on the Switch when Home is pressed.
 
    ```powershell
-   build\<ver>\dkb.exe
+   build\<ver>\galaxy.exe
    ```
 
-Settings live in `dkb.ini` next to `dkb.exe` ([dkb.ini.example](../dkb.ini.example) lists them). Saves go to
+Settings live in `galaxy.ini` next to `galaxy.exe` ([galaxy.ini.example](../galaxy.ini.example) lists them). Saves go to
 `build\profile` for `v121` and `build\profile-<ver>` for other versions (`build_game.py --profile` changes it).
 
 ### Portable folder
 
 `.venv\Scripts\python tools\package_build.py --version <ver>` writes `build\<ver>-portable`, which runs on another of
 your machines without MSYS2, Python or .NET. `romfs.bin` stays out unless you pass `--with-romfs`; otherwise put it in
-`romfs\` next to the exe or point `DKB_ROMFS` at its folder. Run `dkb.exe --prepare-shaders` once in the copied
+`romfs\` next to the exe or point `DKB_ROMFS` at its folder. Run `galaxy.exe --prepare-shaders` once in the copied
 folder. The folder holds code and data derived from your game: for your own machines only.
 
 ## Linux (in progress)
@@ -145,7 +145,7 @@ Requirements:
 - Linux 6.7 or later: the write watch uses userfaultfd write protection with `PAGEMAP_SCAN`. SteamOS 3.8 qualifies.
   On 6.10 or later its queries take the kernel's cheaper path (`DKB_WW_FAST`, [dkb-testing.md](dkb-testing.md)).
 - A Vulkan 1.3 driver with `VK_EXT_external_memory_host` (RADV, NVIDIA).
-- A newer Mesa than the system's can run the game alone: set `vulkan_driver` in `dkb.ini` to its ICD file (for example
+- A newer Mesa than the system's can run the game alone: set `vulkan_driver` in `galaxy.ini` to its ICD file (for example
   `vulkan_driver = ~/.local/mesa/share/vulkan/icd.d/radeon_icd.x86_64.json`) in place of a wrapper script
   ([dkb-testing.md](dkb-testing.md), `DKB_VULKAN_DRIVER`).
 - Packages on Arch:
@@ -178,7 +178,7 @@ Requirements:
   `clang` and `lld` and links the shader translator without `--llvm` or `--sysroot`.
 
 The steps are the Windows ones with POSIX paths: `.venv/bin/python` in place of `.venv\Scripts\python`, and `dkb` in
-place of `dkb.exe`. `build_game.py` takes clang, lld and Ninja from PATH (or the ones in `<dir>/bin` with
+place of `galaxy.exe`. `build_game.py` takes clang, lld and Ninja from PATH (or the ones in `<dir>/bin` with
 `--toolchain <dir>`) and links against the system libraries, with `libstdc++` static and an `$ORIGIN` rpath;
 `build_hactool.py` builds `hactool` with make. `tools/prepare_shaders.py` reads the shader list from
 `refs/MacNativeGames` at `origin/HEAD`, which must be the pinned commit with its history (the list format changed later).
@@ -303,15 +303,15 @@ else the MSYS2 UCRT64 defaults. Logs go to `build\test\runner\<name>.log` and th
 `build\test\runner\report.json`; `--junit FILE` writes JUnit XML. A new test gets an entry in the manifest; a test that
 fails today for a known reason gets `known_failure`, so it shows as XFAIL until it passes.
 
-Tier 3 executable probes default to `build/dkb100/dkb.exe` on Windows. When testing another build, pass
-`--set game_exe=build/<name>/dkb.exe` and, if applicable, `--set xlate=build/<name>/dkb_xlate.exe`; otherwise the
+Tier 3 executable probes default to `build/dkb100/galaxy.exe` on Windows. When testing another build, pass
+`--set game_exe=build/<name>/galaxy.exe` and, if applicable, `--set xlate=build/<name>/dkb_xlate.exe`; otherwise the
 probes can test an older executable than the one just built.
 
 Before a commit:
 
 - `python tools/check_content.py --staged`: nothing game-derived is staged. CI runs the same check;
   `git config core.hooksPath .githooks` runs it before each local commit.
-- `build\<ver>\dkb.exe --selftest`: layout, dispatch table and host-function registry, without game files.
+- `build\<ver>\galaxy.exe --selftest`: layout, dispatch table and host-function registry, without game files.
 
 The lifter (`recomp/`) and the CPU headers (`runtime/cpu.h`, `runtime/simd.h`) are checked against Unicorn. Every lifter
 change passes these, all run with `.venv`:
@@ -332,11 +332,11 @@ change passes these, all run with `.venv`:
 | `tests\fg_pace_test.py --cc <clang>` | the pacing arithmetic of the frame generation (`runtime/fg_pace.h`) on a synthetic clock: the interval average, its clamps, the hitch rule, even spacing | no |
 | `tests\aoc_romfs_test.py --cc <clang>` | the add-on content reader on synthetic TOTKRFS1 packs: bad and unsorted indexes, EOF reads, handle table, unmount and remount, `ListAddOnContent` paging | no |
 | `tests\texture_written_late_test.py --cc <clang> --deps <runtime deps>` | the texture marking a helper part defers to its join (`vk_texture_gpu_written_late`), with a game thread's release before and after it, and the pending mirror copy count (`range_add`, `vk_mem_mirror_pending`); `--source-root <checkout>` runs it on another tree | no |
-| `tests\lowend_bench_test.py` | `tools\lowend_bench.py` `parse_log` on a synthetic perf log (the tool itself runs `dkb.exe` pinned to N cores and prints a before/after table) | no |
+| `tests\lowend_bench_test.py` | `tools\lowend_bench.py` `parse_log` on a synthetic perf log (the tool itself runs `galaxy.exe` pinned to N cores and prints a before/after table) | no |
 | `tests\layout_neutral_runtime_test.py` | no file under `runtime\` names a module base or size: the prebuilt library is linked at install time against the `modules.c` generated for the user's game (`--runtime-lib`), so the layout must come from `rt_layout`, never from `layout.h` | no |
 | `tests\jumptables_check.py` | `recomp/jumptables.py` against a Unicorn oracle; must report 0 disagreements, on 1.4.3 too | yes |
 
-Runtime probes, each a mode of `dkb.exe` (the list is at the top of `runtime/main.c`): `--probe-kernel`,
+Runtime probes, each a mode of `galaxy.exe` (the list is at the top of `runtime/main.c`): `--probe-kernel`,
 `--probe-vkexec`, `--probe-nvn-tex` and `--probe-shader` cover most runtime changes. `--probe-shader` and the draw
 part of `--probe-vkexec` translate shaders of the census below: they look for `build/<ver>/shaders/jobs.json` of the
 exe's own version first, then of the other one. On macOS a probe that opens a window needs a desktop session, because

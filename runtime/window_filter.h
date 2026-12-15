@@ -17,7 +17,7 @@ static inline int wf_parse(const char *value) {
     return WF_FSR1;
 }
 
-// The filter in effect. filter_set: the player set window_filter (dkb.ini or the environment; cfg_is_set). Before that
+// The filter in effect. filter_set: the player set window_filter (galaxy.ini or the environment; cfg_is_set). Before that
 // setting existed, upscaler = bilinear chose the plain blit with no sharpening, so a player who has not chosen a filter
 // and has that value keeps it (WF_BLIT); every other case takes the setting's value (its default is FSR 1).
 static inline int wf_resolve(const char *window_filter, int filter_set, const char *upscaler) {

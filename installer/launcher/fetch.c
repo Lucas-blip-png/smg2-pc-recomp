@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
 
-   The DKB launcher's first install (fetch.h): dkb-release.txt of the latest release, then the tools zip it names,
+   The DKB launcher's first install (fetch.h): galaxy-release.txt of the latest release, then the tools zip it names,
    written to downloads\<sha256>.zip.part and kept only when its size and SHA-256 match; Windows' tar.exe unpacks it into
    versions\<tag>.part, which becomes versions\<tag> once it holds the Python and the VERSION the manifest names, and
    versions\current.txt then names it. Nothing downloaded runs before that check. A progress window shows each step;
@@ -146,8 +146,8 @@ static int http_get(const wchar_t *url, Sink sink, void *user, unsigned long lon
 #else
     if (uc.nScheme != INTERNET_SCHEME_HTTPS) return 0;
 #endif
-    HINTERNET s = WinHttpOpen(L"dkb-recomp-launcher", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
-    if (!s) s = WinHttpOpen(L"dkb-recomp-launcher", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, NULL, NULL, 0);
+    HINTERNET s = WinHttpOpen(L"galaxy-recomp-launcher", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
+    if (!s) s = WinHttpOpen(L"galaxy-recomp-launcher", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, NULL, NULL, 0);
     if (!s) return 0;
     WinHttpSetTimeouts(s, 30000, 30000, 30000, 60000);   /* a stalled download fails after a minute without data */
     DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
@@ -334,7 +334,7 @@ static int install_job(Job *job)
     swprintf(downloads, PATH_CHARS, L"%ls\\downloads", job->base);
     status(T(CHECKING), -1);
     const wchar_t *manifest = link(L"DKB_LAUNCHER_MANIFEST",
-                                   L"https://github.com/" LAUNCHER_REPO L"/releases/latest/download/dkb-release.txt",
+                                   L"https://github.com/" LAUNCHER_REPO L"/releases/latest/download/galaxy-release.txt",
                                    override, PATH_CHARS);
     text.n = 0;
     if (!http_get(manifest, text_sink, &text, MANIFEST_LIMIT, 0)) {
@@ -470,7 +470,7 @@ static LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     return DefWindowProcW(h, msg, wp, lp);
 }
 
-/* Local\DKB-Recomp-launcher-<FNV-1a of the base folder, lower case>: one per base folder and user session */
+/* Local\Galaxy-Recomp-launcher-<FNV-1a of the base folder, lower case>: one per base folder and user session */
 static HANDLE base_mutex(const wchar_t *base)
 {
     unsigned long long h = 1469598103934665603ull;
@@ -479,7 +479,7 @@ static HANDLE base_mutex(const wchar_t *base)
         h = (h ^ (unsigned)c) * 1099511628211ull;
     }
     wchar_t name[96];
-    swprintf(name, 96, L"Local\\DKB-Recomp-launcher-%016llx", h);
+    swprintf(name, 96, L"Local\\Galaxy-Recomp-launcher-%016llx", h);
     return CreateMutexW(NULL, FALSE, name);
 }
 

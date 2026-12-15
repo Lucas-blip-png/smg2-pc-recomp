@@ -34,7 +34,7 @@ def load_catalog(path=CATALOG):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-GAME_EXE = 'dkb.exe' if os.name == 'nt' else 'dkb'   # {game_exe} in the catalogs
+GAME_EXE = 'galaxy.exe' if os.name == 'nt' else 'galaxy'   # {game_exe} in the catalogs
 
 
 def render(catalog, id, params=None):

@@ -147,10 +147,10 @@ def child(path, name):
 
 
 def ini_values(dest):
-    """{key: value} of dkb.ini (totk.ini before it was renamed) as runtime/cfg.c cfg_load reads it: lines `key = value`
+    """{key: value} of galaxy.ini (totk.ini before it was renamed) as runtime/cfg.c cfg_load reads it: lines `key = value`
     with an optional dkb_ prefix, `#`, `;` and `[` lines skipped, surrounding double quotes dropped, an empty value
     ignored, and the last line of a repeated key winning."""
-    for name in ('dkb.ini', 'totk.ini'):
+    for name in ('galaxy.ini', 'totk.ini'):
         if (Path(dest) / name).is_file():
             text = (Path(dest) / name).read_text(encoding='utf-8-sig', errors='replace')
             break
@@ -173,7 +173,7 @@ def ini_values(dest):
 def mods_in_priority_order(dest):
     """[(folder name, path)] of the enabled mods, lowest priority first: the order docs/mods.md describes (runtime/mods.c
     mods_scan): mods_order first, then the rest alphabetically; mods_disabled stay out. Both keys come from the
-    environment (DKB_MODS_ORDER, DKB_MODS_DISABLED, which win as in the game) or dkb.ini. ponytail: a folder named like a
+    environment (DKB_MODS_ORDER, DKB_MODS_DISABLED, which win as in the game) or galaxy.ini. ponytail: a folder named like a
     RomFS top-level folder (the loose files) is taken for a mod here; it has no exefs folder, so nothing comes of it."""
     mods = Path(dest) / 'mods'
     try:

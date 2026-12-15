@@ -16,7 +16,7 @@ translator change re-keys the cache without a hand-made KEY_VERSION bump. --id-o
 
   python tools/build_xlate.py [--defined-float-minmax] [--id-only] [--out DIR]
 
---out builds into DIR instead of build/xlate (a task build dir: dkb.exe takes the translator next to it).
+--out builds into DIR instead of build/xlate (a task build dir: galaxy.exe takes the translator next to it).
 """
 
 import argparse

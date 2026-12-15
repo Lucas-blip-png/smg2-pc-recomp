@@ -1,4 +1,4 @@
-// dkb.ini: file-backed defaults for the DKB_* environment variables (docs/controls.md, dkb.ini.example).
+// galaxy.ini: file-backed defaults for the DKB_* environment variables (docs/controls.md, galaxy.ini.example).
 // Format: "key = value" lines, '#' or ';' at the start of a line begins a comment, [sections] only group. A key is a
 // variable name without "DKB_" (an optional DKB_ prefix is accepted), case-insensitive. A value is the rest of the
 // line, trimmed, optionally in double quotes; an empty value counts as unset. The environment wins over the file.
@@ -71,7 +71,7 @@ static const char *const known[] = {
     "ULTRAWIDE", "HUD_MINIMAL", "HUD_COUNTERS", "HUD_OBJECTIVE", "HUD_HEARTS", "HUD_PANES", "HUD_POSITION", "FENCE_EARLY", "WB_AHEAD", "WB_ASYNC", "WB_EARLY", "WB_EXACT", "WB_FENCE_LIMIT", "WB_LAZY", "WB_SAME", "WARM_THREADS", "WB_UNLOCKED", "WINDOW_FILTER", "WINDOW_MODE", "WINDOW_SIZE", "WW_SLOW_MS", "WW_FAST", "XLATE", "XLATE_ID", "XLATE_PROCS", "ZSTD_CHECK", "ZSTD_NATIVE",
 };
 
-// The dkb.ini section a key cfg_set may write goes to when the file lacks it (dkb.ini.example's sections).
+// The galaxy.ini section a key cfg_set may write goes to when the file lacks it (galaxy.ini.example's sections).
 static const struct { const char *key, *section; } sections[] = {
     {"FPS_LIMIT", "frame rate"}, {"FPS60", "frame rate"},
     {"REALTIME", "frame rate"}, {"CLOTH_REALTIME", "frame rate"}, {"ANTILAG", "frame rate"}, {"REFLEX", "frame rate"}, {"HIGHFPS_FIX", "frame rate"},
@@ -142,7 +142,7 @@ static const CfgMeta metas[] = {
     {"DLSS_MODE", "auto", "auto|dlaa|quality|balanced|performance|ultra_performance", RESTART},
     {"DLSS_PRE_TONEMAP", "0", "0|1", LIVE},
     {"DLSS_PRE_TONEMAP_DOF", "pre", "pre|post", LIVE},
-    // A defaults table by level, below the environment and dkb.ini (cfg.c PRESETS); custom changes nothing
+    // A defaults table by level, below the environment and galaxy.ini (cfg.c PRESETS); custom changes nothing
     {"PRESET", "custom", "custom|recommended|1|2|3|4|5|lowspec", RESTART},
     {"FSR4_LDR", "0", "0|1", RESTART},   // vk_fsr4.c: diagnosis, the colour is taken as perceptual up to 1
     // vk_reactive.c: the reactive mask for FSR 3.1 (#580); view shows it in place of the picture, ab turns it on in
@@ -334,7 +334,7 @@ static void add(char *key, char *value, int line) {
     size_t vl = strlen(value);
     if (vl >= 2 && value[0] == '"' && value[vl - 1] == '"') value[vl - 1] = 0, value++;
     if (!*key) return;
-    if (!is_known(key)) rt_log("cfg: dkb.ini line %d: unknown key '%s'", line, key);
+    if (!is_known(key)) rt_log("cfg: galaxy.ini line %d: unknown key '%s'", line, key);
     if (!*value) return;   // "key =" leaves the setting at its default
     check_choice(key, value, line);
     for (int i = 0; i < n_entries; i++)
@@ -360,7 +360,7 @@ int cfg_load(const char *path) {
         char *s = trim(p);
         char *eq = strchr(s, '=');
         if (*s && *s != '#' && *s != ';' && *s != '[') {
-            if (!eq) rt_log("cfg: dkb.ini line %d: no '=' in '%s'", line, s);
+            if (!eq) rt_log("cfg: galaxy.ini line %d: no '=' in '%s'", line, s);
             else {
                 *eq = 0;
                 add(trim(s), trim(eq + 1), line);
@@ -373,7 +373,7 @@ int cfg_load(const char *path) {
     return 1;
 }
 
-// ---- device profiles: defaults for a known handheld, below the environment and dkb.ini and above the table, so any
+// ---- device profiles: defaults for a known handheld, below the environment and galaxy.ini and above the table, so any
 // key the player sets wins and resetting a key in the menu returns to the profile's value. DKB_DEVICE_PROFILE = auto
 // (default: the machine the firmware names), desktop (none), deck, ally, legiongo or claw.
 //
@@ -475,7 +475,7 @@ int vk_driver_env_apply(void) __attribute__((weak));
 int vk_driver_env_apply(void) { return 0; }
 
 // ---- performance presets: a defaults table per level, layered like the device profile (below the environment and
-// dkb.ini, above the built-in table), so every key the player sets wins. preset = custom (the default) changes
+// galaxy.ini, above the built-in table), so every key the player sets wins. preset = custom (the default) changes
 // nothing; 1..5 is Minimum, Low, Medium, High, Ultra; recommended picks the level the machine fits (cfg_preset_score).
 // A NULL cell leaves the key at the built-in default. On Bananza OUTPUT_RES is the game's virtual display (built-in
 // 2880x1620); the game draws its 3D smaller and upscales it unless SCENE_RES = full (level 4: DLAA with DLSS). No
@@ -490,8 +490,8 @@ static const struct { const char *key, *level[5]; } PRESETS[] = {
     {"ASTC_BC", {"1", "1", "0", "0", "0"}},
     {"FRAME_GEN", {"off", "off", "off", "off", "auto"}},
 };
-// preset = lowspec (from evolis-game's low-spec fork, whose v1.1.0 dkb.ini these values are; not a menu row): a table of
-// its own for an integrated GPU or a weak PC, below the environment and dkb.ini like the levels. It leaves the
+// preset = lowspec (from evolis-game's low-spec fork, whose v1.1.0 galaxy.ini these values are; not a menu row): a table of
+// its own for an integrated GPU or a weak PC, below the environment and galaxy.ini like the levels. It leaves the
 // resolution, upscaler and frame rate alone. Every line is a setting of docs/dkb-lowend.md, "Low-spec options".
 #define PRESET_LOWSPEC 6
 static const struct { const char *key, *value; } LOWSPEC[] = {
@@ -596,7 +596,7 @@ const char *cfg_get(const char *name) {
     return NULL;
 }
 
-// Whether name's value comes from the player (the environment or dkb.ini), not a profile or the table.
+// Whether name's value comes from the player (the environment or galaxy.ini), not a profile or the table.
 int cfg_is_set(const char *name) { return raw_get(name) != NULL; }
 
 unsigned cfg_version(void) { return __atomic_load_n(&version, __ATOMIC_ACQUIRE); }
@@ -800,7 +800,7 @@ static void put(Out *o, const char *s, size_t n) {
     if (o->n + n + 1 > o->cap) {
         o->cap = (o->n + n + 1) * 2;
         o->buf = realloc(o->buf, o->cap);
-        if (!o->buf) rt_fatal("cfg: out of memory writing dkb.ini");
+        if (!o->buf) rt_fatal("cfg: out of memory writing galaxy.ini");
     }
     memcpy(o->buf + o->n, s, n);
     o->n += n;
@@ -848,7 +848,7 @@ int cfg_save_to(const char *path) {
     // after[i]: entries to write after line i (-1 = none); replace[i]: the entry whose value line i now carries
     int *replace = malloc(sizeof(int) * ((size_t)nl + 1)), *after_key = malloc(sizeof(int) * (size_t)(n + 1));
     char *drop = calloc((size_t)nl + 1, 1);   // lines of a reset key
-    if (!lines || !replace || !after_key || !drop) rt_fatal("cfg: out of memory writing dkb.ini");
+    if (!lines || !replace || !after_key || !drop) rt_fatal("cfg: out of memory writing galaxy.ini");
     for (int i = 0, at = 0; i < nl; i++) {
         size_t start = (size_t)at;
         while ((uint64_t)at < size && text[at] != '\n') at++;
@@ -962,19 +962,19 @@ static int find_ini(void) {
     char *cut = plat_last_sep(path);
     if (!cut) cut = strrchr(path, '/');
     if (!cut || cut + 10 >= path + sizeof path) return 0;
-    // dkb.ini; an older totk.ini is read only while no dkb.ini exists.
-    strcpy(cut + 1, "dkb.ini");
+    // galaxy.ini; an older totk.ini is read only while no galaxy.ini exists.
+    strcpy(cut + 1, "galaxy.ini");
     snprintf(ini_path, sizeof ini_path, "%s", path);
     if (!plat_file_exists(ini_path)) {
-        // No dkb.ini yet: an existing totk.ini is copied to it, so the settings carry over and every later write
-        // (which only touches the changed lines) lands in dkb.ini with the rest of the file intact.
+        // No galaxy.ini yet: an existing totk.ini is copied to it, so the settings carry over and every later write
+        // (which only touches the changed lines) lands in galaxy.ini with the rest of the file intact.
         strcpy(cut + 1, "totk.ini");
         uint64_t size = 0;
         uint8_t *old = plat_file_exists(path) ? plat_file_read(path, &size) : NULL;
         if (old) {
             if (!plat_file_write_atomic(ini_path, old, size)) {
                 // The copy failed: keep using totk.ini, so the old settings still load and later saves update it.
-                rt_log("cfg: cannot copy %s to dkb.ini, keeping totk.ini", path);
+                rt_log("cfg: cannot copy %s to galaxy.ini, keeping totk.ini", path);
                 snprintf(ini_path, sizeof ini_path, "%s", path);
             }
         }

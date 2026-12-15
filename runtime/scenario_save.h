@@ -1,5 +1,5 @@
 // A recording as a scenario (DKB_INPUT_RECORD, docs/controls.md "Scripted input"): the folder scenarios/<stamp>/ beside
-// dkb.exe with the recorded script, the save the game started from and a scenario.toml for tools/scenario.py.
+// galaxy.exe with the recorded script, the save the game started from and a scenario.toml for tools/scenario.py.
 #pragma once
 
 #ifdef __cplusplus

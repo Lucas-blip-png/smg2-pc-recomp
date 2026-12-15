@@ -3,7 +3,7 @@
 // Read-only game RomFS backed by the player's extracted image.
 //
 // Input: <romfs>/romfs.bin (rt_config()->romfs), whose six IVFC levels and SHA-256 tools/extract.py verified, and
-// romfs-index.bin next to dkb.exe (DKB_ROMFS_INDEX overrides), which tools/romfs_index.py wrote together with
+// romfs-index.bin next to galaxy.exe (DKB_ROMFS_INDEX overrides), which tools/romfs_index.py wrote together with
 // romfs_config.h. fs_init checks the index's SHA-256 and layout and the image size. The full 17 GB hash runs only with
 // DKB_ROMFS_VERIFY=full; a proof file (.romfs-verified-v1 next to the index, or in DKB_ROMFS_PROOF_DIR) keyed by
 // the file's volume, file id, size and times skips it on later starts, DKB_ROMFS_VERIFY=force ignores the proof.
@@ -129,10 +129,10 @@ static PlatFile *open_loose(uint64_t i) {
     need(snprintf(path, sizeof path, "%s/%s", loose_dir, entry_name(e)) < (int)sizeof path, "loose file path");
     PlatFile *f = open_read(path);
     PlatFileId id;
-    if (!f) rt_fatal("RomFS file %s is missing: the game's RomFS folder (romfs_dir in dkb.ini) was moved or changed. "
+    if (!f) rt_fatal("RomFS file %s is missing: the game's RomFS folder (romfs_dir in galaxy.ini) was moved or changed. "
                      "Put it back or run the setup again", path);
     if (!plat_file_id(f, &id) || id.size != e.size)
-        rt_fatal("RomFS file %s has %llu bytes, the index says %llu: the RomFS folder (romfs_dir in dkb.ini) changed. "
+        rt_fatal("RomFS file %s has %llu bytes, the index says %llu: the RomFS folder (romfs_dir in galaxy.ini) changed. "
                  "Run the setup again", path, (unsigned long long)id.size, (unsigned long long)e.size);
     return f;
 }
@@ -169,7 +169,7 @@ static const uint8_t *map_take(const uint8_t *buf, size_t len, size_t *pos, size
 // Loads the map (romfs-nup.bin), opens every container and checks it against the map; any mismatch stops the game.
 static void nup_init(const char *map_path) {
     PlatFile *m = open_read(map_path);
-    if (!m) rt_fatal("RomFS: the .nup map %s (romfs_nup in dkb.ini) is missing. Run the setup again", map_path);
+    if (!m) rt_fatal("RomFS: the .nup map %s (romfs_nup in galaxy.ini) is missing. Run the setup again", map_path);
     PlatFileId id;
     need(plat_file_id(m, &id) && id.size < READ_CHUNK, "the .nup map size");
     size_t len = (size_t)id.size, pos = 0;
@@ -989,7 +989,7 @@ static void overlay_init(void) {
 }
 
 // ---- start
-// romfs-index.bin next to dkb.exe, or DKB_ROMFS_INDEX.
+// romfs-index.bin next to galaxy.exe, or DKB_ROMFS_INDEX.
 static void index_path(char *out, size_t cap) {
     const char *e = cfg_get("DKB_ROMFS_INDEX");
     if (e && *e) {
@@ -1012,7 +1012,7 @@ static void load_index(void) {
     else strcpy(index_dir, ".");
     uint64_t sz = 0;
     index_bytes = plat_file_read(path, &sz);
-    if (!index_bytes) rt_fatal("RomFS index %s missing (tools/build_game.py writes it next to dkb.exe)", path);
+    if (!index_bytes) rt_fatal("RomFS index %s missing (tools/build_game.py writes it next to galaxy.exe)", path);
     need(sz >= 24 && sz < (128 << 20), "index size");
     index_size = (size_t)sz;
     uint8_t d[32];
@@ -1060,7 +1060,7 @@ static void init_once(void *param) {
         need(snprintf(loose_dir, sizeof loose_dir, "%s", ld) < (int)sizeof loose_dir, "romfs_dir path");
         snprintf(image_file, sizeof image_file, "%s", loose_dir);
         if (plat_fs_kind(loose_dir) != PLAT_FS_DIR)
-            rt_fatal("RomFS folder %s (romfs_dir in dkb.ini) is missing: the game files were moved or deleted. Put "
+            rt_fatal("RomFS folder %s (romfs_dir in galaxy.ini) is missing: the game files were moved or deleted. Put "
                      "them back, or run the setup again", loose_dir);
         plat_file_close(open_loose(0));   // a wrong folder fails here rather than at the game's first open
         rt_log("RomFS: reading the files in place from %s", loose_dir);

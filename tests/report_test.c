@@ -35,13 +35,13 @@ static uint32_t rd32(const uint8_t *p) { return rd16(p) | (uint32_t)rd16(p + 2) 
 int main(void) {
 #define BS "\x5c"   // a backslash, as Windows paths have it
     const char *home = "C:" BS "Users" BS "Someone";
-    const char *log = "[host] log: C:" BS "Users" BS "Someone" BS "dkb" BS "dkb.log\n[host] again C:/Users/Someone/x\n";
+    const char *log = "[host] log: C:" BS "Users" BS "Someone" BS "dkb" BS "galaxy.log\n[host] again C:/Users/Someone/x\n";
     FILE *f = fopen("report_test_log.txt", "wb");
     assert(f);
     fputs(log, f);
     fclose(f);
     ReportItem items[] = {{"system.txt", NULL, "OS: test\nuser C:" BS "Users" BS "Someone\n"},
-                          {"logs/dkb.log", "report_test_log.txt", NULL},
+                          {"logs/galaxy.log", "report_test_log.txt", NULL},
                           {"missing.txt", "report_test_missing.txt", NULL}};
     uint64_t bytes = 0;
     assert(report_zip("report_test.zip", home, items, 3, &bytes) == 2);
@@ -70,7 +70,7 @@ int main(void) {
         memcpy(text, data, size);
         assert(!strstr(text, "Someone") && strstr(text, "~"));
         if (!strcmp(name, "system.txt")) { assert(!strcmp(text, "OS: test\nuser ~\n")); seen |= 1; }
-        if (!strcmp(name, "logs/dkb.log")) { assert(strstr(text, "log: ~" BS "dkb" BS "dkb.log") && strstr(text, "again ~/x")); seen |= 2; }
+        if (!strcmp(name, "logs/galaxy.log")) { assert(strstr(text, "log: ~" BS "dkb" BS "galaxy.log") && strstr(text, "again ~/x")); seen |= 2; }
         c += 46 + nl;
     }
     assert(seen == 3);

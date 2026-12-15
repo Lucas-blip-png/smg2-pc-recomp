@@ -51,7 +51,7 @@ earlier series.
 
 ## Settings
 
-| `dkb.ini` key | Effect |
+| `galaxy.ini` key | Effect |
 |---|---|
 | `amiibo = <file>` | The tag at the reader (the menu writes it). Empty: no NFC reader |
 | `amiibo_dir = <folder>` | The folder the menu lists tags from, in place of `amiibo` next to the program |

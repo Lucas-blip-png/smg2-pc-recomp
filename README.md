@@ -42,7 +42,7 @@ galaxy at a steady 60 fps. The [roadmap](https://github.com/Lucas-blip-png/smg2-
 ```mermaid
 flowchart LR
     subgraph offline["At build time, on your PC"]
-        exefs["Your dump: main + sdk + subsdk2<br/>(ARM64)"] --> lifter["Lifter<br/>recomp/"] --> c["C code"] --> clang["Clang"] --> exe["dkb.exe"]
+        exefs["Your dump: main + sdk + subsdk2<br/>(ARM64)"] --> lifter["Lifter<br/>recomp/"] --> c["C code"] --> clang["Clang"] --> exe["galaxy.exe"]
     end
     subgraph runtime["At run time"]
         exe --> host["Horizon host<br/>threads, files, audio, input"]
@@ -109,8 +109,6 @@ made from the game's own code, so everyone builds it from their own dump.
 
 **Which version of the game?** The Nintendo Switch release (title 0100FD8022DAA000), with update 1.3.1. Other
 versions are refused by their hashes ([tools/data/expected-smg2v131.json](tools/data/expected-smg2v131.json)).
-
-**Why is the executable called `dkb.exe`?** It is DKB Recomp's runtime; the name changes once the game is playable.
 
 **Linux?** Planned, as for DKB Recomp, which builds and runs on Linux already.
 
