@@ -1,6 +1,6 @@
-# DKB Recomp
+# Galaxy Recomp
 
-Static recompilation of *Donkey Kong Bananza* (Switch 2, ARM64, base 1.0.0) into a native Windows x86-64 exe with a Vulkan renderer, built on TotK Recomp (*Tears of the Kingdom*, Switch 1). Most of the lifter, host and Vulkan back end is TotK Recomp's; the Bananza-specific parts are the NVN 2 front end (`runtime/nvn_api_nvn2.c` and the NVN 2 paths in `runtime/gfx_shader.c`), the Ampere shader lowering (`runtime/nvn2_lower.cpp`, `runtime/third_party/eglantine/`) and the `nn::codec` movie decoder (`runtime/ov_codec.c`). Design: [docs/architecture.md](docs/architecture.md). Plan: [docs/bananza-plan.md](docs/bananza-plan.md). Shader notes: [docs/bananza-shaders.md](docs/bananza-shaders.md). Toolchain, build commands and tests: [docs/building.md](docs/building.md). Running and testing Bananza: [docs/dkb-testing.md](docs/dkb-testing.md).
+Static recompilation of *Super Mario Galaxy 2* (Switch, ARM64, title 0100FD8022DAA000, update 1.3.1) into a native Windows and Linux x86-64 exe, built on DKB Recomp (*Donkey Kong Bananza*), itself built on TotK Recomp. The game's code is native ARM64 (Nintendo's Wii code statified at build time) running inside Hagi, a Wii hardware layer; Hagi draws with Vulkan, so graphics are forwarded to the host Vulkan driver instead of going through DKB's NVN path. Plan and findings: [docs/galaxy-plan.md](docs/galaxy-plan.md). Design inherited from DKB: [docs/architecture.md](docs/architecture.md). Toolchain, build commands and tests: [docs/building.md](docs/building.md).
 
 ## Game content boundary
 
@@ -30,7 +30,7 @@ This repository is public. Game data lives outside it and every derived file sta
 - Every lifter change passes the differential tests against Unicorn ([docs/building.md](docs/building.md), "Checks"). After changing `recomp/jumptables.py`, `tests\jumptables_check.py` reports 0 disagreements on 1.2.1 and 1.4.3.
 - `recomp/layout.py` alone decides module bases.
 - Graphics bugs: [docs/maxwell.md](docs/maxwell.md) lists the Maxwell behaviour the Vulkan path must match and the TotK bugs other ports fixed.
-- Bananza bugs (NVN 2, the GPU, Switch 2 services such as `nn::codec`): first read how `refs/eglantine` handles the same point. That emulator plays the game, so it is the default reference. Where it departs from the hardware on purpose (Eden's default GPU accuracy skips texture downloads on CPU reads, `RasterizerVulkan::MustFlushRegion`), say so instead of copying the shortcut.
+- Galaxy bugs: read how DKB Recomp and TotK Recomp solved the same part first. For Hagi and GX behaviour, Dolphin is the reference (GPL, read only); for engine names, the Super Mario Galaxy decompilation (Petari, SMGCommunity).
 - Comments say what the code does and why, in words that stand on their own. Cite our code by file plus function (a line number may follow as a hint) and upstream code by project, file and function: `refs/` moves, so its line numbers rot. Commit hashes belong to the attribution of copied code.
 
 ## Writing
