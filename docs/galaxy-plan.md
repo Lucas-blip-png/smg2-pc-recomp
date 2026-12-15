@@ -87,12 +87,26 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Buttons reach the game (#11): the style-set update event is signalled at its bind, without which Galaxy never
       called GetNpadState; A on the title opens the file select ("Press R" for the pointer). DKB_INPUT_SCRIPT runs on
       the forwarded path (its clock steps on each present). Next: the pointer (R, gyro or mouse).
+      Pointer, first attempt (stalled once): the mouse fed as gyro reaches the sensor ("first six-axis read with live
+      motion"), and on the file select the game reads the stored states (main+0x5bcf50, 7133 calls in 46 s), but no
+      pointer is drawn, with or without R. main+0x5bc7d0 polls GetSixAxisSensorState per sensor; main+0x5bc8a8 only
+      remaps the axes for a single Joy-Con (style bits 3/4), FullKey passes unchanged. Next: find the vtable caller of
+      main+0x5bcf50 and what it needs (direction, angle, or a style other than FullKey).
+      The SDK counter: rt_tick_hz returned the Switch 2's 31.25 MHz for Galaxy while CNTFRQ_EL0 reads 19.2 MHz, so the
+      SDK's time ran 1.63x fast; Galaxy now uses 19.2 MHz (#12).
 - [ ] Audio: Hagi's DSP HLE output into the audio renderer (`runtime/audren.c`).
 - [ ] Saves.
 - [ ] Movies: `movie::` HLE with a host H.264 decoder, as `runtime/ov_codec.c` does for `nn::codec`.
 - **Milestone:** title screen to the end of the first galaxy.
 
 ## F5+ — Finish
+
+- [ ] Our own code base, nothing left of DKB but the credits (README, THIRD_PARTY_NOTICES.md). Measured 15/12: 3419
+      `DKB_` names, 36 files named dkb/bananza, 685 "Bananza" mentions in 172 files. One PR each:
+  - [ ] Delete what only Bananza used: dkb_camera/hud/map/wide, patches-dkb*, installer/bananza.py, their docs and
+        tests; the dkb-* workflows become galaxy-*.
+  - [ ] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_`.
+  - [ ] Rewrite what still says Bananza or DKB in comments and docs.
 
 - [ ] Stability (crash-free first galaxy, several runs).
 - [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
