@@ -31,7 +31,11 @@ const GfxBackend *gfx_backend(void) {
     const GfxBackend *b = __atomic_load_n(&chosen, __ATOMIC_ACQUIRE);
     if (b) return b;
     const char *gpu = rt_config()->gpu;
-    b = gpu && !strcmp(gpu, "null") ? &gfx_null_backend : &gfx_vulkan_backend;
+    // Super Mario Galaxy 2 draws through its own Vulkan calls (vk_guest.c), so "guest" is the default; "vulkan" is
+    // DKB's NVN back end, kept for the code it shares.
+    b = gpu && !strcmp(gpu, "null")     ? &gfx_null_backend
+        : gpu && !strcmp(gpu, "vulkan") ? &gfx_vulkan_backend
+                                        : &gfx_guest_backend;
 #if defined(__APPLE__) && DKB_METAL4
     if (gpu && !strcmp(gpu, "metal")) b = &gfx_metal_backend;
 #endif
@@ -200,5 +204,51 @@ const GfxBackend gfx_null_backend = {
     .thumbs_read = null_thumbs_read,
     .exec_frame = null_exec_frame,
     .device_text = null_device_text,
+    .dump_request = null_nothing,
+};
+
+// The guest back end: the null back end's guest side (no NVN in this game) with DKB's window, in which the game's own
+// Vulkan instance makes its surface and swapchain (vk_guest.c).
+static int guest_device_text(char *buf, size_t n) {
+    int k = snprintf(buf, n, "GPU: the game's own Vulkan device\n");
+    return k > 0 && (size_t)k < n;
+}
+static const char *guest_present_mode(void) { return "game"; }
+
+const GfxBackend gfx_guest_backend = {
+    .name = "guest",
+    .window_api = GFX_WINDOW_VULKAN,
+    .pool_init = null_pool_init,
+    .pool_fini = null_pool_fini,
+    .pool_map_virtual = null_pool_map_virtual,
+    .texture_register = null_texture_register,
+    .sampler_register = null_sampler_register,
+    .texture_release = null_texture_release,
+    .program_release = null_program_release,
+    .submit = null_submit,
+    .fence_wait = null_fence_wait,
+    .fence_done = null_fence_done,
+    .present = null_present,
+    .finish = null_finish,
+    .read_texels = null_read_texels,
+    .write_texels = null_write_texels,
+    .guest_written = null_guest_written,
+    .guest_read = null_guest_read,
+    .cpu_synced = null_cpu_synced,
+    .window_start = gfx_guest_window_start,
+    .window_resize = null_nothing,
+    .present_mode = guest_present_mode,
+    .window_hdr10 = null_zero,
+    .splash = null_splash,
+    .boot_async = null_nothing,
+    .boot_prewarm = null_nothing,
+    .save = null_nothing,
+    .exit_wait = null_nothing,
+    .exit_release = null_nothing,
+    .shader_tool = null_shader_tool,
+    .thumbs_enable = null_thumbs_enable,
+    .thumbs_read = null_thumbs_read,
+    .exec_frame = null_exec_frame,
+    .device_text = guest_device_text,
     .dump_request = null_nothing,
 };

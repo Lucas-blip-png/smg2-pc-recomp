@@ -243,6 +243,8 @@ typedef struct {
     uint64_t (*replayed_submits)(void);
 } GfxBackend;
 extern const GfxBackend gfx_null_backend, gfx_vulkan_backend;
+extern const GfxBackend gfx_guest_backend;   // gfx_null.c: the game's own Vulkan (vk_guest.c)
+void gfx_guest_window_start(void);           // vk_guest.c: GfxBackend.window_start of the guest back end
 // DKB_METAL4: this build has the Metal back end (mtl_*.m), which needs the macOS 26 SDK's Metal 4 headers (Xcode 26).
 // A build made with an older SDK leaves those files empty and runs on Vulkan (MoltenVK) only. -DDKB_METAL4=0 forces it.
 #if defined(__APPLE__) && !defined(DKB_METAL4)

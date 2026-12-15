@@ -147,6 +147,14 @@ const char *hostfn_name(uint64_t addr) {
     return slots[i].name;
 }
 
+// The synthetic address registered for name, 0 if none. Slots are only added before hostfn_seal, so after it a reader
+// needs no lock. vk_guest.c answers vkGetInstanceProcAddr with it.
+uint64_t hostfn_address(const char *name) {
+    for (int i = 0; i < nslots; i++)
+        if (!strcmp(slots[i].name, name)) return slot_addr(i);
+    return 0;
+}
+
 __attribute__((noinline, noreturn, cold)) static void bad_entry(Cpu *c) {
     char lr[96];
     rt_fatal("host function call at %#llx: no host function registered there (lr %s)", (unsigned long long)c->pc,
