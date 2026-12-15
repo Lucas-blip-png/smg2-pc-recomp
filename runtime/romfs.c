@@ -793,33 +793,9 @@ static void keys_prompts_init(void) {
 
 static void overlay_init(void) {
     // DKB_ROMFS_PATCHES unset: romfs-patches next to romfs-index.bin if it has a manifest (tools/make_romfs_patches.py).
-    // A game resolution that is not 16:9 takes romfs-patches-<w>x<h> instead when it is there: the same overlay with
-    // the UI laid out for that shape (make_romfs_patches.py --aspect), when the game version has the camera aspect patch
-    // the layout goes with (res_wants_wide_overlay).
-    // With pad_layout = xbox_prompts, romfs-patches-xbox in its place: the same patches with the A/B and X/Y prompts
-    // swapped (make_romfs_patches.py --xbox-prompts). The game reads the archives once at boot, so the prompts stay
-    // until restart even though the layout itself changes live. Each folder replaces romfs-patches as a whole and the
-    // setup builds no wide folder with Xbox prompts, so a wide game resolution keeps the Switch prompts.
-    char def[2100], xbox[2100];
+    char def[2100];
     const char *patches = cfg_get("DKB_ROMFS_PATCHES");
-    int wide = 0;
-    // Bananza: keys_prompts_init below decides the Xbox prompts from its letter folders.
-    xbox_prompts_ready = rt_game_version &&
-        snprintf(xbox, sizeof xbox, "%s/romfs-patches-xbox/manifest.tsv", index_dir) < (int)sizeof xbox &&
-        plat_file_exists(xbox);
-    int want_xbox = rt_game_version && !strcasecmp(cfg_value("DKB_PAD_LAYOUT"), "xbox_prompts");
-    if (!patches && want_xbox && xbox_prompts_ready) {
-        xbox[strlen(xbox) - strlen("/manifest.tsv")] = 0;
-        xbox_prompts_active = overlay_load(xbox, 1);
-        if (xbox_prompts_active) rt_log("RomFS overlay: Xbox button prompts (%s)", xbox);
-        else rt_log("RomFS overlay: %s failed its check (run the setup again); romfs-patches loads instead", xbox);
-    } else if (want_xbox) {
-        rt_log("RomFS overlay: pad_layout = xbox_prompts, but %s; Switch prompts stay",
-               wide      ? "the game resolution takes the wide UI layout"
-               : patches ? "DKB_ROMFS_PATCHES is set"
-                         : "romfs-patches-xbox has no manifest.tsv (run the setup again)");
-    }
-    if (!patches && !xbox_prompts_active && snprintf(def, sizeof def, "%s/romfs-patches/manifest.tsv", index_dir) < (int)sizeof def &&
+    if (!patches && snprintf(def, sizeof def, "%s/romfs-patches/manifest.tsv", index_dir) < (int)sizeof def &&
         plat_file_exists(def)) {
         def[strlen(def) - strlen("/manifest.tsv")] = 0;
         patches = def;
@@ -828,12 +804,10 @@ static void overlay_init(void) {
     const char *dirs[2] = {patches, mods};
     for (int i = 0; i < 2; i++)
         if (dirs[i] && *dirs[i] && strcmp(dirs[i], "0")) overlay_load(dirs[i], 0);
-    if (!rt_game_version) {
-        prompt_layout = input_pad_layout_pick(cfg_value("DKB_PAD_LAYOUT"), 0);
-        prompt_style = cfg_value("DKB_PAD_PROMPTS");
-        ps_prompts_init();
-        keys_prompts_init();
-    }
+    prompt_layout = input_pad_layout_pick(cfg_value("DKB_PAD_LAYOUT"), 0);
+    prompt_style = cfg_value("DKB_PAD_PROMPTS");
+    ps_prompts_init();
+    keys_prompts_init();
     added_init();
     if (noverlay) qsort(overlays, noverlay, sizeof *overlays, overlay_order);
     for (size_t k = 1; k < noverlay; k++)

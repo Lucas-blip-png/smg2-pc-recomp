@@ -14,7 +14,6 @@ STUBS = r'''
 #include "host.h"
 #include "platform/platform.h"
 
-const int rt_game_version = 0;
 const char rt_game_display[] = "3.2.0";
 const char rt_port_version[] = "0.7.0+test";
 

@@ -75,7 +75,7 @@ static const char *switch_language(const char *tag) {
     }
     // Bananza ships Portuguese only as Mals/USpt (the Americas), with no EUpt for plain "pt", so every Portuguese
     // locale, Portugal's included, asks for pt-BR; "pt" alone would fall back to English.
-    if (!strcmp(lang, "pt") && !rt_game_version) return "pt-BR";
+    if (!strcmp(lang, "pt")) return "pt-BR";
     if (!strcmp(lang, "ja") || !strcmp(lang, "de") || !strcmp(lang, "it") || !strcmp(lang, "nl") ||
         !strcmp(lang, "ru") || !strcmp(lang, "ko") || !strcmp(lang, "pt"))
         return !strcmp(lang, "ja") ? "ja" : !strcmp(lang, "de") ? "de" : !strcmp(lang, "it") ? "it"
@@ -206,12 +206,8 @@ static void ov_focus_mode(Cpu *c) {
     int64_t mode = (int32_t)arg_x(c, 0);
     if (mode < 0 || mode > 3) rt_fatal("nn::oe::SetFocusHandlingMode: unknown mode %lld", (long long)mode);
     plat_xchg32(&focus_mode, (int32_t)mode);
-    if (rt_config()->boot) {
-        rt_boot_event("checkpoint", c, "SetFocusHandlingMode");
-    } else {
-        char lr[96];
-        rt_log("oe: focus handling mode %lld from %s", (long long)mode, caller(c, lr, sizeof lr));
-    }
+    char lr[96];
+    rt_log("oe: focus handling mode %lld from %s", (long long)mode, caller(c, lr, sizeof lr));
 }
 
 // FocusState GetCurrentFocusState(): 1 in focus, 2 out of focus (nn::oe::FocusState). The game sets focus handling

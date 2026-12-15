@@ -24,28 +24,10 @@
 #include "report.h"
 
 #define SYM_INIT_START "_ZN2nn4init5StartEmmPFvvES2_S2_"
-// main: return addresses of nnMain's SetFocusHandlingMode call (1.1.1 and 1.2.1 from this port's analysis of main;
-// 1.4.3 from MacNativeGames' scripts/verify_boot.py) and of the first nvnBootstrapLoader call, per game version.
-#define CHECKPOINT_RET (RT_V143 ? 0xbdb48cull : RT_V111 ? 0xeb8c14ull : 0xe7a954ull)
-#define NVN_RET (RT_V143 ? 0xbe0360ull : RT_V111 ? 0xebcdecull : 0xe7eb2cull)
 #define CTOR_DONE 2                      // a module's constructor flag after its DT_INIT ran the init_array
 
-// The init_array sizes (1.1.1 and 1.2.1: counted in the modules; 1.4.3: DT_INIT_ARRAYSZ); MacNativeGames' boot check
-// expects the same. The three tables carry the same rows, so cb_module_inits walks them by the size of one.
-typedef struct { const char *name; uint64_t entries; } InitCount;
-static const InitCount inits_111[] = {{"main", 10668}, {"subsdk0", 45}, {"sdk", 116}};
-static const InitCount inits_121[] = {{"main", 10673}, {"subsdk0", 45}, {"sdk", 116}};
-static const InitCount inits_143[] = {{"main", 10717}, {"subsdk0", 45}, {"sdk", 83}};
-#define expected_inits (RT_V143 ? inits_143 : RT_V111 ? inits_111 : inits_121)
-
-static volatile int32_t inits_done, checkpoint_seen;
+static volatile int32_t inits_done;
 uint64_t rt_guest_start_ns;
-
-static const RtLoaded *module_named(const char *name) {
-    for (int i = 0; i < ldr_count(); i++)
-        if (!strcmp(ldr_module(i)->name, name)) return ldr_module(i);
-    rt_fatal("boot: module %s is not loaded", name);
-}
 
 static uint32_t ctor_state(const RtLoaded *m) { return LD32(m->ctor_flag); }
 
@@ -74,32 +56,18 @@ static void cb_loader_ready(Cpu *c) {
 
 // DT_INIT registers the module with musl (__nnmusl_init_dso) and runs its init_array; the constructor flag reads 2
 // afterwards (MacNativeGames loader.c:458-462).
-// The init_array size a TotK build expects of module name, or 0 for another game (rt_game_version 0: Bananza), whose
-// counts are not pinned.
-static uint64_t expected_entries(const char *name) {
-    if (!rt_game_version) return 0;
-    for (unsigned k = 0; k < sizeof inits_121 / sizeof *inits_121; k++)
-        if (!strcmp(expected_inits[k].name, name)) return expected_inits[k].entries;
-    rt_fatal("boot: module %s is not one of this game version's", name);
-}
-
 static void cb_module_inits(Cpu *c) {
     if (plat_cas32(&inits_done, 0, 0)) rt_fatal("boot: module constructors requested twice");
-    if (rt_game_version)   // TotK: the three modules must all be there
-        for (unsigned k = 0; k < sizeof inits_121 / sizeof *inits_121; k++) module_named(expected_inits[k].name);
-    // Load order (main, subsdk*, sdk), as rtld runs them. Bananza has no subsdk0.
+    // Load order (main, subsdk*, sdk), as rtld runs them.
     for (int k = 0; k < ldr_count(); k++) {
         const RtLoaded *m = ldr_module(k);
-        uint64_t entries = m->init_array_size / 8, want = expected_entries(m->name);
+        uint64_t entries = m->init_array_size / 8;
         if (!m->init) rt_fatal("boot: %s has no DT_INIT", m->name);
         rt_log("boot: ENTER %s DT_INIT (%llu init_array entries)", m->name, (unsigned long long)entries);
         rt_call(c, m->init, 0);
         uint32_t state = ctor_state(m);
         rt_logf("boot: DT_INIT %s state=%u (%llu)\n", m->name, state, (unsigned long long)entries);
         if (state != CTOR_DONE) rt_fatal("boot: %s DT_INIT left its constructor flag at %u, not 2", m->name, state);
-        if (want && entries != want)
-            rt_fatal("boot: %s has %llu init_array entries, this game version has %llu", m->name, (unsigned long long)entries,
-                     (unsigned long long)want);
     }
     plat_xchg32(&inits_done, 1);
 }
@@ -109,48 +77,10 @@ static void cb_module_finis(Cpu *c) {
     rt_fatal("boot: the game asked for module finalizers (from %s): the guest exited", caller(c, lr, sizeof lr));
 }
 
-// ---- checkpoints (host.h)
 static void stats_line(void) {
     RtStats s = rt_stats();
     rt_logf("boot: passed (%llu SVCs, %llu threads, %llu host calls)\n", (unsigned long long)s.svcs,
            (unsigned long long)s.threads, (unsigned long long)s.host_calls);
-}
-
-void rt_boot_event(const char *what, Cpu *c, const char *detail) {
-    if (!rt_game_version) return;   // the expected call sites are TotK's main; Bananza has none pinned
-    char at[128];
-    const RtLoaded *main_mod = module_named("main");
-    uint64_t ret = c->x[30];
-    caller(c, at, sizeof at);
-    if (!strcmp(what, "checkpoint")) {
-        if (ret != main_mod->base + CHECKPOINT_RET)
-            rt_fatal("boot: checkpoint %s reached from %s, expected main+%#llx", detail, at,
-                     (unsigned long long)CHECKPOINT_RET);
-        if (!plat_cas32(&inits_done, 0, 0)) rt_fatal("boot: checkpoint %s before DT_INIT", detail);
-        for (int i = 0; i < ldr_count(); i++)
-            if (ctor_state(ldr_module(i)) != CTOR_DONE)
-                rt_fatal("boot: checkpoint %s: %s constructor flag reads %u", detail, ldr_module(i)->name,
-                         ctor_state(ldr_module(i)));
-        plat_xchg32(&checkpoint_seen, 1);
-        rt_logf("boot: checkpoint %s from main+%#llx\n", detail, (unsigned long long)(ret - main_mod->base));
-        return;
-    }
-    if (!strcmp(what, "nvn")) {
-        if (ret != main_mod->base + NVN_RET)
-            rt_fatal("boot: first NVN call %s(\"%s\") from %s, expected main+%#llx", "nvnBootstrapLoader", detail, at,
-                     (unsigned long long)NVN_RET);
-        if (!plat_cas32(&checkpoint_seen, 0, 0))
-            rt_fatal("boot: first NVN call before the SetFocusHandlingMode checkpoint");
-        rt_logf("boot: first NVN call nvnBootstrapLoader(\"%s\") from main+%#llx\n", detail,
-               (unsigned long long)(ret - main_mod->base));
-        if (rt_config()->seconds) return;   // --seconds: the run goes on into the world
-        if (rt_trace & RT_TRACE_HOSTCALL) hostfn_report();
-        stats_line();
-        fflush(stdout);
-        fflush(stderr);
-        plat_exit(0);   // other guest threads are still running; nothing of theirs needs an orderly end
-    }
-    rt_fatal("boot: unknown boot event %s (%s) from %s", what, detail ? detail : "", at);
 }
 
 // ---- --seconds S

@@ -119,7 +119,7 @@ def _vulkan_library():
 
 
 def _exefs():
-    for d in (ROOT / 'build' / 'extracted' / 'dkb100-dump' / 'exefs', ROOT / 'build' / 'extracted' / 'dkb100' / 'exefs'):
+    for d in (ROOT / 'build' / 'extracted' / 'smg2v131' / 'exefs',):
         if (d / 'main').is_file():
             return d
     return None

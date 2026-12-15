@@ -14,7 +14,6 @@ STUBS = r'''
 #include <stdlib.h>
 #include <stddef.h>
 #include "platform/platform.h"
-const int rt_game_version = 0;
 void rt_fatal(const char *f, ...) { (void)f; abort(); }
 void rt_log(const char *f, ...) { (void)f; }
 void plat_mutex_lock(PlatMutex *m) { (void)m; }

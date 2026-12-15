@@ -145,7 +145,7 @@ static void log_open(int game) {
     plat_append_write(g_log_file, g_log_early, n);
     g_log_bytes = n;
     __atomic_store_n(&g_log_state, LOG_FILE, __ATOMIC_RELEASE);
-    rt_log("version: %s (%s %s)", rt_port_version, rt_game_version ? "TotK" : "Super Mario Galaxy 2", rt_game_display);
+    rt_log("version: %s (%s %s)", rt_port_version, "Super Mario Galaxy 2", rt_game_display);
     rt_log("log: %s", g_log_path);
 }
 
@@ -270,7 +270,7 @@ static PlatScale tick_scale;
 
 // Galaxy is a Switch 1 game: 19.2 MHz, the CNTFRQ_EL0 the lifter returns (recomp/lifter.py). At 31.25 MHz its SDK saw
 // time pass 1.63 times too fast. Only Bananza's targets (dkb*) run on the Switch 2 counter.
-uint32_t rt_tick_hz(void) { return rt_game_version || strncmp(rt_game_target, "dkb", 3) ? 19200000u : 31250000u; }
+uint32_t rt_tick_hz(void) { return strncmp(rt_game_target, "dkb", 3) ? 19200000u : 31250000u; }
 
 __attribute__((constructor)) static void tick_scale_init(void) { tick_scale = plat_scale(rt_tick_hz(), plat_counter_hz()); }
 
@@ -362,7 +362,7 @@ static void crash_handler(const PlatCrash *x) {
     else rt_logf("  not on a guest thread\n");
     // Launchers may show only the end of the log, after the register dump and the frame chain.
     rt_logf("Crash summary: %s %s (%s), %s (%#x) at %s+%#llx",
-            rt_game_version ? "TotK" : "Super Mario Galaxy 2", rt_game_display, rt_port_version,
+            "Super Mario Galaxy 2", rt_game_display, rt_port_version,
             x->what, x->code, x->module ? x->module : "galaxy", (unsigned long long)x->offset);
     if (f) rt_logf(", %s", ldr_describe(f, d, sizeof d));
     rt_log_raw("\n", 1);
@@ -760,7 +760,7 @@ int main(int argc, char **argv) {
             // The port version (VERSION, plus the commit of a checkout) and the game it was built for, so a report says
             // which build it came from.
             printf("%s %s (%s %s)\n", "galaxy", rt_port_version,
-                   rt_game_version ? "Tears of the Kingdom" : "Super Mario Galaxy 2", rt_game_display);
+                   "Super Mario Galaxy 2", rt_game_display);
             return 0;
         } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
             printf("%s [--exefs DIR] [--romfs DIR] [--profile DIR] [--set KEY=VALUE ...] [--seconds S]\n"
@@ -796,7 +796,6 @@ int main(int argc, char **argv) {
             const char *why = plat_console_hide();
             if (why) rt_log("console: left as is: %s", why);   // tells #364-style reports which case they hit
         }
-        cfg.boot = cfg.seconds > 0;   // --seconds starts the game like --boot, with its checkpoints
         rt_boot();
         return 0;
     }
@@ -816,7 +815,7 @@ int main(int argc, char **argv) {
     if (!strcmp(mode, "--probe-fs")) return probe_fs();
     if (!strcmp(mode, "--probe-movie")) return probe_movie();
     if (!strcmp(mode, "--probe-aoc")) return probe_aoc();
-    if (!strcmp(mode, "--boot")) { cfg.boot = 1; rt_boot(); return 0; }
+    if (!strcmp(mode, "--boot")) { rt_boot(); return 0; }   // the same start as no option, kept for scripts
     fprintf(stderr, "%s: unknown option '%s'\n", argv[0], mode);   // a mistyped or unsupported flag is named (#402)
     return usage(argv[0]);
 }
