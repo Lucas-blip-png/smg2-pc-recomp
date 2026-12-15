@@ -1,4 +1,4 @@
-name: DKB Linux (compile gate + self-contained AppImage)
+name: Galaxy Linux (compile gate + self-contained AppImage)
 
 # Compiles the runtime without game files and builds the self-contained Linux AppImage
 # (tools/make_release_linux.py --game dkb) in the pinned container of tools/linux/Dockerfile.

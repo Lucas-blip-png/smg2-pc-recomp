@@ -552,7 +552,7 @@ def chunk_text(name, number, emitter, fns):
                    '#ifdef _WIN32\n#define RT_SETJMP setjmp\n#else\n#define RT_SETJMP _setjmp\n#endif\n')
     if emitter.uses_guards:
         protos += ('int rt_guard_ptr(uint64_t p);\nint rt_guard_vcall(uint64_t obj);\n'
-                   'int rt_guard_edge(uint64_t node);\nint rt_guard_load(uint64_t p);\n')
+                   'int rt_guard_load(uint64_t p);\n')
     return (header(f'{name} chunk {number:04d}') + '#include "cpu.h"\n#include "simd.h"\n\n' + protos + '\n'
             + '\n\n'.join(body) + '\n')
 

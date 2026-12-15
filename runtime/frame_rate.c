@@ -21,10 +21,6 @@
 // One 64-bit and one 32-bit store per present; the guest reads the floats on its own threads, and each stays finite
 // and in range whichever store it sees.
 //
-// Bananza 1.0.0 opts into experimental dynamic timing with DKB_REALTIME=1.
-// Its controller consumes an integer rate at patch page +12; its game clocks
-// consume the precise 60 Hz ratio at +8. The existing FPS limit sets the host cap.
-//
 // The world clock (frame_step_world_us) sums the game time stepped (the patch page's step, whole vsyncs without the
 // real-time step) from the first present that finds the player actor away from the origin, where the title screen
 // keeps it: the end of the first save load (Bananza: the first present). Recorded and scripted input
@@ -57,7 +53,6 @@ static double step_now = STEP_FIRST_S;   // the step the patch page holds: what 
 static float step_min;   // Bananza's configured minimum dynamic step; zero without the ceiling (not Bananza, or the fixed step)
 static double min_period_s, step_advance;   // the same period rounded to pacer ns; extra game time to repay
 static _Atomic uint32_t *step_interval;   // patch page +8: seconds * 60 (patch set realtime)
-static _Atomic uint32_t *dkb_rate;   // Bananza controller: integer simulation frames per second
 static uint64_t last_ns, last_phase_ns;
 static double samples[STEP_SAMPLES];
 static unsigned sample_count, sample_next;
@@ -72,7 +67,6 @@ static void step_store(float seconds) {
     memcpy(&iv, &interval, 4);
     atomic_store_explicit(step_word, (uint64_t)lo | (uint64_t)hi << 32, memory_order_release);
     atomic_store_explicit(step_interval, iv, memory_order_release);
-    if (dkb_rate) atomic_store_explicit(dkb_rate, (uint32_t)lroundf(1.0f / seconds), memory_order_release);
 }
 
 static void frame_limit_live(void);
@@ -81,151 +75,6 @@ static int no_table;   // this game version has no realtime patch table in this 
 // time is presents / 60 and a scripted run (input.c) steps the same game time per frame in every run. The game slows
 // down when frames take longer than 1/60 s and speeds up above 60 fps; meant for A/B and image tests.
 static int fixed_step;
-
-// Bananza 3.2.0 radial blur lifetimes (recomp/patches-dkb458752.txt, the site at main+426f54). The blur entries a smash
-// starts count down whole 60 Hz frames, subtracting the step truncated to an integer each frame, so a step under 1.0
-// subtracted nothing and the blur stayed on screen for good (#158). This stands in for that fcvtzs: it adds the step to
-// the entry's leftover fraction and returns the whole frames in w8. Steps of 1.0 and 2.0 give what the game computes.
-// An entry is its address (x22, the counter at [x22-4]); a counter the hook did not leave was restarted by the game,
-// and its fraction starts again from 0. The table is small, as the game keeps a handful of entries.
-#define BLUR_ENTRIES 32
-static struct { uint64_t key; int32_t left; float frac; } blur_acc[BLUR_ENTRIES];
-static unsigned blur_next;
-static PlatMutex blur_lock = PLAT_MUTEX_INIT;
-
-static void blur_frames(Cpu *c) {
-    uint32_t bits = (uint32_t)c->v[0];
-    float step;
-    memcpy(&step, &bits, 4);
-    uint64_t key = c->x[22];
-    int32_t counter = LD32(key - 4);
-    if (!(step > 0) || step > 1000) {   // NaN, negative or absurd: as the game would truncate it
-        c->x[8] = (uint32_t)(int32_t)(step > 0 ? 1000 : 0);
-        return;
-    }
-    plat_mutex_lock(&blur_lock);
-    unsigned i = 0;
-    while (i < BLUR_ENTRIES && blur_acc[i].key != key) i++;
-    if (i == BLUR_ENTRIES) {
-        i = blur_next++ % BLUR_ENTRIES;
-        blur_acc[i].key = key;
-        blur_acc[i].left = counter + 1;   // differs from counter: the fraction starts from 0 below
-    }
-    if (blur_acc[i].left != counter) blur_acc[i].frac = 0;
-    float t = blur_acc[i].frac + step;
-    int32_t whole = (int32_t)t;
-    blur_acc[i].frac = t - (float)whole;
-    blur_acc[i].left = counter - whole;
-    plat_mutex_unlock(&blur_lock);
-    c->x[8] = (uint32_t)whole;
-}
-
-// Bananza damped velocity update (the sites at main+13fad88..13fada4 in recomp/patches-dkb458752.txt, main+1241c78..
-// 1241c94 in patches-dkb100.txt). main+13fad60 (1.0.0 main+1241c50) steps the player's velocity v toward a target as
-// v = r^step * v + sum of r^i * target for i = 1 .. step, adding the target once per whole 60 Hz frame, so a step under
-// 1.0 added nothing and the climb velocity decayed to 0 (#201: DK stops on walls and ceilings above 60 fps). This
-// stands in for the fmov s12, #1.0 that bounds the loop. On a fractional step it writes the closed form of the sum,
-// r * (1 - r^step) / (1 - r) * target, which equals the loop's sum at every whole step and keeps the steady velocity
-// r / (1 - r) * target at any step, then sets s12 to +inf so the loop does not run. On a whole step, or a rate outside
-// (0, 1), it leaves s12 = 1.0 and s9..s11 = 0, the game's own state: the loop runs as on the console. At the BL x0 is
-// the mover ([actor+0x60], step at [[x0+0x18]]), x1 the target vector and s8 the rate r.
-static float reg_f32(const Cpu *c, int n) {
-    uint32_t bits = (uint32_t)c->v[n];
-    float f;
-    memcpy(&f, &bits, 4);
-    return f;
-}
-
-static void set_f32(Cpu *c, int n, float f) {
-    uint32_t bits;
-    memcpy(&bits, &f, 4);
-    c->v[n] = bits;   // a scalar write clears the rest of the vector register, as fmov and movi do
-}
-
-static float ld_f32(uint64_t a) {
-    uint32_t bits = LD32(a);
-    float f;
-    memcpy(&f, &bits, 4);
-    return f;
-}
-
-static void damped_sum(Cpu *c) {
-    float step = ld_f32(LD64(c->x[0] + 0x18)), r = reg_f32(c, 8);
-    set_f32(c, 9, 0), set_f32(c, 10, 0), set_f32(c, 11, 0), set_f32(c, 12, 1.0f);
-    if (!(step > 0 && step < 1000) || step == floorf(step) || !(r > 0 && r < 1)) return;
-    float g = r * (1.0f - powf(r, step)) / (1.0f - r);
-    uint64_t t = c->x[1];
-    set_f32(c, 11, g * ld_f32(t)), set_f32(c, 10, g * ld_f32(t + 4)), set_f32(c, 9, g * ld_f32(t + 8));
-    set_f32(c, 12, INFINITY);
-}
-
-// Bananza 3.2.0 stick-spin ring update (recomp/patches-dkb458752.txt, site at main+240b2c).
-// f_70002409d0 pushes the stick's angular velocity (s8, deg per 60 Hz tick) into a 90-entry ring ceil(dt) times each
-// frame, loading dt into s0 from [x0]. Above 60 fps (0 < dt < 0.95), polling faster than the controller's HID report
-// rate creates repeated zero-delta frames that dilute the 15-entry spin average or break the streak after more than two
-// consecutive zero-delta pushes. This hook stands in for ldr s0, [x0]: at dt >= 0.95 (60 fps or slower, including the
-// near-60-fps bypass band where DKB_REALTIME=1 clock dithering hovers around 1.0) it leaves s0 and s8 as the game sees
-// them and clears any partial bucket for this detector instance (x19) so a stale partial bucket cannot carry across
-// full-tick frames; at 0 < dt < 0.95 it integrates each [0, 1.0] 60 Hz bucket per detector instance (x19), returning
-// s0 = 0.0 while next_dt < 1.0 and emitting one normalized sample (s0 = 1.0, out_rate = angle + rate * (1 - prev_dt))
-// when crossing 1.0 while carrying only rate * (next_dt - 1) into the next bucket so stopping leaves 0.0f remainder
-// without a decay tail.
-#define SPIN_ENTRIES 16
-static struct { uint64_t key, last_ns; float dt, angle; } spin_acc[SPIN_ENTRIES];
-static unsigned spin_next;
-static PlatMutex spin_lock = PLAT_MUTEX_INIT;
-
-static void spin_step(Cpu *c) {
-    float dt = ld_f32(c->x[0]);
-    set_f32(c, 0, dt);
-    if (!(dt > 0.0f)) return;
-    uint64_t key = c->x[19];
-    if (!(dt < 0.95f)) {
-        plat_mutex_lock(&spin_lock);
-        for (unsigned i = 0; i < SPIN_ENTRIES; i++) {
-            if (spin_acc[i].key == key) {
-                spin_acc[i].dt = 0.0f;
-                spin_acc[i].angle = 0.0f;
-                break;
-            }
-        }
-        plat_mutex_unlock(&spin_lock);
-        return;
-    }
-    float rate = reg_f32(c, 8);
-    if (!isfinite(rate)) rate = 0.0f;
-    uint64_t now = plat_now_ns();
-    plat_mutex_lock(&spin_lock);
-    unsigned i = 0;
-    while (i < SPIN_ENTRIES && spin_acc[i].key != key) i++;
-    if (i == SPIN_ENTRIES) {
-        i = spin_next++ % SPIN_ENTRIES;
-        spin_acc[i].key = key;
-        spin_acc[i].dt = 0.0f;
-        spin_acc[i].angle = 0.0f;
-    } else if (now - spin_acc[i].last_ns > 250000000ull) {
-        spin_acc[i].dt = 0.0f;
-        spin_acc[i].angle = 0.0f;
-    }
-    spin_acc[i].last_ns = now;
-    float prev_dt = spin_acc[i].dt;
-    float next_dt = prev_dt + dt;
-    if (next_dt < 1.0f) {
-        spin_acc[i].dt = next_dt;
-        spin_acc[i].angle += rate * dt;
-        plat_mutex_unlock(&spin_lock);
-        set_f32(c, 0, 0.0f);
-        return;
-    }
-    float take = 1.0f - prev_dt;
-    float rem = next_dt - 1.0f;
-    float out_rate = spin_acc[i].angle + rate * take;
-    spin_acc[i].dt = rem;
-    spin_acc[i].angle = rate * rem;
-    plat_mutex_unlock(&spin_lock);
-    set_f32(c, 8, out_rate);
-    set_f32(c, 0, 1.0f);
-}
 
 void frame_step_init(void) {
     int realtime = rt_patch_set("realtime"), cloth = rt_patch_set("cloth");
@@ -241,10 +90,6 @@ void frame_step_init(void) {
     if (rt_patch_enabled(realtime)) {
         step_word = (_Atomic uint64_t *)rt_patch_page();
         step_interval = (_Atomic uint32_t *)((uint8_t *)rt_patch_page() + 8);
-        dkb_rate = (_Atomic uint32_t *)((uint8_t *)rt_patch_page() + 12);
-        rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x250, blur_frames);   // radial blur lifetimes, both versions
-        rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x260, damped_sum);    // damped velocity, both versions
-        rt_register_host((uint64_t)(uintptr_t)rt_patch_page() + 0x280, spin_step);     // stick spin ring cadence, 3.2.0
         step_store((float)STEP_FIRST_S);
     }
     const char *fx = cfg_get("DKB_FIXED_STEP");

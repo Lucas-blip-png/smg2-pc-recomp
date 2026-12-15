@@ -1368,7 +1368,7 @@ static uint64_t probe_romfs(void) {
     probe_paths();
 
     if (romfs_in_place()) {   // no romfs.bin to compare the sampled files against
-        printf("romfs: read in place (romfs_dir or romfs_nup), so the comparison with romfs.bin is skipped\n");
+        printf("romfs: read in place (romfs_dir), so the comparison with romfs.bin is skipped\n");
         return count;
     }
     PlatFile *image = plat_file_open(romfs_image_path());

@@ -24,8 +24,8 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 
 - `-Visit first|repeat`. `first`: a fresh, empty profile and an empty shader cache. `repeat` (needs `-From`): copies the
   profile and shader cache of a completed first-visit bundle. A bundle is reusable only with `complete: true`.
-- `-Exe` (default `build\dkb100\galaxy.exe`), `-Exefs` (default `build\extracted\dkb100-dump\exefs`, where
-  `tools\extract_nup.py` writes it) and `-Romfs` (default `build\extracted\dkb100\romfs`, the packed folder with `romfs.bin`
+- `-Exe` (default `build\smg2v131\galaxy.exe`), `-Exefs` (default `build\extracted\smg2v131\exefs`, the
+  ExeFS folder of your game) and `-Romfs` (default `build\extracted\smg2v131\romfs`, the packed folder with `romfs.bin`
   and `index.json`): relative to the repo root or absolute. The runner copies the exe folder's `galaxy.exe`,
   `*.dll`, `*.bin` and `galaxy.ini` into `<bundle>\bin\` and runs the copy, so every bundle holds
   a full copy of `galaxy.exe` (about 190 MB). The source folder is not written to.
