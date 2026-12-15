@@ -62,7 +62,7 @@ static const char *const key_names[KEY_COUNT] = {   // each group starts at its 
     [KEY_MINUS] = "minus", "equals", "lbracket", "rbracket", "semicolon", "apostrophe", "comma", "period", "slash",
     "backslash", "grave", "wheel_up", "wheel_down"};
 
-// The tables while the 3D map screen is open (runtime/dkb_map.c): the normal ones with each action that has a
+// The tables while a map screen is open (input_map_screen_set; Galaxy never sets it): the normal ones with each action that has a
 // DKB_BIND_MAP_<action> line rebound. map_any is 0 without such a line, then the normal tables serve the map too.
 static InputMap map_map;
 static int map_any;

@@ -419,7 +419,7 @@ int probe_cfg(void) {
     dn[KEY_WHEEL_UP] = 0, dn[KEY_WHEEL_DOWN] = 1;
     CHECK(input_map_buttons(dn) == 1ull << B_ZL, "wheel: wheel_down is ZL");
     input_map_reset();
-    // The 3D map screen's tables (input_map_configure, DKB_BIND_MAP_*; the flag is set by runtime/dkb_map.c)
+    // The 3D map screen's tables (input_map_configure, DKB_BIND_MAP_*; the flag set by hand)
     plat_setenv("DKB_BIND_MAP_A", "key:mouse_l");
     plat_setenv("DKB_BIND_MAP_ZL", "key:mouse_m");
     input_map_configure();
