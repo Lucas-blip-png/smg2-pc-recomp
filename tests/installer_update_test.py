@@ -340,14 +340,13 @@ class ManifestParsersTest(unittest.TestCase):
 
 @unittest.skipUnless(CLANG, 'needs clang (C:\\msys64\\ucrt64\\bin) on Windows')
 class LauncherBuildTest(unittest.TestCase):
-    """The launcher builds tools/make_release.py makes: the release has no test overrides, the TotK setup none of the
-    download code."""
+    """The launcher build tools/make_release.py makes: the release has no test overrides."""
 
-    def build(self, *flags_and_sources, name, game='dkb'):
+    def build(self, *flags_and_sources, name):
         sys.path.insert(0, str(ROOT / 'tools'))
         import make_release
-        work = Path(self.work.name) / game
-        make_release.launcher_header(work / 'launcher_text.h', game)
+        work = Path(self.work.name) / 'dkb'
+        make_release.launcher_header(work / 'launcher_text.h')
         out = work / name
         subprocess.run([CLANG, '-O1', '-mwindows', '-municode', '-Wall', '-Werror', '-Wno-missing-field-initializers',
                         '-fuse-ld=lld', '-I', str(work), *map(str, flags_and_sources), '-o', str(out)], check=True,
@@ -363,7 +362,7 @@ class LauncherBuildTest(unittest.TestCase):
     def test_release_build_has_no_test_overrides(self):
         sys.path.insert(0, str(ROOT / 'tools'))
         import make_release
-        sources = make_release.launcher_sources('dkb')
+        sources = make_release.launcher_sources()
         release = self.build(*sources, name='release.exe')
         test = self.build('-DDKB_LAUNCHER_TEST', *sources, name='test.exe')
         marker = 'DKB_LAUNCHER_'.encode('utf-16-le')
@@ -371,20 +370,12 @@ class LauncherBuildTest(unittest.TestCase):
         self.assertGreater(test.count(marker), 3)
         self.assertIn(b'WINHTTP.DLL', release.upper())
 
-    def test_totk_setup_has_no_download_code(self):
-        sys.path.insert(0, str(ROOT / 'tools'))
-        import make_release
-        exe = self.build(*make_release.launcher_sources('totk'), name='galaxy.exe', game='totk').upper()
-        self.assertNotIn(b'WINHTTP.DLL', exe)
-        self.assertNotIn(b'BCRYPT.DLL', exe)
-        self.assertNotIn('galaxy-release.txt'.upper().encode('utf-16-le'), exe)
-
     def test_dependent_load_flags_are_read_back(self):
         """make_release.check_launcher reads the flag out of the linked exe, so a linker that dropped the option
         stops the build instead of publishing a launcher that loads a winhttp.dll from its own folder."""
         sys.path.insert(0, str(ROOT / 'tools'))
         import make_release
-        sources = make_release.launcher_sources('dkb')
+        sources = make_release.launcher_sources()
         self.build('-Wl,--dependent-load-flag=0x800', *sources, name='flag.exe')
         self.assertEqual(make_release.dependent_load_flags(self.exe), 0x800)
         make_release.check_launcher(self.exe)
@@ -980,7 +971,7 @@ class ReleaseToolTest(unittest.TestCase):
 
     def test_launcher_header(self):
         out = Path(self.work.name) / 'launcher_text.h'
-        self.m.launcher_header(out, 'dkb')
+        self.m.launcher_header(out)
         text = out.read_text(encoding='ascii')
         for key in self.m.LAUNCHER_TEXT:
             for lang in ('EN', 'RU', 'ZH'):
@@ -988,30 +979,23 @@ class ReleaseToolTest(unittest.TestCase):
         self.assertIn(f'#define LAUNCHER_REPO L"{update.REPO}"', text)
         self.assertNotIn('\\u000a', text)   # C allows no universal character name for a newline
         self.assertIn('\\n', text)
-        self.m.launcher_header(out, 'totk')
-        self.assertIn('#define LAUNCHER_REPO L""', out.read_text(encoding='ascii'))   # TotK: only the setup
 
     def test_launcher_loads_its_dlls_from_system32_only(self):
         """The launcher is run from Downloads: its static imports (winhttp.dll, bcrypt.dll) must not be looked for
         beside it, where a downloaded DLL of that name would be loaded instead of Windows' own."""
-        for game in ('dkb', 'totk'):
-            commands = []
-            out = Path(self.work.name) / 'out'
-            with patch.object(self.m, 'run', side_effect=lambda cmd, **kw: commands.append([str(c) for c in cmd])), \
-                    patch.object(self.m, 'launcher_header'), patch.object(self.m, 'clean_env', return_value={}), \
-                    patch.object(self.m, 'check_launcher') as checked, patch.object(self.m, 'GAME', game):
-                self.m.build_launcher(out, Path(self.work.name) / 'llvm')
-            link = next(c for c in commands if Path(c[0]).name == 'clang.exe')
-            self.assertIn('-Wl,--dependent-load-flag=0x800', link, game)
-            self.assertEqual(checked.call_args[0][0], Path(link[link.index('-o') + 1]))   # the flag is read back
-            sources = {Path(c).name for c in link if c.endswith('.c')}
-            if game == 'dkb':
-                self.assertEqual(sources, {'launcher.c', 'manifest.c', 'fetch.c'})
-                self.assertIn('-DDKB_LAUNCHER', link)
-                self.assertIn('-lwinhttp', link)
-            else:   # the TotK setup stays MIT: fetch.c (GPL-3.0-or-later) is neither compiled nor linked
-                self.assertEqual(sources, {'launcher.c'})
-                self.assertFalse([c for c in link if c.startswith('-D') or c.startswith('-l')])
+        commands = []
+        out = Path(self.work.name) / 'out'
+        with patch.object(self.m, 'run', side_effect=lambda cmd, **kw: commands.append([str(c) for c in cmd])), \
+                patch.object(self.m, 'launcher_header'), patch.object(self.m, 'clean_env', return_value={}), \
+                patch.object(self.m, 'check_launcher') as checked:
+            self.m.build_launcher(out, Path(self.work.name) / 'llvm')
+        link = next(c for c in commands if Path(c[0]).name == 'clang.exe')
+        self.assertIn('-Wl,--dependent-load-flag=0x800', link)
+        self.assertEqual(checked.call_args[0][0], Path(link[link.index('-o') + 1]))   # the flag is read back
+        sources = {Path(c).name for c in link if c.endswith('.c')}
+        self.assertEqual(sources, {'launcher.c', 'manifest.c', 'fetch.c'})
+        self.assertIn('-DDKB_LAUNCHER', link)
+        self.assertIn('-lwinhttp', link)
 
     def test_manifest_and_launcher_beside_the_zip(self):
         folder = Path(self.work.name) / 'Galaxy-Setup'
@@ -1020,7 +1004,7 @@ class ReleaseToolTest(unittest.TestCase):
         semver = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
         zip_path = Path(self.work.name) / f'Galaxy-Setup-{semver}+abc1234-windows.zip'
         zip_path.write_bytes(b'PK zip')
-        with patch.object(self.m, 'GAME', 'dkb'), patch.object(self.m, 'version', return_value=semver + '+abc1234'), \
+        with patch.object(self.m, 'version', return_value=semver + '+abc1234'), \
                 patch('builtins.print'):
             self.m.write_launcher_release(folder, zip_path)
         manifest = update.parse_manifest((zip_path.parent / update.MANIFEST).read_bytes())

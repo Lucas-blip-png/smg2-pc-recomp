@@ -1,12 +1,11 @@
 """Assemble the release folder of docs/installer.md ("Release layout") from pinned downloads.
 
-    .venv-py314\\Scripts\\python tools\\make_release.py --out build/release/TotK-Setup [--zip build/release/TotK-Setup.zip]
-    .venv-py314\\Scripts\\python tools\\make_release.py --out build/release/TotK-Setup --prove
+    .venv-py314\\Scripts\\python tools\\make_release.py [--out build/release/Galaxy-Setup] [--zip]
 
-For Donkey Kong Bananza add --game dkb (needs generated/dkb100 and build/xlate): --out defaults to build/release/Galaxy-Setup and a
-bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it Galaxy-Launcher.exe and galaxy-release.txt, the
-manifest the launcher updates from (write_launcher_release). The folder carries every runtime source instead of
-libgalaxyrt.a, has no hactool, and --prove does not apply. The TotK description below is otherwise the same.
+Needs generated/dkb100 and build/xlate (--game dkb, the only game, is the default): --out defaults to
+build/release/Galaxy-Setup and a bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it
+Galaxy-Launcher.exe and galaxy-release.txt, the manifest the launcher updates from (write_launcher_release). The folder
+carries every runtime source instead of libgalaxyrt.a and has no hactool.
 
 Needs Python 3.14 (tarfile reads the MSYS2 .zst packages), uv and CMake on PATH (CMake: or in MSYS2 UCRT64's bin,
 C:\\msys64\\ucrt64\\bin or MSYS2_UCRT64_BIN) and network access on the first run. Downloads are
@@ -16,21 +15,14 @@ cached in toolchain/release-dl/ and checked against the sha256 in PINS; a mismat
                files come out of the python.org installer's own component MSI, unpacked with msiexec /a and expand.exe;
                the installer is never run)
     llvm/      llvm-mingw, x86_64 only, the files clang and lld need to compile and link galaxy.exe
-    runtime/   libgalaxyrt.a (build_game.py --make-runtime-lib with llvm/), the runtime headers, romfs.c, patches.c and
-               ov_zstd.c (compiled per install), deps/ (headers and import libraries of SDL3, Opus, libvpx, Vulkan and VMA)
-    bin/       dkb_xlate.exe (+ .id), hactool.exe, SDL3.dll (built here with libusb, build_sdl), libusb-1.0.dll,
+    runtime/   every runtime source (compiled per install), deps/ (headers and import libraries of SDL3, Opus, libvpx,
+               Vulkan and VMA)
+    bin/       dkb_xlate.exe (+ .id), SDL3.dll (built here with libusb, build_sdl), libusb-1.0.dll,
                libopus-0.dll, ninja.exe
     recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, LICENSE, LICENSE-MIT, galaxy.ini.example
     VERSION    the repository's VERSION plus the commit, 0.1.0+973c626; the installer's release string
-    TotK-Setup.exe  installer/launcher/launcher.c built with llvm/ (-mwindows): starts python/pythonw.exe -m installer.gui
-                    with its own arguments (for Bananza it is also the launcher, docs/installer.md)
-
---prove compiles the generated C and links build/release-check/galaxy.exe with nothing but the folder's python/, llvm/,
-runtime/ and bin/ (PATH holds the Windows system directory and those), then runs the four probes there.
-
-Both need one game version extracted and lifted first (tools/extract.py, recomp/gen.py): generated/v121 or, without
-it, generated/v143, and for --prove its build/extracted/<version> (they are read, nothing is written to them). The
-runtime library reads only what both versions' layout.h share (MOD_COUNT, MOD_MAIN_BASE), so either serves.
+    Galaxy-Setup.exe  installer/launcher/launcher.c built with llvm/ (-mwindows): starts python/pythonw.exe -m
+                      installer.gui with its own arguments; it is also the launcher (docs/installer.md)
 
 The folder contains nothing derived from the game: check_content runs over it before the script finishes. Then the
 folder's own python runs a check-only installer pass (no game files: it must get through the release, toolchain and host
@@ -54,7 +46,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parent.parent))
 import check_content  # noqa: E402
-import shader_list  # noqa: E402
 from installer import update  # noqa: E402  the manifest format the launcher reads
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,7 +56,6 @@ WORK = MAIN_ROOT / 'toolchain' / 'release-work'   # unpacked downloads
 MSYS2 = 'https://repo.msys2.org/mingw/ucrt64/'
 SDL_VERSION = '3.4.18'
 LLVM_VERSION = '20261020'
-MNG_COMMIT = 'b75be8cfa704df3701e86130c8ced268e79d6b11'   # MacNativeGames, the shader list (refs/MacNativeGames)
 # name: (url, sha256)
 PINS = {
     'python-embed': ('https://www.python.org/ftp/python/3.14.9/python-3.14.9-embed-amd64.zip',
@@ -116,16 +106,16 @@ LLVM_SKIP_DIRS = {'aarch64-w64-mingw32', 'armv7-w64-mingw32', 'i686-w64-mingw32'
 LLVM_SKIP_SUFFIXES = {'.idl', '.tlb'}
 
 # tools/ files the installer steps run (and what they import), copied from the repo.
-TOOLS_FILES = ['build_game.py', 'check_content.py', 'extract.py', 'hostmem.py', 'make_romfs_patches.py',
+TOOLS_FILES = ['build_game.py', 'check_content.py', 'hostmem.py', 'make_romfs_patches.py',
                'pack_shader_cache.py', 'prepare_shaders.py', 'romfs_index.py', 'shader_census.py', 'shader_list.py',
                'ultrawide_layout.py']
-TOOLS_DIRS = ['vendor/macnativegames', 'data']   # data/: expected hashes
+TOOLS_DIRS = ['data']   # data/: expected hashes
 RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 
-# --game dkb: Bananza builds the whole runtime from source at install time (installer/bananza.py, build_game.py
-# --full-build), so the folder carries every runtime source and the translator's inputs instead of libgalaxyrt.a.
-GAME = 'totk'
-GAMES = {'totk': dict(lifted=('v121', 'v143'), name='TotK-Setup'), 'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
+# Bananza builds the whole runtime from source at install time (installer/bananza.py, build_game.py --full-build), so
+# the folder carries every runtime source and the translator's inputs instead of libgalaxyrt.a.
+GAME = 'dkb'
+GAMES = {'dkb': dict(lifted=('dkb100',), name='Galaxy-Setup')}
 DKB_TOOLS_FILES = ['build_xlate.py', 'dkb_pack_romfs.py', 'dkb_shader_census.py', 'dkb_wide_layout.py',
                    'extract_nup.py', 'extract_nx.py', 'dkb_ps_prompts.py']   # extract_nup, extract_nx: .nup and .nx input
 # vendor/ryujinx, xlate: the translator identity hashes these.
@@ -277,14 +267,14 @@ def build_python(out):
     run(['uv', 'pip', 'install', '--target', py / 'Lib' / 'site-packages', '--python', sys.executable,
          '--python-platform', 'windows', '--python-version', '3.14', '--only-binary', ':all:',
          '-r', ROOT / 'tools' / 'requirements-installer.txt'], env=env)
-    shutil.rmtree(py / 'Lib' / 'site-packages' / 'bin', ignore_errors=True)   # numpy/cffi console scripts
+    shutil.rmtree(py / 'Lib' / 'site-packages' / 'bin', ignore_errors=True)   # numpy console scripts
     tk = tcltk_files()
     for dll in ('_tkinter.pyd', 'tcl90.dll', 'tcl9tk90.dll', 'zlib1.dll'):
         shutil.copy2(tk / 'DLLs' / dll, py / dll)
     copy_tree(tk / 'Lib' / 'tkinter', py / 'tkinter', lambda r: r.startswith('__pycache__'))
     copy_tree(tk / 'tcl', py / 'tcl', lambda r: r.endswith(('.lib', '.sh')) or r.startswith('nmake'))
     check = subprocess.run([str(py / 'python.exe'), '-I', '-c',
-                            'import tkinter, numpy, lz4.block, cryptography, cffi, pycparser; '
+                            'import tkinter, numpy, lz4.block; '
                             'print("python ok: Tcl", tkinter.Tcl().eval("info patchlevel"), "numpy", numpy.__version__)'],
                            env=clean_env(py), capture_output=True, text=True)
     if check.returncode:
@@ -386,8 +376,6 @@ def build_bin(out, sdl):
         if not src.is_file():
             sys.exit(f'{src}: missing; build the shader translator with: .venv\\Scripts\\python tools\\build_xlate.py')
         shutil.copy2(src, b / f)
-    if GAME == 'totk':   # Bananza's installer extracts with its own tools, not hactool
-        shutil.copy2(MAIN_ROOT / 'toolchain' / 'hactool' / 'hactool.exe', b / 'hactool.exe')
     shutil.copy2(sdl / 'bin' / 'SDL3.dll', b / 'SDL3.dll')
     shutil.copy2(unpack('libusb') / 'ucrt64' / 'bin' / 'libusb-1.0.dll', b / 'libusb-1.0.dll')   # SDL3.dll loads it
     shutil.copy2(unpack('opus') / 'ucrt64' / 'bin' / 'libopus-0.dll', b / 'libopus-0.dll')
@@ -428,9 +416,6 @@ def collect_licenses(out):
         (fetch('libusb-src'), 'mingw-w64-libusb-1.0.30-1.src.tar.zst'),
         (unpack('zstd') / 'ucrt64' / 'share' / 'licenses' / 'zstd' / 'LICENSE', 'zstd-LICENSE.txt'),
     ]
-    if GAME == 'totk':
-        pairs.append((MAIN_ROOT / 'refs' / 'MacNativeGames' / 'LICENSE', 'MacNativeGames-LICENSE.txt'))
-        pairs.append((MAIN_ROOT / 'toolchain' / 'hactool' / 'LICENSE', 'hactool-LICENSE.txt'))
     for src, name in pairs:
         shutil.copy2(src, lic / name)
     with tarfile.open(fetch('libvpx-src')) as t:   # the MSYS2 package carries no licence text; the notice needs both
@@ -443,40 +428,24 @@ def collect_licenses(out):
 # ---- runtime/, recomp/, tools/, data/ ---------------------------------------------------------------------------------
 
 def lifted_version():
-    """The game version whose generated C the runtime library and --prove build against: v121, else v143 (dkb100)."""
+    """The game version whose generated C the Linux runtime library and its --prove build against (dkb100)."""
     for version in GAMES[GAME]['lifted']:
         if (MAIN_ROOT / 'generated' / version / 'layout.json').is_file():
             return version
     sys.exit(f'none of generated/{", generated/".join(GAMES[GAME]["lifted"])} exists: extract a game version and lift it '
-             'first (tools/extract.py, recomp/gen.py; docs/building.md)')
+             'first (recomp/gen.py; docs/building.md)')
 
 
-def runtime_lib(out, llvm):
-    """Build libgalaxyrt.a with the folder's llvm/ and copy it, the headers and the install-side sources into runtime/."""
-    if GAME == 'dkb':   # no prebuilt library: the installer compiles the full runtime sources
-        copy_tree(ROOT / 'runtime', out / 'runtime', lambda r: '__pycache__' in r)
-        # build_game.runtime_sources() keeps only these files, so a release unpacked over an older one cannot
-        # compile the sources the older one shipped and this one dropped.
-        src = ROOT / 'runtime'
-        names = sorted(p.relative_to(src).as_posix() for p in src.rglob('*')
-                       if p.is_file() and '__pycache__' not in p.parts)
-        (out / 'runtime' / 'sources.txt').write_text(''.join(f'{n}\n' for n in names), encoding='utf-8',
-                                                      newline='\n')
-        return
-    build = MAIN_ROOT / 'build' / 'release-check' / 'rtlib'
-    version = lifted_version()
-    gen = MAIN_ROOT / 'generated' / version
-    run([sys.executable, ROOT / 'tools' / 'build_game.py', '--make-runtime-lib', '--toolchain', llvm, '--version', version,
-         '--deps', out / 'runtime' / 'deps', '--ninja', out / 'bin' / 'ninja.exe', '--gen', gen, '--out', build],
-        env=clean_env(llvm / 'bin', out / 'bin'))
-    rt = out / 'runtime'
-    shutil.copy2(build / 'libgalaxyrt.a', rt / 'libgalaxyrt.a')
-    for p in sorted((ROOT / 'runtime').rglob('*')):
-        if p.suffix in RUNTIME_SUFFIXES and p.is_file():
-            (rt / p.relative_to(ROOT / 'runtime')).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, rt / p.relative_to(ROOT / 'runtime'))
-    for name in ('romfs.c', 'patches.c', 'ov_zstd.c'):   # build_game.py INSTALL_SIDE
-        shutil.copy2(ROOT / 'runtime' / name, rt / name)
+def runtime_sources(out):
+    """Copy every runtime source into runtime/ with the list of the files that belong to this release."""
+    # no prebuilt library: the installer compiles the full runtime sources
+    copy_tree(ROOT / 'runtime', out / 'runtime', lambda r: '__pycache__' in r)
+    # build_game.runtime_sources() keeps only these files, so a release unpacked over an older one cannot
+    # compile the sources the older one shipped and this one dropped.
+    src = ROOT / 'runtime'
+    names = sorted(p.relative_to(src).as_posix() for p in src.rglob('*')
+                   if p.is_file() and '__pycache__' not in p.parts)
+    (out / 'runtime' / 'sources.txt').write_text(''.join(f'{n}\n' for n in names), encoding='utf-8', newline='\n')
 
 
 def copy_tools(out):
@@ -484,9 +453,9 @@ def copy_tools(out):
     for f in TOOLS_FILES:
         (out / 'tools').mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
-    for f in (DKB_TOOLS_FILES if GAME == 'dkb' else []):
+    for f in DKB_TOOLS_FILES:
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
-    for d in TOOLS_DIRS + (DKB_TOOLS_DIRS if GAME == 'dkb' else []):
+    for d in TOOLS_DIRS + DKB_TOOLS_DIRS:
         # The translator identity (build_xlate.py identity) hashes every file under vendor/ryujinx, README.md included.
         copy_tree(ROOT / 'tools' / d, out / 'tools' / d,
                   lambda r, d=d: '__pycache__' in r or (r.endswith('.md') and d != 'vendor/ryujinx'))
@@ -496,18 +465,14 @@ def build_sources(out, *, setup_program=None):
     copy_tree(ROOT / 'recomp', out / 'recomp', lambda r: not r.endswith(('.py', '.txt')) or '__pycache__' in r)
     copy_tools(out)
     (out / 'data').mkdir(exist_ok=True)
-    if GAME == 'totk':   # the TotK installer reads the shared shader list; the Bananza one does not
-        text = shader_list.history(MAIN_ROOT / 'refs' / 'MacNativeGames', MNG_COMMIT)
-        (out / 'data' / 'shader_list.tsv').write_text(text, encoding='utf-8', newline='\n')
     copy_tree(ROOT / 'installer', out / 'installer', lambda r: '__pycache__' in r or r.startswith('launcher/'))
     shutil.copy2(ROOT / 'galaxy.ini.example', out / 'galaxy.ini.example')
-    if GAME == 'dkb':
-        profile = json.loads((ROOT / 'tools' / 'release' / 'recomplauncher.json').read_text(encoding='utf-8'))
-        if setup_program:   # The bundled installers can both prepare and play. Source packages use play.sh.
-            # prepare.done stays the same on every system: game/.galaxy-setup-done, which a --prepare run writes last
-            profile['prepare']['program'] = [setup_program]
-            profile['start'] = {'program': [setup_program], 'args': ['--play', '{install}/game']}
-        (out / 'recomplauncher.json').write_text(json.dumps(profile, indent=2) + '\n', encoding='utf-8')
+    profile = json.loads((ROOT / 'tools' / 'release' / 'recomplauncher.json').read_text(encoding='utf-8'))
+    if setup_program:   # The bundled installers can both prepare and play. Source packages use play.sh.
+        # prepare.done stays the same on every system: game/.galaxy-setup-done, which a --prepare run writes last
+        profile['prepare']['program'] = [setup_program]
+        profile['start'] = {'program': [setup_program], 'args': ['--play', '{install}/game']}
+    (out / 'recomplauncher.json').write_text(json.dumps(profile, indent=2) + '\n', encoding='utf-8')
     shutil.copy2(ROOT / 'THIRD_PARTY_NOTICES.md', out / 'THIRD_PARTY_NOTICES.md')
     for lic in sorted(ROOT.glob('LICENSE*')):   # GPL-3.0-or-later, and MIT for the files from TotK Recomp
         shutil.copy2(lic, out / lic.name)
@@ -523,7 +488,7 @@ def version():
     return (ROOT / 'VERSION').read_text(encoding='utf-8').strip() + '+' + r.stdout.strip()
 
 
-# ---- TotK-Setup.exe --------------------------------------------------------------------------------------------------
+# ---- Galaxy-Setup.exe --------------------------------------------------------------------------------------------------
 
 def c_wide(text):
     """A C wide string literal of text: ASCII as is, everything else as a universal character name."""
@@ -549,18 +514,17 @@ LAUNCHER = 'Galaxy-Launcher.exe'   # the standalone download: the same file as t
 DEPENDENT_LOAD_FLAG = '0x800'   # LOAD_LIBRARY_SEARCH_SYSTEM32 for the launcher's static imports (build_launcher)
 
 
-def launcher_header(path, game=None):
+def launcher_header(path):
     """launcher_text.h: the launcher's messages in English, Russian and Chinese, taken from the installer's catalog
-    (a dkb. id replaces the plain one for Bananza), and LAUNCHER_REPO, the repository whose releases the launcher
-    installs from (empty for TotK: no launcher releases, the exe is only the setup)."""
-    game = game or GAME
+    (a dkb. id replaces the plain one), and LAUNCHER_REPO, the repository whose releases the launcher installs
+    from."""
     lines = ['/* generated by tools/make_release.py from installer/text/{en,ru,zh}.json */']
     for lang in ('en', 'ru', 'zh'):
         texts = json.loads((ROOT / 'installer' / 'text' / f'{lang}.json').read_text(encoding='utf-8'))
         for key in LAUNCHER_TEXT:
-            text = texts.get('dkb.launcher.' + key) if game == 'dkb' else None
+            text = texts.get('dkb.launcher.' + key)
             lines.append(f'#define LAUNCHER_{key.upper()}_{lang.upper()} {c_wide(text or texts["launcher." + key])}')
-    lines.append(f'#define LAUNCHER_REPO {c_wide(update.REPO if game == "dkb" else "")}')
+    lines.append(f'#define LAUNCHER_REPO {c_wide(update.REPO)}')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('\n'.join(lines) + '\n', encoding='ascii')
 
@@ -577,7 +541,7 @@ def build_launcher(out, llvm):
     # LOAD_LIBRARY_SEARCH_SYSTEM32, which the loader then uses for every static import of the exe.
     exe = out / (GAMES[GAME]['name'] + '.exe')
     run([llvm / 'bin' / 'clang.exe', '-O2', '-mwindows', '-municode', '-Wall', '-Wl,-s',
-         f'-Wl,--dependent-load-flag={DEPENDENT_LOAD_FLAG}', '-I', work, *launcher_sources(GAME), res,
+         f'-Wl,--dependent-load-flag={DEPENDENT_LOAD_FLAG}', '-I', work, *launcher_sources(), res,
          '-o', exe], env=env)
     check_launcher(exe)
 
@@ -612,13 +576,10 @@ def dependent_load_flags(path):
     raise ValueError(f'{path}: the load configuration is in no section')
 
 
-def launcher_sources(game):
-    """The launcher's sources and libraries. TotK's is only the setup: launcher.c, MIT, nothing else. Bananza's is also
-    the launcher that installs a release, which adds manifest.c (MIT) and fetch.c, adapted from Longshot and Project
-    ReLink under the GPL-3.0-or-later (THIRD_PARTY_NOTICES.md), with the network and hash libraries."""
+def launcher_sources():
+    """The launcher's sources and libraries: launcher.c and manifest.c (MIT), and fetch.c, adapted from Longshot and
+    Project ReLink under the GPL-3.0-or-later (THIRD_PARTY_NOTICES.md), with the network and hash libraries."""
     folder = ROOT / 'installer' / 'launcher'
-    if game != 'dkb':
-        return [folder / 'launcher.c']
     return ['-DDKB_LAUNCHER', folder / 'launcher.c', folder / 'manifest.c', folder / 'fetch.c',
             '-lwinhttp', '-lbcrypt', '-lcomctl32']
 
@@ -655,19 +616,7 @@ def check_bundle(out):
     shutil.rmtree(chk, ignore_errors=True)
     env = clean_env(out / 'python')
     py = out / 'python' / 'python.exe'
-    if GAME == 'dkb':   # the no-input CLI pass is the TotK path; Bananza gets only the window selftest
-        selftest(out, py, env)
-        return
-    r = subprocess.run([py, '-m', 'installer', '--lang', 'en-US', '--dest', chk / 'install', '--temp', chk / 'temp'],
-                       cwd=out, env=env, capture_output=True, text=True, timeout=600)
-    events = [json.loads(line) for line in r.stdout.splitlines() if line.startswith('{')]
-    errors = [e['id'] for e in events if e['type'] == 'error']
-    started = any(e['type'] == 'start' and e.get('release') == (out / 'VERSION').read_text().strip() for e in events)
-    steps = [e['phase'] for e in events if e['type'] == 'progress']
-    if errors != ['check.inputs_needed'] or not started or 'inputs' not in steps:
-        sys.exit(f'bundle check: exit {r.returncode}, errors {errors}, release read {started}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
-    print(f'bundle check: the installer ran the host check from the folder and stopped at the game files (exit {r.returncode})')
-    selftest(out, py, env)
+    selftest(out, py, env)   # Bananza gets only the window selftest
 
 
 def selftest(out, py, env):
@@ -713,57 +662,21 @@ def write_zip(out, path):
     print(f'{path}: {mib(path.stat().st_size)}')
 
 
-def prove(out):
-    """Compile the generated C and link galaxy.exe with the folder's tools only, then run the probes next to it."""
-    out = out.resolve()
-    version = lifted_version()
-    gen = MAIN_ROOT / 'generated' / version
-    ext = MAIN_ROOT / 'build' / 'extracted' / version
-    chk = MAIN_ROOT / 'build' / 'release-check'
-    env = clean_env(out / 'python', out / 'llvm' / 'bin', out / 'bin')
-    t0 = time.time()
-    run([out / 'python' / 'python.exe', out / 'tools' / 'build_game.py', '--toolchain', out / 'llvm',
-         '--deps', out / 'runtime' / 'deps', '--runtime', out / 'runtime', '--runtime-lib', out / 'runtime' / 'libgalaxyrt.a',
-         '--ninja', out / 'bin' / 'ninja.exe', '--version', version, '--gen', gen, '--out', chk, '--exefs', ext / 'exefs',
-         '--romfs', ext / 'romfs', '--profile', chk / 'profile'], env=env)
-    print(f'prove: build {time.time() - t0:.0f} s')
-    for dll in ('SDL3.dll', 'libusb-1.0.dll', 'libopus-0.dll'):
-        shutil.copy2(out / 'bin' / dll, chk / dll)
-    failed = []
-    for probe in PROBES:
-        r = subprocess.run([str(chk / 'galaxy.exe'), probe], cwd=chk, env=clean_env(chk), capture_output=True, text=True,
-                           timeout=900)
-        tail = (r.stdout.strip().splitlines() or [''])[-1]
-        print(f'{probe}: exit {r.returncode}: {tail}')
-        if r.returncode:
-            failed.append(probe)
-    if failed:
-        sys.exit(f'probes failed: {failed}')
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--game', choices=sorted(GAMES), default='totk',
-                    help='totk (default) or dkb: generated/dkb100, Galaxy-Setup.exe, runtime built from source at install')
-    ap.add_argument('--out', type=Path, help='release folder (replaced); dkb default build/release/Galaxy-Setup')
+    ap.add_argument('--game', choices=sorted(GAMES), default='dkb',
+                    help='dkb: generated/dkb100, Galaxy-Setup.exe, runtime built from source at install')
+    ap.add_argument('--out', type=Path, help='release folder (replaced); default build/release/Galaxy-Setup')
     ap.add_argument('--zip', type=Path, nargs='?', const=True,
-                    help='also write the folder as this zip; a bare --zip means Galaxy-Setup-<version>-windows.zip beside it (dkb)')
-    ap.add_argument('--prove', action='store_true', help='only run the compile-and-probe check on an existing folder')
+                    help='also write the folder as this zip; a bare --zip means Galaxy-Setup-<version>-windows.zip beside it ')
     args = ap.parse_args()
     global GAME
     GAME = args.game
     if args.out is None:
-        if GAME == 'totk':
-            ap.error('--out is required')
         args.out = MAIN_ROOT / 'build' / 'release' / GAMES[GAME]['name']
     out = args.out.resolve()
     if args.zip is True:
         args.zip = out.parent / f'{GAMES[GAME]["name"]}-{version()}-windows.zip'
-    if args.prove:
-        if GAME == 'dkb':
-            sys.exit('--prove needs libgalaxyrt.a, which the dkb folder does not carry (it compiles the runtime at install)')
-        prove(out)
-        return
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -772,7 +685,7 @@ def main():
     sdl = build_sdl(unpack('llvm-mingw') / f'llvm-mingw-{LLVM_VERSION}-ucrt-x86_64' / 'bin', unpack('ninja') / 'ninja.exe')
     build_bin(out, sdl)
     build_deps(out, sdl)
-    runtime_lib(out, llvm)
+    runtime_sources(out)
     build_sources(out, setup_program='Galaxy-Setup.exe')
     build_launcher(out, llvm)
     collect_licenses(out)
@@ -781,8 +694,7 @@ def main():
     sizes(out)
     if args.zip:
         write_zip(out, args.zip.resolve())
-        if GAME == 'dkb':
-            write_launcher_release(out, args.zip.resolve())
+        write_launcher_release(out, args.zip.resolve())
 
 
 if __name__ == '__main__':

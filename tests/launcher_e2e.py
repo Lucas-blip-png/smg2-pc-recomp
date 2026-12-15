@@ -57,9 +57,9 @@ def build_launcher(cc):
     sys.path.insert(0, str(REPO / 'tools'))
     import make_release
     inc = WORK / 'inc'
-    make_release.launcher_header(inc / 'launcher_text.h', 'dkb')
+    make_release.launcher_header(inc / 'launcher_text.h')
     exe = WORK / 'launcher-test.exe'
-    src = [str(s) for s in make_release.launcher_sources('dkb')]
+    src = [str(s) for s in make_release.launcher_sources()]
     subprocess.run([cc, '-O2', '-mwindows', '-municode', '-fuse-ld=lld',
                     f'-Wl,--dependent-load-flag={make_release.DEPENDENT_LOAD_FLAG}', '-DDKB_LAUNCHER_TEST', '-I', str(inc),
                     *src, '-o', str(exe)], check=True)
@@ -224,7 +224,7 @@ class Window:
         self.root.withdraw()
         layout = dataclasses.replace(layouts.find(None), root=player.base / 'versions' / running.tag,
                                      release=running.version)
-        self.app = gui.App(self.root, 'en', layout, game='bananza', check_updates=False,
+        self.app = gui.App(self.root, 'en', layout, check_updates=False,
                            launcher=Launcher(base=player.base, exe=player.exe))
         self.closed = False
 

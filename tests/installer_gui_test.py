@@ -1,14 +1,6 @@
-"""The installer window: event model, form, catalogs, cancel, a self-closing Tk run and one end-to-end run.
+"""The installer window: event model, form, catalogs, cancel and a self-closing Tk run.
 
     .venv-py314\\Scripts\\python tests\\installer_gui_test.py
-
-The end-to-end test runs the real CLI in --verify mode on a finished install (every step skips) and folds its events
-through the same code the window uses (the fixture's step keys are recomputed for the checkout under test, because the keys fingerprint recomp/, tools/ and runtime/). The install is build/inst-gui/e2e-install: hard links to build/install-test, so
-nothing there is written, except the state file and galaxy.ini, which a run rewrites and which are copied. The run hashes
-the 17 GB RomFS; it is skipped when the hash differs from the expected one in all three tries. On the developer machine
-(RAM with a bad bit) a buffered read of a file sometimes returns flipped bits from the page cache while the file on
-disk is intact (an unbuffered read of install-test's romfs.bin gives the expected hash), so such a skip is the machine,
-not the installer. It is also skipped when build/install-test is absent.
 """
 import io
 import json
@@ -28,19 +20,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from installer import layout as layouts  # noqa: E402
 from installer import state as statefile  # noqa: E402
-from installer.events import Reporter  # noqa: E402
-from installer.runner import Context  # noqa: E402
-from installer.steps import all_steps  # noqa: E402
 from installer.guilogic import (Catalog, DONE, FAILED, Form, GAME_EXE, Model, PENDING, Process, RUNNING,  # noqa: E402
                                 SKIPPED, UI_LANGUAGES, amount, describe_event, needs_legacy_warm, parse_line,
                                 parse_warm_progress, run_precompile,
                                 windows_ui_language)
 
-INSTALLED = ROOT / 'build' / 'install-test'
-FIXTURE = ROOT / 'build' / 'inst-gui' / 'e2e-install'
-COPIED = ('galaxy.ini', statefile.NAME)   # written by a run, so never linked
 START = {'type': 'start', 'release': 'r1', 'mode': 'install', 'dest': 'D:\\T', 'log': 'D:\\T.log',
-         'steps': ['check', 'extract', 'lift', 'compile', 'prepare', 'cleanup']}
+         'steps': ['check', 'dkb_data', 'lift', 'compile', 'dkb_verify', 'cleanup']}
 
 
 def fold(*events):
@@ -54,7 +40,7 @@ class ParseTest(unittest.TestCase):
     def test_bananza_info_event_appears_in_the_window_log(self):
         event = {'type': 'info', 'id': 'dkb.info.wide_layouts_skipped', 'params': {}}
         self.assertEqual(
-            describe_event(Catalog('en', 'bananza'), event),
+            describe_event(Catalog('en'), event),
             'INFO: UltraWide & 16:10 layout generation skipped by user; existing folders are preserved.')
 
     def test_event_line(self):
@@ -110,7 +96,7 @@ class ForwardTest(unittest.TestCase):
 
 class ModelTest(unittest.TestCase):
     def test_steps_follow_the_events(self):
-        m = fold(START, {'type': 'plan', 'run': ['check', 'extract'], 'skip': {'lift': 'current', 'compile': 'current'}},
+        m = fold(START, {'type': 'plan', 'run': ['check', 'dkb_data'], 'skip': {'lift': 'current', 'compile': 'current'}},
                  {'type': 'step', 'step': 'check', 'state': 'started'})
         self.assertEqual([m.states[s] for s in m.steps],
                          [RUNNING, PENDING, SKIPPED, SKIPPED, PENDING, PENDING])
@@ -118,21 +104,21 @@ class ModelTest(unittest.TestCase):
         m.apply({'type': 'step', 'step': 'check', 'state': 'done', 'seconds': 1.0})
         self.assertEqual(m.states['check'], DONE)
         self.assertIsNone(m.current)
-        m.apply({'type': 'step', 'step': 'extract', 'state': 'skipped', 'reason': 'current'})
-        self.assertEqual(m.states['extract'], SKIPPED)
+        m.apply({'type': 'step', 'step': 'dkb_data', 'state': 'skipped', 'reason': 'current'})
+        self.assertEqual(m.states['dkb_data'], SKIPPED)
 
     def test_progress_fraction(self):
-        m = fold(START, {'type': 'step', 'step': 'extract', 'state': 'started'},
-                 {'type': 'progress', 'step': 'extract', 'phase': 'copy', 'done': 5, 'total': 20, 'unit': 'bytes'})
-        self.assertEqual((m.current, m.phase, m.fraction()), ('extract', 'copy', 0.25))
-        m.apply({'type': 'progress', 'step': 'extract', 'phase': 'merge'})
+        m = fold(START, {'type': 'step', 'step': 'dkb_data', 'state': 'started'},
+                 {'type': 'progress', 'step': 'dkb_data', 'phase': 'dkb_run', 'done': 5, 'total': 20, 'unit': 'bytes'})
+        self.assertEqual((m.current, m.phase, m.fraction()), ('dkb_data', 'dkb_run', 0.25))
+        m.apply({'type': 'progress', 'step': 'dkb_data', 'phase': 'dkb_base'})
         self.assertIsNone(m.fraction())   # a phase without size is indeterminate
-        m.apply({'type': 'progress', 'step': 'extract', 'phase': 'copy', 'done': 30, 'total': 20})
+        m.apply({'type': 'progress', 'step': 'dkb_data', 'phase': 'dkb_run', 'done': 30, 'total': 20})
         self.assertEqual(m.fraction(), 1.0)
 
     def test_a_new_step_resets_progress(self):
         m = fold(START, {'type': 'progress', 'step': 'check', 'phase': 'inputs', 'done': 1, 'total': 2},
-                 {'type': 'step', 'step': 'extract', 'state': 'started'})
+                 {'type': 'step', 'step': 'dkb_data', 'state': 'started'})
         self.assertIsNone(m.phase)
         self.assertIsNone(m.fraction())
 
@@ -184,16 +170,16 @@ class ModelTest(unittest.TestCase):
 
 
 class RunStatesTest(unittest.TestCase):
-    OK = [START, {'type': 'plan', 'run': ['check', 'extract'], 'skip': {'lift': 'current', 'compile': 'current',
-                                                                     'prepare': 'current', 'cleanup': 'not_needed'}},
+    OK = [START, {'type': 'plan', 'run': ['check', 'dkb_data'], 'skip': {'lift': 'current', 'compile': 'current',
+                                                                     'dkb_verify': 'current', 'cleanup': 'not_needed'}},
           {'type': 'step', 'step': 'check', 'state': 'started'}, {'type': 'step', 'step': 'check', 'state': 'done'},
-          {'type': 'step', 'step': 'extract', 'state': 'started'}, {'type': 'step', 'step': 'extract', 'state': 'done'},
+          {'type': 'step', 'step': 'dkb_data', 'state': 'started'}, {'type': 'step', 'step': 'dkb_data', 'state': 'done'},
           {'type': 'step', 'step': 'lift', 'state': 'skipped'}, {'type': 'step', 'step': 'compile', 'state': 'skipped'},
-          {'type': 'step', 'step': 'prepare', 'state': 'skipped'}, {'type': 'step', 'step': 'cleanup', 'state': 'done'},
+          {'type': 'step', 'step': 'dkb_verify', 'state': 'skipped'}, {'type': 'step', 'step': 'cleanup', 'state': 'done'},
           {'type': 'end', 'result': 'ok', 'seconds': 1}]
     FAILED = [START, {'type': 'step', 'step': 'check', 'state': 'started'}, {'type': 'step', 'step': 'check', 'state': 'done'},
-              {'type': 'step', 'step': 'extract', 'state': 'started'},
-              {'type': 'error', 'id': 'extract.romfs_mismatch', 'step': 'extract', 'params': {}},
+              {'type': 'step', 'step': 'dkb_data', 'state': 'started'},
+              {'type': 'error', 'id': 'dkb.romfs_empty', 'step': 'dkb_data', 'params': {}},
               {'type': 'warning', 'id': 'warn.lang_needs_fonts', 'params': {'lang': 'ko'}},
               {'type': 'end', 'result': 'failed', 'seconds': 1}]
 
@@ -207,7 +193,7 @@ class RunStatesTest(unittest.TestCase):
     def test_a_new_run_keeps_nothing_of_the_failed_one(self):
         m = fold(*self.FAILED)
         m.finish(1)
-        self.assertEqual(m.states['extract'], FAILED)
+        self.assertEqual(m.states['dkb_data'], FAILED)
         for e in self.OK:   # the same model object fed a second run (the window makes a new one, but even then)
             m.apply(e)
         m.finish(0)
@@ -221,15 +207,15 @@ class FormTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
-        for name in ('base.nsp', 'upd.nsp', 'prod.keys'):
-            (self.dir / name).write_bytes(b'x')
+        for name in ('exefs', 'romfs'):
+            (self.dir / name).mkdir()
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def form(self, **kw):
-        values = dict(base=str(self.dir / 'base.nsp'), update=str(self.dir / 'upd.nsp'), keys=str(self.dir / 'prod.keys'),
-                      lang='en-US', dest=str(self.dir / 'out'))
+        values = dict(exefs=str(self.dir / 'exefs'), romfs=str(self.dir / 'romfs'), lang='en-US',
+                      dest=str(self.dir / 'out'))
         values.update(kw)
         return Form(**values)
 
@@ -237,34 +223,30 @@ class FormTest(unittest.TestCase):
         self.assertEqual(self.form().problems(), [])
 
     def test_empty_form(self):
-        self.assertEqual(Form().problems(), ['ui.need_dest', 'ui.need_base', 'ui.need_update', 'ui.need_keys',
-                                             'ui.need_lang'])
+        self.assertEqual(Form().problems(), ['ui.need_dest', 'dkb.need_exefs', 'dkb.need_romfs'])
 
-    def test_missing_files(self):
-        self.assertEqual(self.form(base=str(self.dir / 'no.nsp'), keys=str(self.dir / 'no.keys')).problems(),
-                         ['ui.missing_base', 'ui.missing_keys'])
-
-    def test_unknown_language(self):
-        self.assertEqual(self.form(lang='xx').problems(), ['ui.need_lang'])
+    def test_missing_folders(self):
+        self.assertEqual(self.form(exefs=str(self.dir / 'no'), romfs=str(self.dir / 'no')).problems(),
+                         ['dkb.need_exefs', 'dkb.need_romfs'])
 
     def test_command(self):
         cmd = self.form().command('py.exe', root=ROOT, temp=self.dir / 't', verify=True)
-        self.assertEqual(cmd[:3], ['py.exe', '-m', 'installer'])
-        for flag in ('--base', '--update', '--keys', '--lang', '--dest', '--root', '--temp', '--verify'):
+        self.assertEqual(cmd[:5], ['py.exe', '-m', 'installer', '--game', 'bananza'])
+        for flag in ('--exefs', '--romfs', '--lang', '--dest', '--root', '--temp', '--verify'):
             self.assertIn(flag, cmd)
         self.assertEqual(cmd[cmd.index('--lang') + 1], 'en-US')
 
     def test_command_renhdrum_off(self):
-        form = Form(dest=str(self.dir / 'out'), game='bananza', renhdrum='off')
+        form = Form(dest=str(self.dir / 'out'), renhdrum='off')
         cmd = form.command('py.exe')
         self.assertEqual(cmd[cmd.index('--renhdrum') + 1], 'off')
-        self.assertNotIn('--renhdrum', Form(dest=str(self.dir / 'out'), game='bananza').command('py.exe'))
+        self.assertNotIn('--renhdrum', Form(dest=str(self.dir / 'out')).command('py.exe'))
 
     def test_command_wide_layouts_off(self):
-        form = Form(dest=str(self.dir / 'out'), game='bananza', wide_layouts=False)
+        form = Form(dest=str(self.dir / 'out'), wide_layouts=False)
         cmd = form.command('py.exe')
         self.assertEqual(cmd[cmd.index('--wide-layouts') + 1], 'off')
-        default_cmd = Form(dest=str(self.dir / 'out'), game='bananza').command('py.exe')
+        default_cmd = Form(dest=str(self.dir / 'out')).command('py.exe')
         self.assertEqual(default_cmd[default_cmd.index('--wide-layouts') + 1], 'on')
 
     def test_installed_folder_needs_only_itself(self):
@@ -274,12 +256,12 @@ class FormTest(unittest.TestCase):
         self.assertTrue(form.update_mode())
         self.assertEqual(form.problems(), [])
         cmd = form.command('py.exe')
-        self.assertEqual(cmd, ['py.exe', '-m', 'installer', '--dest', str(out)])
+        self.assertEqual(cmd, ['py.exe', '-m', 'installer', '--game', 'bananza', '--dest', str(out), '--wide-layouts', 'on'])
 
     def test_installed_folder_still_checks_given_files(self):
         out = self.dir / 'out'
         statefile.save(self._mkdir(out), statefile.empty('r0'))
-        self.assertEqual(Form(dest=str(out), base=str(self.dir / 'no.nsp')).problems(), ['ui.missing_base'])
+        self.assertEqual(Form(dest=str(out), exefs=str(self.dir / 'no')).problems(), ['dkb.need_exefs'])
 
     def test_broken_state_is_a_new_install(self):
         out = self._mkdir(self.dir / 'out')
@@ -307,7 +289,7 @@ class CatalogTest(unittest.TestCase):
         cat = Catalog('en')
         ids = ['ui.' + n for n in ('title', 'start', 'cancel', 'open_folder', 'notice', 'space_one', 'space_two',
                                    'process_died', 'result_ok', 'result_failed', 'result_cancelled')]
-        ids += [f'step.{s}' for s in ('check', 'extract', 'lift', 'compile', 'prepare', 'cleanup')]
+        ids += [f'step.{s}' for s in ('check', 'dkb_data', 'lift', 'compile', 'dkb_verify', 'cleanup')]
         ids += ['ui.state_' + n for n in ('started', 'done', 'skipped', 'pending', 'running', 'failed')]
         for lang in UI_LANGUAGES:
             cat.set_language(lang)
@@ -318,12 +300,7 @@ class CatalogTest(unittest.TestCase):
             cat = Catalog(lang)
             self.assertIn(korean, cat('warn.lang_needs_fonts', lang='ko'))
             self.assertNotIn(' ko ', cat('warn.lang_needs_fonts', lang='ko'))
-            self.assertNotIn('extract', cat('state.output_changed', step='extract'))
-            for word in ('base', 'update', 'keys'):
-                self.assertIn(cat('param.input.' + word), cat('check.keys_wrong', input=word))
-            self.assertNotIn('en-US', cat('check.lang_unknown', lang='xx', known='ja, en-US'))
-        self.assertEqual(Catalog('en')('check.lang_unknown', lang='xx', known='ja, en-US'),
-                         "Unknown language 'xx'. Known: Japanese, English (US).")
+            self.assertNotIn('dkb_data', cat('state.output_changed', step='dkb_data'))
 
     def test_fallback_and_params(self):
         cat = Catalog('ru')
@@ -382,7 +359,7 @@ class RenhdrumBoxTest(unittest.TestCase):
         from unittest.mock import patch
         from installer import gui
         with patch.object(gui.bananza, 'renhdrum_platform', return_value=True):
-            app = gui.App(self.root, 'en', layouts.find(None), game='bananza')
+            app = gui.App(self.root, 'en', layouts.find(None))
             self.assertTrue(hasattr(app, 'renhdrum_box'))
             app.renhdrum_var.set(False)
             self.assertEqual(app.renhdrum_choice(), 'off')
@@ -393,7 +370,7 @@ class RenhdrumBoxTest(unittest.TestCase):
         from unittest.mock import patch
         from installer import gui
         with patch.object(gui.bananza, 'renhdrum_platform', return_value=False):
-            app = gui.App(self.root, 'en', layouts.find(None), game='bananza')
+            app = gui.App(self.root, 'en', layouts.find(None))
             self.assertFalse(hasattr(app, 'renhdrum_box'))
             self.assertEqual(app.renhdrum_choice(), '')
 
@@ -414,7 +391,7 @@ class LauncherWindowTest(unittest.TestCase):
         self.gui = gui
         self.work = tempfile.TemporaryDirectory()
         self.addCleanup(self.work.cleanup)
-        self.app = gui.App(self.root, 'en', layouts.find(None), game='bananza',
+        self.app = gui.App(self.root, 'en', layouts.find(None),
                            launcher=Launcher(base=Path(self.work.name) / 'Galaxy-Recomp'))
 
     def tearDown(self):
@@ -505,97 +482,6 @@ class SmokeTest(unittest.TestCase):
         r = subprocess.run([sys.executable, '-m', 'installer.gui', '--selftest'], cwd=ROOT, timeout=120,
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
-
-
-def make_fixture():
-    """build/inst-gui/e2e-install: links to install-test (see the module docstring), with the step keys of the state
-    set to the ones this checkout computes, so the install counts as current for it."""
-    if not (FIXTURE / statefile.NAME).is_file():
-        shutil.rmtree(FIXTURE, ignore_errors=True)
-        for folder, _dirs, files in os.walk(INSTALLED):
-            target = FIXTURE / Path(folder).relative_to(INSTALLED)
-            target.mkdir(parents=True, exist_ok=True)
-            for name in files:
-                src, dst = Path(folder) / name, target / name
-                if name in COPIED and target == FIXTURE:
-                    shutil.copy2(src, dst)
-                else:
-                    os.link(src, dst)
-    layout = layouts.find(ROOT)
-    state = statefile.load(FIXTURE)
-    options = SimpleNamespace(base=None, update=None, keys=None, lang=None)
-    ctx = Context(layout, FIXTURE, ROOT / 'build' / 'inst-gui' / 'e2e-temp', Reporter(out=io.StringIO()), options, state=state)
-    ctx.steps = all_steps()
-    ctx.plan()
-    for step_id, record in state['steps'].items():
-        record['key'] = ctx.keys[step_id]
-    statefile.save(FIXTURE, state)
-    return FIXTURE
-
-
-@unittest.skipUnless((INSTALLED / statefile.NAME).is_file(), 'build/install-test is absent')
-class EndToEndTest(unittest.TestCase):
-    @staticmethod
-    def run_cli(form, temp, tries=1):
-        """Runs the CLI in --verify mode through Process, up to `tries` times while the RomFS hash reads wrong."""
-        for attempt in range(tries):
-            p = Process(form.command(sys.executable, root=ROOT, temp=temp, verify=True), cwd=ROOT)
-            model, stray = Model(), []
-            t0, code = time.monotonic(), None
-            while code is None and time.monotonic() - t0 < 600:
-                try:
-                    line = p.lines.get(timeout=0.2)
-                except queue.Empty:
-                    line = ''
-                if line:
-                    event = parse_line(line)
-                    if event:
-                        model.apply(event)
-                    elif line.strip():
-                        stray.append(line)
-                code = p.poll()
-            p.kill()
-            model.finish(code)
-            if not any(w[0] == 'state.output_changed' for w in model.warnings):
-                break
-        return code, model, stray, time.monotonic() - t0
-
-    def test_verify_run_skips_every_step(self):
-        form = Form(dest=str(make_fixture()))
-        self.assertTrue(form.update_mode())
-        code, model, stray, elapsed = self.run_cli(form, ROOT / 'build' / 'inst-gui' / 'e2e-temp', tries=3)
-        print(f'\nend-to-end: exit {code}, result {model.result}, {elapsed:.1f} s, states {model.states}')
-        if any(w[0] == 'state.output_changed' for w in model.warnings):
-            self.skipTest('the RomFS hash read wrong three times (page cache of the faulty RAM, see the module docstring)')
-        self.assertEqual(code, 0, stray[-5:] or model.error)
-        self.assertEqual(model.result, 'ok')
-        self.assertIn(model.mode, ('resume', 'update'))
-        self.assertEqual({s: model.states[s] for s in model.steps if s not in ('check', 'cleanup')},
-                         {s: SKIPPED for s in model.steps if s not in ('check', 'cleanup')})
-        self.assertIsNotNone(model.space)
-        self.assertEqual(stray, [])
-
-    def test_cancel_during_the_check(self):
-        cmd = Form(dest=str(make_fixture())).command(sys.executable, root=ROOT, temp=ROOT / 'build' / 'inst-gui' / 'e2e-temp',
-                                                     verify=True)
-        p = Process(cmd, cwd=ROOT)
-        model, t0, code, cancelled = Model(), time.monotonic(), None, False
-        while code is None and time.monotonic() - t0 < 120:
-            try:
-                event = parse_line(p.lines.get(timeout=0.2))
-            except queue.Empty:
-                event = None
-            if event:
-                model.apply(event)
-                if event.get('phase') == 'verify_romfs' and not cancelled:
-                    cancelled = True
-                    p.cancel()
-            code = p.poll()
-        p.kill()
-        model.finish(code)
-        self.assertTrue(cancelled)
-        self.assertEqual((code, model.result), (3, 'cancelled'))
-        self.assertIsNone(model.error)
 
 
 class PrecompileTest(unittest.TestCase):

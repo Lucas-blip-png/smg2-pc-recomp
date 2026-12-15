@@ -20,7 +20,7 @@ This repository is public. Game data lives outside it and every derived file sta
   audio resampler tables in `runtime/third_party/eglantine/`. GPL-3.0-compatible code (Eden, Eglantine, yuzu and
   the like) may be copied with its header kept, a row in `THIRD_PARTY_NOTICES.md` and the upstream commit. Files that
   came from TotK Recomp keep their MIT terms (`LICENSE-MIT`); a fix meant for TotK Recomp itself must not use GPL code.
-- `tools/vendor/` stays byte-identical to upstream; Windows changes go in `tools/extract.py`.
+- `tools/vendor/` stays byte-identical to upstream.
 
 ## Code
 

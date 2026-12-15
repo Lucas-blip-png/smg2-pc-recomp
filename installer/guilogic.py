@@ -20,16 +20,14 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import ini
 from . import state as statefile
 from .events import render
 
 TEXT = Path(__file__).resolve().parent / 'text'
 UI_LANGUAGES = ('en', 'ru', 'zh')
 NUP_SEP = '|'   # between the files of the .nup field: not a character a Windows file name can hold
-STEP_ORDER = ('check', 'extract', 'lift', 'compile', 'prepare', 'cleanup')
-DKB_STEP_ORDER = ('check', 'dkb_data', 'dkb_aoc_folder', 'dkb_translator', 'lift', 'compile', 'dkb_shaders', 'dkb_wide', 'dkb_prompts',
-                  'dkb_renhdrum', 'dkb_verify', 'cleanup')
+STEP_ORDER = ('check', 'dkb_data', 'dkb_aoc_folder', 'dkb_translator', 'lift', 'compile', 'dkb_shaders', 'dkb_wide', 'dkb_prompts',
+              'dkb_renhdrum', 'dkb_verify', 'cleanup')
 # message parameter -> catalog id prefix of the names that replace its raw values
 PARAM_NAMES = {'lang': 'lang.', 'known': 'lang.', 'step': 'step.', 'input': 'param.input.'}
 LANG_RU = 0x19   # primary language id of Russian in a Windows LANGID
@@ -44,8 +42,7 @@ def load_texts(lang):
 class Catalog:
     """Window text: ids from text/<lang>.json, then text/en.json, then the id itself."""
 
-    def __init__(self, lang='en', game='totk'):
-        self.game = game
+    def __init__(self, lang='en'):
         self.english = load_texts('en')
         self.set_language(lang)
 
@@ -57,14 +54,13 @@ class Catalog:
         return id in self.texts or id in self.english
 
     def __call__(self, id, **params):
-        if self.game == 'bananza' and self.has('dkb.' + id):
+        if self.has('dkb.' + id):
             id = 'dkb.' + id
         text = self.texts.get(id) or self.english.get(id)
         if text is None:
             return id
         values = {k: self.param(k, v) for k, v in params.items()}
-        if self.game == 'bananza':
-            values['game_exe'] = 'galaxy.exe' if os.name == 'nt' else 'galaxy'
+        values['game_exe'] = 'galaxy.exe' if os.name == 'nt' else 'galaxy'
         return render({id: text}, id, values)
 
     def param(self, name, value):
@@ -125,12 +121,8 @@ def amount(cat, done, total, unit):
 
 @dataclass
 class Form:
-    base: str = ''
-    update: str = ''
-    keys: str = ''
     lang: str = ''
     dest: str = ''
-    game: str = 'totk'
     exefs: str = ''
     romfs: str = ''
     package: str = ''
@@ -140,11 +132,11 @@ class Form:
     wide_layouts: bool = True   # Bananza: build the optional UltraWide and 16:10 RomFS overlays
 
     def installed_state(self):
-        """The recorded state of the install folder (totk-install.json), or None. Never raises."""
+        """The recorded state of the install folder (galaxy-install.json), or None. Never raises."""
         if not self.dest.strip():
             return None
         try:
-            return statefile.load(Path(self.dest.strip()), 'galaxy-install.json' if self.game == 'bananza' else statefile.NAME)
+            return statefile.load(Path(self.dest.strip()), 'galaxy-install.json')
         except statefile.StateError:
             return None
 
@@ -156,52 +148,32 @@ class Form:
         return self.installed_state() is not None
 
     def problems(self):
-        """Ids of the entries that are missing or wrong, in screen order. A folder with totk-install.json needs only
-        itself; the CLI asks for the game files when it must extract again."""
+        """Ids of the entries that are missing or wrong, in screen order. A folder with galaxy-install.json needs only
+        itself."""
         found = []
         update = self.update_mode()
         if not self.dest.strip():
             found.append('ui.need_dest')
-        if self.game == 'bananza':
-            nup = self.nup.strip()
-            if nup:   # a .nup replaces both folders
-                if not all(Path(f).is_file() for f in self.nup_files()):
-                    found.append('dkb.need_nup')
-                if self.exefs.strip() or self.romfs.strip():
-                    found.append('dkb.nup_and_folders')
-            for name in ('exefs', 'romfs'):
-                value = getattr(self, name).strip()
-                if not value and not update and not nup:
-                    found.append('dkb.need_' + name)
-                elif value and not Path(value).is_dir():
-                    found.append('dkb.need_' + name)
-            if self.package.strip() and not Path(self.package.strip()).is_dir():
-                found.append('dkb.need_package')
-            return found
-        if not update:
-            for name in ('base', 'update', 'keys'):
-                value = getattr(self, name).strip()
-                if not value:
-                    found.append(f'ui.need_{name}')
-                elif not Path(value).is_file():
-                    found.append(f'ui.missing_{name}')
-            if self.lang not in ini.LANGUAGES:
-                found.append('ui.need_lang')
-        else:
-            for name in ('base', 'update', 'keys'):
-                value = getattr(self, name).strip()
-                if value and not Path(value).is_file():
-                    found.append(f'ui.missing_{name}')
+        nup = self.nup.strip()
+        if nup:   # a .nup replaces both folders
+            if not all(Path(f).is_file() for f in self.nup_files()):
+                found.append('dkb.need_nup')
+            if self.exefs.strip() or self.romfs.strip():
+                found.append('dkb.nup_and_folders')
+        for name in ('exefs', 'romfs'):
+            value = getattr(self, name).strip()
+            if not value and not update and not nup:
+                found.append('dkb.need_' + name)
+            elif value and not Path(value).is_dir():
+                found.append('dkb.need_' + name)
+        if self.package.strip() and not Path(self.package.strip()).is_dir():
+            found.append('dkb.need_package')
         return found
 
     def command(self, python, root=None, temp=None, verify=False, tools=None):
-        cmd = [str(python), '-m', 'installer']
-        fields = (('--base', self.base), ('--update', self.update), ('--keys', self.keys),
-                  ('--lang', self.lang), ('--dest', self.dest))
-        if self.game == 'bananza':
-            cmd += ['--game', 'bananza']
-            fields = (*(('--nup', f) for f in self.nup_files()), ('--exefs', self.exefs), ('--romfs', self.romfs), ('--package', self.package),
-                      ('--lang', self.lang), ('--dest', self.dest))
+        cmd = [str(python), '-m', 'installer', '--game', 'bananza']
+        fields = (*(('--nup', f) for f in self.nup_files()), ('--exefs', self.exefs), ('--romfs', self.romfs),
+                  ('--package', self.package), ('--lang', self.lang), ('--dest', self.dest))
         for flag, value in fields:
             if value.strip():
                 cmd += [flag, value.strip()]
@@ -214,17 +186,15 @@ class Form:
         # With a RomFS folder the game reads it in place; with .nup files (not .nx, which keep files in blocks) it reads
         # them in place through the map setup writes (runtime/romfs.c .nup mode).
         nups = self.nup_files()
-        if self.game == 'bananza' and self.romfs_in_place and (
+        if self.romfs_in_place and (
                 self.romfs.strip() or (nups and not any(f.strip().lower().endswith('.nx') for f in nups))):
             cmd.append('--romfs-in-place')
-        if self.game == 'bananza' and self.renhdrum:
+        if self.renhdrum:
             cmd += ['--renhdrum', self.renhdrum]
-        if self.game == 'bananza':
-            cmd += ['--wide-layouts', 'on' if self.wide_layouts else 'off']
-        if self.game == 'bananza':
-            for flag, value in (tools or {}).items():
-                if value is not None:
-                    cmd += ['--' + flag.replace('_', '-'), str(value)]
+        cmd += ['--wide-layouts', 'on' if self.wide_layouts else 'off']
+        for flag, value in (tools or {}).items():
+            if value is not None:
+                cmd += ['--' + flag.replace('_', '-'), str(value)]
         return cmd
 
 

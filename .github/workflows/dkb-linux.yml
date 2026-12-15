@@ -4,8 +4,7 @@ name: DKB Linux (compile gate + self-contained AppImage)
 # (tools/make_release_linux.py --game dkb) in the pinned container of tools/linux/Dockerfile.
 # The image is built with --stub, so it carries a runtime library compiled without a game dump; that library
 # takes the module layout from the modules.c generated at install time (tests/layout_neutral_runtime_test.py
-# keeps it that way), so the image is a CI artifact, not the by-hand release (which needs a lifted game and
-# runs --prove).
+# keeps it that way), so the image is a CI artifact, not the by-hand release (which needs a lifted game).
 
 on:
   workflow_dispatch:

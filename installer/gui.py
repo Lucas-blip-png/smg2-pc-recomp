@@ -1,6 +1,6 @@
 """The installer window: python -m installer.gui
 
-A front end over the CLI (docs/installer.md): it collects the game files, the keys file path, the game language and the
+A front end over the CLI (docs/installer.md): it collects the game files, the game language and the
 install folder, runs `python -m installer ...` as a subprocess and shows its JSON events. Decisions live in guilogic.py;
 this file only draws. The window text is in installer/text/<en|ru|zh>.json under "ui.*" and "launcher.*" ids.
 
@@ -38,7 +38,7 @@ from . import ini
 from . import layout as layouts
 from . import update
 from .runner import InstallError
-from .guilogic import (DKB_STEP_ORDER, NUP_SEP, DONE, FAILED, GAME_EXE, PENDING, RUNNING, SKIPPED, UI_LANGUAGES, Catalog, Form, Launcher, Model,
+from .guilogic import (STEP_ORDER, NUP_SEP, DONE, FAILED, GAME_EXE, PENDING, RUNNING, SKIPPED, UI_LANGUAGES, Catalog, Form, Launcher, Model,
                        Process, Settings, amount, default_dest, default_game_language, describe_event, install_state,
                        libraries_failed, parse_line, play_command, play_env, previous_version, release_page, run_precompile,
                        update_status, warm_command, windows_ui_language, _run_precompile_proc)
@@ -163,9 +163,8 @@ def open_page(url):
 
 
 class App:
-    def __init__(self, root, ui_lang, layout, run_args=None, game='totk', check_updates=False, launcher=None):
+    def __init__(self, root, ui_lang, layout, run_args=None, check_updates=False, launcher=None):
         self.root, self.layout = root, layout
-        self.game = game
         self.launcher = launcher         # a Launcher when launcher.c started the window, else None (the plain setup)
         self.settings = Settings.load(launcher.base) if launcher else Settings()
         self.offer = None                # the latest release (update.Offer) once the check answered
@@ -182,14 +181,14 @@ class App:
         self.precompile_step = ('', {})
         self.precompile_fraction = None
         self.precompile_failure = None
-        self.cat = Catalog(ui_lang, game)
-        self.model = Model(DKB_STEP_ORDER if game == 'bananza' else None)
+        self.cat = Catalog(ui_lang)
+        self.model = Model()
         self.process = None
         self.closing = False
         self.run_args = run_args or {}   # extra CLI options for tests: temp, verify
         self.log_entries = []            # events and raw lines of the run, rendered by render_log
         self.bound = []                  # (widget, option, id, params) retranslated on a language switch
-        self.vars = {n: tk.StringVar() for n in ('base', 'update', 'keys', 'nup', 'exefs', 'romfs', 'package', 'dest')}
+        self.vars = {n: tk.StringVar() for n in ('nup', 'exefs', 'romfs', 'package', 'dest')}
         self.vars['lang'] = tk.StringVar()
         self.renhdrum_var = tk.BooleanVar(value=True)   # Bananza: RenHDrum wanted (the default)
         self.renhdrum_touched = False                # ticked or cleared here: the install's record no longer sets it
@@ -384,11 +383,8 @@ class App:
         grid = ttk.Frame(f)
         grid.pack(fill='x')
         grid.columnconfigure(1, weight=1)
-        rows = (('base', 'ui.base', 'ui.pick_game'), ('update', 'ui.update', 'ui.pick_update'),
-                ('keys', 'ui.keys', 'ui.pick_keys'))
-        if self.game == 'bananza':
-            rows = (('nup', 'dkb.ui.nup', 'dkb.ui.pick_nup'), ('exefs', 'dkb.ui.exefs', 'dkb.ui.pick_exefs'),
-                    ('romfs', 'dkb.ui.romfs', 'dkb.ui.pick_romfs'), ('package', 'dkb.ui.package', 'dkb.ui.pick_package'))
+        rows = (('nup', 'dkb.ui.nup', 'dkb.ui.pick_nup'), ('exefs', 'dkb.ui.exefs', 'dkb.ui.pick_exefs'),
+                ('romfs', 'dkb.ui.romfs', 'dkb.ui.pick_romfs'), ('package', 'dkb.ui.package', 'dkb.ui.pick_package'))
         self.form_rows = {}
         for i, (name, label_id, pick_id) in enumerate(rows):
             lab = self.label(grid, label_id)
@@ -407,33 +403,27 @@ class App:
         self.label(grid, 'ui.dest').grid(row=i + 1, column=0, sticky='w', pady=4)
         ttk.Entry(grid, textvariable=self.vars['dest']).grid(row=i + 1, column=1, sticky='ew', pady=4)
         self.button(grid, 'ui.browse', self.pick_dest).grid(row=i + 1, column=2, padx=(8, 0))
-        if self.game == 'bananza':
-            box = ttk.Checkbutton(f, variable=self.in_place_var,
-                                  command=lambda: setattr(self, 'in_place_touched', True))
-            self.bind_text(box, 'text', 'dkb.ui.romfs_in_place')
-            box.pack(anchor='w', pady=(8, 0))
-        if self.game == 'bananza' and bananza.renhdrum_platform():
+        box = ttk.Checkbutton(f, variable=self.in_place_var,
+                              command=lambda: setattr(self, 'in_place_touched', True))
+        self.bind_text(box, 'text', 'dkb.ui.romfs_in_place')
+        box.pack(anchor='w', pady=(8, 0))
+        if bananza.renhdrum_platform():
             self.renhdrum_box = ttk.Checkbutton(f, variable=self.renhdrum_var,
                                                 command=lambda: setattr(self, 'renhdrum_touched', True))
             self.bind_text(self.renhdrum_box, 'text', 'dkb.ui.renhdrum')
             self.renhdrum_box.pack(anchor='w', pady=(8, 0))
-        if self.game == 'bananza':
-            self.wide_layouts_box = ttk.Checkbutton(
-                f, variable=self.wide_layouts_var,
-                command=lambda: setattr(self, 'wide_layouts_touched', True))
-            self.bind_text(self.wide_layouts_box, 'text', 'dkb.ui.wide_layouts')
-            self.wide_layouts_box.pack(anchor='w', pady=(8, 0))
+        self.wide_layouts_box = ttk.Checkbutton(
+            f, variable=self.wide_layouts_var,
+            command=lambda: setattr(self, 'wide_layouts_touched', True))
+        self.bind_text(self.wide_layouts_box, 'text', 'dkb.ui.wide_layouts')
+        self.wide_layouts_box.pack(anchor='w', pady=(8, 0))
         self.update_hint = ttk.Label(f, wraplength=620, justify='left')
         self.update_hint.pack(anchor='w', pady=(8, 0))
         # Shown once the install folder holds an installation (refresh_form): the setup window opened by the Linux
         # AppImage or the setup zip has no home screen, so the form is where the player finds it.
-        self.form_amiibo = None
-        if self.game == 'bananza':
-            self.form_amiibo = self.amiibo_row(f, lambda: self.vars['dest'].get().strip())
+        self.form_amiibo = self.amiibo_row(f, lambda: self.vars['dest'].get().strip())
         self.form_error = ttk.Label(f, style='Err.TLabel', wraplength=620, justify='left')
         self.form_error.pack(anchor='w', pady=(8, 0))
-        if self.game != 'bananza':
-            self.label(f, 'ui.keys_private', wraplength=620, justify='left').pack(anchor='w', pady=(8, 0))
         return f
 
     def build_run(self):
@@ -508,8 +498,7 @@ class App:
         self.home_text.pack(anchor='w', pady=(8, 0))
         self.home_tools = ttk.Label(f, wraplength=620, justify='left', foreground=MUTED)
         self.home_tools.pack(anchor='w', pady=(4, 0))
-        if self.game == 'bananza':
-            self.amiibo_row(f, lambda: self.settings.dest).pack(fill='x', pady=(10, 0))
+        self.amiibo_row(f, lambda: self.settings.dest).pack(fill='x', pady=(10, 0))
         self.update_box = ttk.Frame(f)
         self.update_box.pack(fill='both', expand=True, pady=(14, 0))
         self.update_text = ttk.Label(self.update_box, wraplength=620, justify='left', style='Warn.TLabel')
@@ -949,9 +938,6 @@ class App:
         """Precompile missing shader pipelines if needed, then start the built game."""
         if not dest or install_state(dest) != 'ready' or self.process or getattr(self, 'update_running', False) or self.precompile_running:
             return
-        if self.game != 'bananza':
-            self.launch_game(dest)
-            return
         self.precompile_stop.clear()
         self.precompile_running = True
         self.precompile_closing = False
@@ -985,25 +971,24 @@ class App:
     # ---- form -----------------------------------------------------------------------------------------------------
 
     def form(self):
-        return Form(base=self.vars['base'].get(), update=self.vars['update'].get(), keys=self.vars['keys'].get(),
-                    lang=self.selected_lang(), dest=self.vars['dest'].get(), game=self.game,
+        return Form(lang=self.selected_lang(), dest=self.vars['dest'].get(),
                     exefs=self.vars['exefs'].get(), romfs=self.vars['romfs'].get(), package=self.vars['package'].get(),
                     nup=self.vars['nup'].get(), renhdrum=self.renhdrum_choice(),
                     wide_layouts=self.wide_layouts_var.get(), romfs_in_place=self.in_place_var.get())
 
     def renhdrum_choice(self):
-        if self.game != 'bananza' or not bananza.renhdrum_platform():
+        if not bananza.renhdrum_platform():
             return ''
         return 'on' if self.renhdrum_var.get() else 'off'
 
     def refresh_form(self):
         form = self.form()
         state = form.installed_state()
-        if self.game == 'bananza' and not self.renhdrum_touched:
+        if not self.renhdrum_touched:
             self.renhdrum_var.set(not (state and state.get('renhdrum') == 'off'))
-        if self.game == 'bananza' and not self.wide_layouts_touched:
+        if not self.wide_layouts_touched:
             self.wide_layouts_var.set(not (state and state.get('wide_layouts') == 'off'))
-        if self.game == 'bananza' and not self.in_place_touched:
+        if not self.in_place_touched:
             self.in_place_var.set(bool(state) and bool(state.get('sources', {}).get('romfs_in_place')))
         if state is not None:
             self.update_hint.configure(text=self.cat('ui.update_mode'))
@@ -1021,23 +1006,13 @@ class App:
         self.fit()
 
     def pick_file(self, name, pick_id):
-        if self.game == 'bananza' and name == 'nup':
+        if name == 'nup':
             types = [(self.cat('dkb.ui.type_nup'), '*.nup *.nx'), (self.cat('ui.type_all'), '*.*')]
             paths = filedialog.askopenfilenames(title=self.cat(pick_id), filetypes=types)
             if paths:   # the base, the update and the add-on content may be separate files
                 self.vars[name].set(NUP_SEP.join(os.path.normpath(p) for p in paths))
             return
-        if self.game == 'bananza':
-            path = filedialog.askdirectory(title=self.cat(pick_id), mustexist=True)
-            if path:
-                self.vars[name].set(os.path.normpath(path))
-            return
-        types = [(self.cat('ui.type_game'), '*.nsp *.xci'), (self.cat('ui.type_all'), '*.*')]
-        if name == 'update':
-            types = [(self.cat('ui.type_nsp'), '*.nsp'), (self.cat('ui.type_all'), '*.*')]
-        if name == 'keys':
-            types = [(self.cat('ui.type_keys'), '*.keys'), (self.cat('ui.type_all'), '*.*')]
-        path = filedialog.askopenfilename(title=self.cat(pick_id), filetypes=types)
+        path = filedialog.askdirectory(title=self.cat(pick_id), mustexist=True)
         if path:
             self.vars[name].set(os.path.normpath(path))
 
@@ -1065,7 +1040,7 @@ class App:
         self.begin(command, self.layout.root)
 
     def begin(self, command, cwd):
-        self.model = Model(DKB_STEP_ORDER if self.game == 'bananza' else None)
+        self.model = Model()
         self.model.dest = self.vars['dest'].get().strip()
         self.clear_log()
         self.build_step_rows(self.model.steps)
@@ -1250,7 +1225,7 @@ class App:
         else:
             self.open_button.state(['disabled' if not Path(m.dest or '.').is_dir() else '!disabled'])
         self.refresh_build()
-        if result == 'ok' and self.game == 'bananza' and install_state(m.dest or '') == 'ready':
+        if result == 'ok' and install_state(m.dest or '') == 'ready':
             self.play_after.pack(side='right', padx=(0, 8))
             self.uninstall_button.pack(side='left', padx=(8, 0))
         else:
@@ -1259,7 +1234,7 @@ class App:
 
     def build_folder(self):
         """The kept work folder of the Bananza install just made, or None when there is none."""
-        if self.game != 'bananza' or not self.model.dest:
+        if not self.model.dest:
             return None
         try:
             folder = bananza.work_folder(Path(self.model.dest).resolve(), self.run_args.get('temp'), self.layout.temp)
@@ -1318,34 +1293,28 @@ class App:
 
 # ---- self test ---------------------------------------------------------------------------------------------------
 
-SAMPLE_START = {'type': 'start', 'release': 'selftest', 'mode': 'install', 'dest': 'Z:/selftest/TotK', 'log': 'D:\\log.txt',
-                'steps': ['check', 'extract', 'lift', 'compile', 'prepare', 'cleanup']}
+SAMPLE_DEST = 'Z:/selftest/Bananza'
+SAMPLE_START = {'type': 'start', 'release': 'selftest', 'mode': 'install', 'dest': SAMPLE_DEST, 'log': 'D:\\log.txt',
+                'steps': list(STEP_ORDER)}
 SAMPLE_RUN = [
     SAMPLE_START,
-    {'type': 'plan', 'run': ['check', 'extract'], 'skip': {}},
+    {'type': 'plan', 'run': ['check', 'dkb_data'], 'skip': {}},
     {'type': 'step', 'step': 'check', 'state': 'started'},
-    {'type': 'progress', 'step': 'check', 'phase': 'inputs'},
-    {'type': 'space', 'dest': 'Z:/selftest/TotK', 'need': 36_400_000_000, 'free': 210_000_000_000, 'temp': 'C:\\t',
+    {'type': 'progress', 'step': 'check', 'phase': 'dkb_base'},
+    {'type': 'space', 'dest': SAMPLE_DEST, 'need': 36_400_000_000, 'free': 210_000_000_000, 'temp': 'C:\\t',
      'temp_need': 0, 'temp_free': 0, 'same_disk': True},
     {'type': 'warning', 'id': 'warn.lang_needs_fonts', 'params': {'lang': 'ko'}},
     {'type': 'step', 'step': 'check', 'state': 'done', 'seconds': 12.0},
-    {'type': 'step', 'step': 'extract', 'state': 'started'},
-    {'type': 'progress', 'step': 'extract', 'phase': 'copy', 'done': 6_000_000_000, 'total': 16_000_000_000,
+    {'type': 'step', 'step': 'dkb_data', 'state': 'started'},
+    {'type': 'progress', 'step': 'dkb_data', 'phase': 'dkb_run', 'done': 6_000_000_000, 'total': 16_000_000_000,
      'unit': 'bytes'},
 ]
 
-
-SAMPLE_OK = [SAMPLE_START, {'type': 'plan', 'run': ['check', 'extract'], 'skip': {'lift': 'current', 'compile': 'current',
-                                                                       'prepare': 'current', 'cleanup': 'not_needed'}},
-             {'type': 'step', 'step': 'check', 'state': 'started'},
-             {'type': 'step', 'step': 'check', 'state': 'done', 'seconds': 1.0},
-             {'type': 'step', 'step': 'extract', 'state': 'started'},
-             {'type': 'step', 'step': 'extract', 'state': 'done', 'seconds': 1.0},
-             {'type': 'step', 'step': 'lift', 'state': 'skipped', 'reason': 'current'},
-             {'type': 'step', 'step': 'compile', 'state': 'skipped', 'reason': 'current'},
-             {'type': 'step', 'step': 'prepare', 'state': 'skipped', 'reason': 'current'},
-             {'type': 'step', 'step': 'cleanup', 'state': 'done', 'seconds': 0.1},
-             {'type': 'end', 'result': 'ok', 'seconds': 3}]
+# A fresh successful install completed every real stage: no pending or fictitious skipped work
+SAMPLE_OK = [SAMPLE_START, {'type': 'plan', 'run': list(STEP_ORDER), 'skip': {}},
+             *(e for step in STEP_ORDER for e in ({'type': 'step', 'step': step, 'state': 'started'},
+                                                  {'type': 'step', 'step': step, 'state': 'done', 'seconds': 1.0})),
+             {'type': 'end', 'result': 'ok', 'seconds': float(len(STEP_ORDER))}]
 
 
 def grab(root, path):
@@ -1357,28 +1326,26 @@ def grab(root, path):
     ImageGrab.grab(bbox=(x, y, x + w, y + h), all_screens=True).save(path)
 
 
-def selftest(layout, shots=None, game='totk'):
+def selftest(layout, shots=None):
     """Every screen in every language; the window closes itself. Returns 0 when nothing raised."""
     fix_tcl_paths()
     fix_dpi_awareness()
     root = tk.Tk()
     root.geometry('+60+40')
     work = tempfile.TemporaryDirectory()   # the launcher's base and a finished-looking install folder, no network
-    launcher = None
-    if game == 'bananza':
-        launcher = Launcher(base=Path(work.name) / 'Galaxy-Recomp')
-        built = Path(work.name) / 'DKB-Bananza'
-        built.mkdir()
-        (built / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
-        (built / play_command(built)[0]).write_bytes(b'')
-        Settings(dest=str(built)).save(launcher.base)
-        before = update.version_python(launcher.base / 'versions' / 'v0.0.1')   # a previous version: Go back shows
-        before.parent.mkdir(parents=True)
-        before.write_bytes(b'')
-        update.write_pointer(launcher.base, 'previous', 'v0.0.1')
-    app = App(root, 'en', layout, game=game, launcher=launcher)
+    launcher = Launcher(base=Path(work.name) / 'Galaxy-Recomp')
+    built = Path(work.name) / 'DKB-Bananza'
+    built.mkdir()
+    (built / 'galaxy-install.json').write_text(json.dumps({'format': 1, 'steps': {'dkb_verify': {}}}), encoding='utf-8')
+    (built / play_command(built)[0]).write_bytes(b'')
+    Settings(dest=str(built)).save(launcher.base)
+    before = update.version_python(launcher.base / 'versions' / 'v0.0.1')   # a previous version: Go back shows
+    before.parent.mkdir(parents=True)
+    before.write_bytes(b'')
+    update.write_pointer(launcher.base, 'previous', 'v0.0.1')
+    app = App(root, 'en', layout, launcher=launcher)
     steps, mixed = [], []
-    destination = 'Z:/selftest/Bananza' if game == 'bananza' else 'Z:/selftest/TotK'
+    destination = SAMPLE_DEST
     tools = update.Asset('0' * 64, 131 << 20, 'Galaxy-Setup-9.9.9+abc1234-windows.zip', 'Galaxy-Setup')
     offer = update.Offer('v9.9.9', '9.9.9+abc1234', 1, '## What is new\n\n- Faster loading\n- A crash fixed (#1)',
                          'https://example.invalid/v9.9.9',
@@ -1428,12 +1395,8 @@ def selftest(layout, shots=None, game='totk'):
             app.switch_language()
             tag = lang
             app.vars['dest'].set(destination)
-            app.vars['base'].set('Z:/selftest/totk.xci')
-            app.vars['update'].set('Z:/selftest/totk-1.2.1.nsp')
-            app.vars['keys'].set('Z:/selftest/prod.keys')
-            if game == 'bananza':
-                app.vars['exefs'].set('Z:/selftest/Bananza/exefs')
-                app.vars['romfs'].set('Z:/selftest/Bananza/romfs')
+            app.vars['exefs'].set('Z:/selftest/Bananza/exefs')
+            app.vars['romfs'].set('Z:/selftest/Bananza/romfs')
             app.show('form')
             app.start()   # missing files: shows the problems
             steps.append(app.form_error.cget('text'))
@@ -1442,7 +1405,7 @@ def selftest(layout, shots=None, game='totk'):
             app.clear_log()
             app.build_step_rows(app.model.steps)
             app.show('run')
-            for e in samples(SAMPLE_RUN, game):
+            for e in SAMPLE_RUN:
                 app.feed(json.dumps(e))
             app.log_open = False
             app.toggle_log()
@@ -1452,11 +1415,11 @@ def selftest(layout, shots=None, game='totk'):
                 app.ui_var.set('ru')
                 app.switch_language()
                 text = app.log.get('1.0', 'end')
-                mixed.append('Checking' in text or (game == 'totk' and 'Extracting' not in text and 'Распаковка' not in text))
+                mixed.append('Checking' in text)
                 app.ui_var.set('en')
                 app.switch_language()
             app.model = Model()
-            for e in samples(SAMPLE_OK, game):
+            for e in SAMPLE_OK:
                 app.model.apply(e)
             app.model.dest = destination
             app.model.finish(0)
@@ -1464,7 +1427,7 @@ def selftest(layout, shots=None, game='totk'):
             app.show('finish')
             shot(f'finish-ok-{tag}')
             app.model = Model()
-            for e in samples(SAMPLE_RUN[:3], game) + [{'type': 'error', 'id': 'check.disk_space', 'step': 'check',
+            for e in SAMPLE_RUN[:3] + [{'type': 'error', 'id': 'check.disk_space', 'step': 'check',
                                         'params': {'path': destination, 'need_gb': 36.4, 'free_gb': 20.1}},
                                        {'type': 'end', 'result': 'failed', 'seconds': 3}]:
                 app.model.apply(e)
@@ -1472,7 +1435,7 @@ def selftest(layout, shots=None, game='totk'):
             app.refresh_finish()
             shot(f'finish-failed-{tag}')
             app.model = Model()
-            for e in samples(SAMPLE_RUN[:3], game):
+            for e in SAMPLE_RUN[:3]:
                 app.model.apply(e)
             app.model.finish(3)
             app.refresh_finish()
@@ -1489,38 +1452,6 @@ def selftest(layout, shots=None, game='totk'):
     work.cleanup()
     ok = len(steps) == len(UI_LANGUAGES) and all(steps) and mixed == [False]
     return 0 if ok and all(screens) and (launcher is None or len(screens) == len(UI_LANGUAGES)) else 1
-
-
-def samples(events, game):
-    """Keep the same screen fixtures for both profiles, with each profile's actual step names."""
-    if game != 'bananza':
-        return events
-    mapping = {'extract': 'dkb_data', 'prepare': 'dkb_verify'}
-    result = []
-    for original in events:
-        e = dict(original)
-        if 'dest' in e:
-            e['dest'] = 'Z:/selftest/Bananza'
-        if e.get('step') in mapping:
-            e['step'] = mapping[e['step']]
-        if e['type'] == 'start':
-            e['steps'] = list(DKB_STEP_ORDER)
-            e['dest'] = 'Z:/selftest/Bananza'
-        if e['type'] == 'plan':
-            e['run'] = [mapping.get(s, s) for s in e.get('run', [])]
-            e['skip'] = {mapping.get(s, s): reason for s, reason in e.get('skip', {}).items()}
-        if e['type'] == 'progress':
-            e['phase'] = 'dkb_run' if e['step'] != 'check' else 'dkb_base'
-        result.append(e)
-    if any(e['type'] == 'end' and e.get('result') == 'ok' for e in result):
-        # A fresh successful Bananza install completed every real stage; show no pending or fictitious skipped work.
-        start = next(e for e in result if e['type'] == 'start')
-        result = [start, {'type': 'plan', 'run': list(DKB_STEP_ORDER), 'skip': {}}]
-        for step in DKB_STEP_ORDER:
-            result += [{'type': 'step', 'step': step, 'state': 'started'},
-                       {'type': 'step', 'step': step, 'state': 'done', 'seconds': 1.0}]
-        result.append({'type': 'end', 'result': 'ok', 'seconds': float(len(DKB_STEP_ORDER))})
-    return result
 
 
 def start_launcher(args, layout):
@@ -1571,7 +1502,7 @@ def play_now(dest, layout=None):
 # Options only the command-line setup takes. Galaxy-Setup.exe and the Linux AppImage start this window with their own
 # arguments, so a frontend that passes one of these gets `python -m installer` (cli.py) with the whole command line
 # instead of a window that rejects it (#402).
-CLI_OPTIONS = ('--dest', '--source', '--prepare', '--nup', '--exefs', '--romfs', '--keys', '--update', '--dlc', '--verify', '--clean',
+CLI_OPTIONS = ('--dest', '--source', '--prepare', '--nup', '--exefs', '--romfs', '--update', '--dlc', '--verify', '--clean',
                '--uninstall')
 
 
@@ -1601,7 +1532,7 @@ def main(argv=None):
     ap.add_argument('--shots', type=Path)
     ap.add_argument('--lang', choices=UI_LANGUAGES)
     ap.add_argument('--root', type=Path)
-    ap.add_argument('--game', choices=('bananza', 'totk'), default='bananza')
+    ap.add_argument('--game', choices=('bananza',), default='bananza')   # RecompLauncher and the release scripts may pass it
     for name in ('package', 'toolchain', 'deps', 'ninja', 'dll-dir', 'translator', 'dotnet'):
         ap.add_argument('--' + name, type=Path)
     ap.add_argument('--jobs', type=int, default=6)
@@ -1618,7 +1549,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     layout = layouts.find(args.root)
     if args.selftest:
-        return selftest(layout, args.shots, args.game)
+        return selftest(layout, args.shots)
     if args.play is not None:
         return play_now(args.play or (Settings.load(args.base).dest if args.base else ''), layout=layout)
     fix_tcl_paths()
@@ -1627,7 +1558,7 @@ def main(argv=None):
     root = tk.Tk()
     tools = {name: getattr(args, name) for name in ('toolchain', 'deps', 'ninja', 'dll_dir', 'translator', 'dotnet', 'jobs')}
     check = not update.disabled(args.no_update_check) and (launcher is None or Settings.load(launcher.base).check_updates)
-    app = App(root, args.lang or windows_ui_language(), layout, run_args={'tools': tools}, game=args.game,
+    app = App(root, args.lang or windows_ui_language(), layout, run_args={'tools': tools},
               check_updates=check, launcher=launcher)
     if args.package:
         app.vars['package'].set(str(args.package))
