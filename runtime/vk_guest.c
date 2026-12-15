@@ -40,6 +40,11 @@ static void drop_allocator(Cpu *c, int at, const char *name) {
 
 static void forward(Cpu *c, PFN_vkVoidFunction fn, int alloc_at, const char *name) {
     drop_allocator(c, alloc_at, name);
+    if (rt_trace & RT_TRACE_GFX) {
+        char lr[96];
+        rt_log("vk %s(%#llx, %#llx) from %s", name, (unsigned long long)arg_x(c, 0), (unsigned long long)arg_x(c, 1),
+               ldr_describe(c->x[30], lr, sizeof lr));
+    }
     ret_x(c, ((VkFn10)(void *)fn)(arg_x(c, 0), arg_x(c, 1), arg_x(c, 2), arg_x(c, 3), arg_x(c, 4), arg_x(c, 5),
                                    arg_x(c, 6), arg_x(c, 7), arg_x(c, 8), arg_x(c, 9)));
 }
@@ -66,8 +71,6 @@ FWD(vkAllocateMemory, 2)
 FWD(vkFreeMemory, 2)
 FWD(vkMapMemory, -1)
 FWD(vkUnmapMemory, -1)
-FWD(vkFlushMappedMemoryRanges, -1)
-FWD(vkInvalidateMappedMemoryRanges, -1)
 FWD(vkCreateBuffer, 2)
 FWD(vkDestroyBuffer, 2)
 FWD(vkBindBufferMemory, -1)
@@ -83,7 +86,6 @@ FWD(vkDestroyImageView, 2)
 FWD(vkCreateSampler, 2)
 FWD(vkDestroySampler, 2)
 // ---- pipelines and descriptors
-FWD(vkCreateShaderModule, 2)
 FWD(vkDestroyShaderModule, 2)
 FWD(vkCreatePipelineCache, 2)
 FWD(vkDestroyPipelineCache, 2)
@@ -99,9 +101,6 @@ FWD(vkCreateDescriptorPool, 2)
 FWD(vkDestroyDescriptorPool, 2)
 FWD(vkAllocateDescriptorSets, -1)
 FWD(vkFreeDescriptorSets, -1)
-FWD(vkUpdateDescriptorSets, -1)
-FWD(vkCreateRenderPass, 2)
-FWD(vkDestroyRenderPass, 2)
 FWD(vkCreateFramebuffer, 2)
 FWD(vkDestroyFramebuffer, 2)
 // ---- synchronization and queries
@@ -120,15 +119,11 @@ FWD(vkCreateCommandPool, 2)
 FWD(vkDestroyCommandPool, 2)
 FWD(vkAllocateCommandBuffers, -1)
 FWD(vkFreeCommandBuffers, -1)
-FWD(vkBeginCommandBuffer, -1)
 FWD(vkEndCommandBuffer, -1)
 FWD(vkResetCommandBuffer, -1)
 FWD(vkCmdBeginQuery, -1)
 FWD(vkCmdEndQuery, -1)
-FWD(vkCmdResetQueryPool, -1)
 FWD(vkCmdWriteTimestamp, -1)
-FWD(vkCmdBeginRenderPass, -1)
-FWD(vkCmdEndRenderPass, -1)
 FWD(vkCmdBindPipeline, -1)
 FWD(vkCmdBindDescriptorSets, -1)
 FWD(vkCmdBindIndexBuffer, -1)
@@ -138,9 +133,385 @@ FWD(vkCmdSetViewport, -1)
 FWD(vkCmdSetScissor, -1)
 FWD(vkCmdDraw, -1)
 FWD(vkCmdDrawIndexed, -1)
-FWD(vkCmdCopyImage, -1)
-FWD(vkCmdCopyImageToBuffer, -1)
 #undef FWD
+
+// ---- shader modules
+// The game's SPIR-V (56 modules in main's rodata, compiled for the Switch's NVIDIA driver) breaks two layout rules
+// that driver did not check:
+//   - ArrayStride on a structure member whose type is an array: the decoration moves to that array type, where
+//     Vulkan wants it (a type that has one already keeps its own);
+//   - a matrix member of a push-constant or uniform block without RowMajor or ColMajor: ColMajor is added, GLSL's
+//     default, which is what the NVIDIA driver assumed.
+// Returns a malloc'd fixed copy and its word count, or NULL when the module needs nothing.
+enum { SPV_DECORATE = 71, SPV_MEMBER_DECORATE = 72, SPV_TYPE_MATRIX = 24, SPV_TYPE_ARRAY = 28, SPV_TYPE_STRUCT = 30,
+       SPV_ROW_MAJOR = 4, SPV_COL_MAJOR = 5, SPV_ARRAY_STRIDE = 6 };
+
+uint32_t *spirv_fix_layout(const uint32_t *w, size_t n, size_t *out_n) {
+    if (n < 5 || w[0] != 0x07230203) return NULL;
+    uint32_t bound = w[3];
+    if (bound > (1u << 22)) return NULL;
+    // per id: 1 matrix, 2 array of matrices, 4 another array; structs' members whose type is one of those and that carry no major order
+    uint8_t *kind = calloc(bound, 1);
+    if (!kind) return NULL;
+    size_t drop = 0, annot_end = 5, nfix = 0, cap = 0, nmove = 0;
+    struct { uint32_t s, m; } *fix = NULL;
+    struct { uint32_t s, m, stride, type; } move[16];
+    uint32_t *stride_of = calloc(bound, sizeof *stride_of);   // array type id -> its ArrayStride (0: none)
+    if (!stride_of) { free(kind); return NULL; }
+    for (size_t i = 5; i < n;) {
+        uint32_t len = w[i] >> 16, op = w[i] & 0xffff;
+        if (!len || i + len > n) { free(kind); free(fix); return NULL; }
+        if (op == SPV_DECORATE || op == SPV_MEMBER_DECORATE) annot_end = i + len;
+        if (op == SPV_MEMBER_DECORATE && len >= 5 && w[i + 3] == SPV_ARRAY_STRIDE) {
+            drop++;
+            if (nmove < 16) move[nmove].s = w[i + 1], move[nmove].m = w[i + 2], move[nmove].type = 0,
+                            move[nmove++].stride = w[i + 4];
+        }
+        if (op == SPV_DECORATE && len >= 4 && w[i + 2] == SPV_ARRAY_STRIDE && w[i + 1] < bound)
+            stride_of[w[i + 1]] = w[i + 3];
+        if (op == SPV_TYPE_MATRIX && len >= 2 && w[i + 1] < bound) kind[w[i + 1]] = 1;
+        if (op == SPV_TYPE_ARRAY && len >= 3 && w[i + 1] < bound && w[i + 2] < bound)
+            kind[w[i + 1]] = (kind[w[i + 2]] & 3) ? 2 : 4;
+        if (op == SPV_TYPE_STRUCT)
+            for (size_t v = 0; v < nmove; v++)
+                if (move[v].s == w[i + 1] && move[v].m + 2 < len) move[v].type = w[i + 2 + move[v].m];
+        if (op == SPV_TYPE_STRUCT)
+            for (uint32_t m = 0; m + 2 < len; m++) {
+                uint32_t t = w[i + 2 + m];
+                if (t >= bound || !(kind[t] & 3)) continue;
+                int has = 0;   // a RowMajor/ColMajor already on (struct, m)? annotations come before types
+                for (size_t j = 5; j < annot_end && !has;) {
+                    uint32_t l2 = w[j] >> 16;
+                    if ((w[j] & 0xffff) == SPV_MEMBER_DECORATE && l2 >= 4 && w[j + 1] == w[i + 1] && w[j + 2] == m &&
+                        (w[j + 3] == SPV_ROW_MAJOR || w[j + 3] == SPV_COL_MAJOR))
+                        has = 1;
+                    j += l2 ? l2 : 1;
+                }
+                if (has) continue;
+                if (nfix == cap) {
+                    cap = cap ? cap * 2 : 8;
+                    void *g = realloc(fix, cap * sizeof *fix);
+                    if (!g) { free(kind); free(fix); return NULL; }
+                    fix = g;
+                }
+                fix[nfix].s = w[i + 1], fix[nfix++].m = m;
+            }
+        i += len;
+    }
+    size_t nadd = 0;   // moved strides that land on an array type without one
+    for (size_t v = 0; v < nmove; v++) {
+        uint32_t ty = move[v].type;
+        if (ty && ty < bound && (kind[ty] & 6) && !stride_of[ty]) stride_of[ty] = move[v].stride, move[nadd++] = move[v];
+    }
+    free(kind);
+    free(stride_of);
+    if ((!drop && !nfix) || annot_end == 5) { free(fix); return NULL; }   // no annotation section to extend
+    uint32_t *o = malloc((n + 4 * nfix + 4 * nadd) * sizeof *o);
+    if (!o) { free(fix); return NULL; }
+    size_t k = 0;
+    memcpy(o, w, 5 * sizeof *o), k = 5;
+    for (size_t i = 5; i < n;) {
+        uint32_t len = w[i] >> 16, op = w[i] & 0xffff;
+        if (!(op == SPV_MEMBER_DECORATE && len >= 4 && w[i + 3] == SPV_ARRAY_STRIDE))
+            memcpy(o + k, w + i, len * sizeof *o), k += len;
+        i += len;
+        if (i == annot_end) {
+            for (size_t f = 0; f < nfix; f++) {
+                o[k++] = 4u << 16 | SPV_MEMBER_DECORATE;
+                o[k++] = fix[f].s, o[k++] = fix[f].m, o[k++] = SPV_COL_MAJOR;
+            }
+            for (size_t v = 0; v < nadd; v++) {
+                o[k++] = 4u << 16 | SPV_DECORATE;
+                o[k++] = move[v].type, o[k++] = SPV_ARRAY_STRIDE, o[k++] = move[v].stride;
+            }
+        }
+    }
+    free(fix);
+    *out_n = k;
+    return o;
+}
+
+// Dual-source blending: the game's fragment shaders write the second blend source as an output at Location 1, which
+// the Switch's NVIDIA driver took as source 1. Vulkan takes source 1 only from Location 0 with Index 1, so a fragment
+// module's Output variables at Location 1 move there (an Index 1 decoration is added). Every render pass of the game
+// has one color attachment, so a Location 1 output never fed a second attachment. Edits w in place; returns the
+// words to add after the annotations (one OpDecorate per moved variable, at most max/4) in add.
+enum { SPV_ENTRY_POINT = 15, SPV_VARIABLE = 59, SPV_LOCATION = 30, SPV_INDEX = 32, SPV_MODEL_FRAGMENT = 4,
+       SPV_STORAGE_OUTPUT = 3 };
+
+static size_t spirv_fix_dual_src(uint32_t *w, size_t n, uint32_t *add, size_t max) {
+    int frag = 0;
+    for (size_t i = 5; i < n && !frag;) {
+        uint32_t len = w[i] >> 16;
+        if (!len) return 0;
+        frag = (w[i] & 0xffff) == SPV_ENTRY_POINT && len >= 2 && w[i + 1] == SPV_MODEL_FRAGMENT;
+        i += len;
+    }
+    if (!frag) return 0;
+    size_t k = 0;
+    for (size_t i = 5; i < n;) {
+        uint32_t len = w[i] >> 16;
+        if ((w[i] & 0xffff) == SPV_DECORATE && len == 4 && w[i + 2] == SPV_LOCATION && w[i + 3] == 1 && k + 4 <= max) {
+            uint32_t id = w[i + 1];
+            for (size_t j = i; j < n;) {   // an Output variable? (variables come after the annotations)
+                uint32_t l2 = w[j] >> 16;
+                if ((w[j] & 0xffff) == SPV_VARIABLE && l2 >= 4 && w[j + 2] == id) {
+                    if (w[j + 3] == SPV_STORAGE_OUTPUT) {
+                        w[i + 3] = 0;
+                        add[k++] = 4u << 16 | SPV_DECORATE, add[k++] = id, add[k++] = SPV_INDEX, add[k++] = 1;
+                    }
+                    break;
+                }
+                j += l2 ? l2 : 1;
+            }
+        }
+        i += len ? len : 1;
+    }
+    return k;
+}
+
+// VkResult vkCreateShaderModule(device, pCreateInfo, pAllocator, pShaderModule)
+static void ov_create_shader_module(Cpu *c) {
+    const VkShaderModuleCreateInfo *ci = arg_p(c, 1);
+    size_t n = 0;
+    uint32_t *fixed = spirv_fix_layout(ci->pCode, ci->codeSize / 4, &n);
+    if (!fixed && ci->codeSize >= 20 && (fixed = malloc(ci->codeSize))) memcpy(fixed, ci->pCode, ci->codeSize), n = ci->codeSize / 4;
+    if (fixed) {   // the dual-source decorations go right after the last annotation
+        uint32_t add[16];
+        size_t na = spirv_fix_dual_src(fixed, n, add, 16), at = 0;
+        for (size_t i = 5; na && i < n;) {
+            uint32_t len = fixed[i] >> 16, op = fixed[i] & 0xffff;
+            if (!len) { na = 0; break; }
+            if (op == SPV_DECORATE || op == SPV_MEMBER_DECORATE) at = i + len;
+            i += len;
+        }
+        uint32_t *g = na && at ? realloc(fixed, (n + na) * 4) : NULL;
+        if (g) {
+            fixed = g;
+            memmove(fixed + at + na, fixed + at, (n - at) * 4);
+            memcpy(fixed + at, add, na * 4);
+            n += na;
+        }
+    }
+    VkShaderModuleCreateInfo fc = *ci;
+    if (fixed) fc.pCode = fixed, fc.codeSize = n * 4;
+    VkResult r = vkCreateShaderModule(arg_p(c, 0), &fc, NULL, arg_p(c, 3));
+    free(fixed);
+    ret_x(c, (uint64_t)(int64_t)r);
+}
+HOST_OVERRIDE("vkCreateShaderModule", ov_create_shader_module);
+
+// ---- render passes and image layouts
+// The game was written for the Switch's NVIDIA driver, which ignores image layouts and lets transfers run inside a
+// render pass. Two fixes make its command buffers valid Vulkan:
+//   - Every image layout it names (render pass attachments and references, barriers, copies, descriptors) becomes
+//     GENERAL; UNDEFINED and PREINITIALIZED, which only say the old contents go, stay. Its render passes name fixed
+//     layouts (SHADER_READ_ONLY in and out, COLOR_ATTACHMENT in and PRESENT_SRC out...) that disagree from pass to
+//     pass, and it submits command buffers in another order than it records them, so no transition recorded here
+//     could know the layout an image is in when the GPU reaches it; in GENERAL that question goes away. Desktop
+//     NVIDIA keeps the same compression in GENERAL (what VK_KHR_unified_image_layouts reports).
+//   - Hagi records copies (its EFB copies), query pool resets and barriers while a render pass is open. Such a
+//     command ends the render pass, runs, and the render pass resumes in a "resume" twin of it: the same attachments
+//     with loadOp LOAD, so the pixels drawn so far are kept. Pipeline, descriptor and dynamic state belong to the
+//     command buffer and survive the break. Only single-subpass passes are split.
+// ponytail: fixed open-addressing tables; a full table stops the split for new objects, never the game.
+#define MAX_ATT 8
+
+typedef struct { uint64_t pass, resume; } PassInfo;   // resume: the twin's slot + 1
+typedef struct {
+    uint64_t cb;
+    int active;
+    int resume;   // slot in passes[] of the twin of the open render pass, -1 for none
+    uint64_t fb;
+    VkRect2D area;
+    VkSubpassContents contents;
+} OpenPass;
+
+static PassInfo passes[1024];
+static OpenPass open_rp[256];
+#define COUNT(a) (uint32_t)(sizeof(a) / sizeof((a)[0]))
+
+static uint32_t slot_hash(uint64_t key, uint32_t n) { return (uint32_t)((key >> 3) * 0x9E3779B97F4A7C15ull >> 40) % n; }
+
+// The slot of key in a table whose entries start with their uint64_t key; insert claims a free one. -1: absent/full.
+static int probe(void *base, size_t stride, uint32_t n, uint64_t key, int insert) {
+    if (!key) return -1;
+    uint32_t h = slot_hash(key, n);
+    for (uint32_t k = 0; k < n; k++, h = (h + 1) % n) {
+        uint64_t *slot = (uint64_t *)((char *)base + (size_t)h * stride);
+        uint64_t cur = __atomic_load_n(slot, __ATOMIC_ACQUIRE);
+        if (cur == key) return (int)h;
+        if (cur) continue;
+        if (!insert) return -1;
+        if (__atomic_compare_exchange_n(slot, &cur, key, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE) || cur == key)
+            return (int)h;
+    }
+    return -1;
+}
+#define PROBE(table, key, insert) probe(table, sizeof(table)[0], COUNT(table), (uint64_t)(key), insert)
+
+static VkImageLayout general(VkImageLayout l) {
+    return l == VK_IMAGE_LAYOUT_UNDEFINED || l == VK_IMAGE_LAYOUT_PREINITIALIZED ? l : VK_IMAGE_LAYOUT_GENERAL;
+}
+
+// VkResult vkCreateRenderPass(device, pCreateInfo, pAllocator, pRenderPass): layouts made GENERAL; also makes the
+// resume twin.
+static void ov_create_render_pass(Cpu *c) {
+    VkDevice dev = arg_p(c, 0);
+    const VkRenderPassCreateInfo *in = arg_p(c, 1);
+    VkRenderPass *out = arg_p(c, 3);
+    if (in->attachmentCount > MAX_ATT || in->subpassCount > 4) {
+        rt_log("vk guest: a render pass with %u attachments and %u subpasses keeps its layouts", in->attachmentCount,
+               in->subpassCount);
+        ret_x(c, (uint64_t)(int64_t)vkCreateRenderPass(dev, in, NULL, out));
+        return;
+    }
+    VkAttachmentDescription at[MAX_ATT];
+    VkSubpassDescription sp[4];
+    VkAttachmentReference refs[4][3 * MAX_ATT + 1];
+    for (uint32_t i = 0; i < in->attachmentCount; i++) {
+        at[i] = in->pAttachments[i];
+        at[i].initialLayout = general(at[i].initialLayout), at[i].finalLayout = general(at[i].finalLayout);
+    }
+    for (uint32_t s = 0; s < in->subpassCount; s++) {
+        sp[s] = in->pSubpasses[s];
+        uint32_t k = 0;
+#define REFS(field, n)                                                                                                 \
+    if (sp[s].field && (n) <= MAX_ATT) {                                                                               \
+        for (uint32_t i = 0; i < (n); i++) refs[s][k + i] = sp[s].field[i], refs[s][k + i].layout = general(refs[s][k + i].layout); \
+        sp[s].field = &refs[s][k], k += (n);                                                                           \
+    }
+        REFS(pInputAttachments, sp[s].inputAttachmentCount)
+        REFS(pColorAttachments, sp[s].colorAttachmentCount)
+        REFS(pResolveAttachments, sp[s].colorAttachmentCount)
+        REFS(pDepthStencilAttachment, 1u)
+#undef REFS
+    }
+    VkRenderPassCreateInfo ci = *in;
+    ci.pAttachments = at, ci.pSubpasses = sp;
+    VkResult r = vkCreateRenderPass(dev, &ci, NULL, out);
+    int s = r == VK_SUCCESS ? PROBE(passes, *out, 1) : -1;
+    if (s >= 0) passes[s].resume = 0;
+    if (s >= 0 && ci.subpassCount == 1) {
+        for (uint32_t i = 0; i < ci.attachmentCount; i++) {
+            at[i].loadOp = at[i].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+            at[i].initialLayout = at[i].finalLayout;
+        }
+        VkRenderPass resume;
+        if (vkCreateRenderPass(dev, &ci, NULL, &resume) == VK_SUCCESS) {
+            int t = PROBE(passes, resume, 1);
+            if (t >= 0) passes[t].resume = 0, __atomic_store_n(&passes[s].resume, (uint64_t)t + 1, __ATOMIC_RELEASE);
+            else vkDestroyRenderPass(dev, resume, NULL);
+        }
+    }
+    ret_x(c, (uint64_t)(int64_t)r);
+}
+HOST_OVERRIDE("vkCreateRenderPass", ov_create_render_pass);
+
+// void vkDestroyRenderPass(device, renderPass, pAllocator)
+static void ov_destroy_render_pass(Cpu *c) {
+    VkDevice dev = arg_p(c, 0);
+    VkRenderPass pass = (VkRenderPass)arg_x(c, 1);
+    int s = PROBE(passes, pass, 0);
+    if (s >= 0) {
+        uint64_t t = __atomic_exchange_n(&passes[s].resume, 0, __ATOMIC_ACQ_REL);
+        if (t) vkDestroyRenderPass(dev, (VkRenderPass)passes[t - 1].pass, NULL);
+    }
+    vkDestroyRenderPass(dev, pass, NULL);
+}
+HOST_OVERRIDE("vkDestroyRenderPass", ov_destroy_render_pass);
+
+// VkResult vkBeginCommandBuffer(cb, pBeginInfo): a new recording has no render pass open.
+static void ov_begin_command_buffer(Cpu *c) {
+    int s = PROBE(open_rp, arg_p(c, 0), 0);
+    if (s >= 0) open_rp[s].active = 0;
+    ret_x(c, (uint64_t)(int64_t)vkBeginCommandBuffer(arg_p(c, 0), arg_p(c, 1)));
+}
+HOST_OVERRIDE("vkBeginCommandBuffer", ov_begin_command_buffer);
+
+// void vkCmdBeginRenderPass(cb, pRenderPassBegin, contents)
+static void ov_cmd_begin_render_pass(Cpu *c) {
+    VkCommandBuffer cb = arg_p(c, 0);
+    const VkRenderPassBeginInfo *bi = arg_p(c, 1);
+    VkSubpassContents contents = (VkSubpassContents)arg_x(c, 2);
+    int ps = PROBE(passes, bi->renderPass, 0), s = PROBE(open_rp, cb, 1);
+    if (s >= 0) {
+        open_rp[s].resume = ps >= 0 ? (int)__atomic_load_n(&passes[ps].resume, __ATOMIC_ACQUIRE) - 1 : -1;
+        open_rp[s].fb = (uint64_t)bi->framebuffer;
+        open_rp[s].area = bi->renderArea;
+        open_rp[s].contents = contents;
+        open_rp[s].active = 1;
+    }
+    vkCmdBeginRenderPass(cb, bi, contents);
+}
+HOST_OVERRIDE("vkCmdBeginRenderPass", ov_cmd_begin_render_pass);
+
+// void vkCmdEndRenderPass(cb)
+static void ov_cmd_end_render_pass(Cpu *c) {
+    int s = PROBE(open_rp, arg_p(c, 0), 0);
+    if (s >= 0) open_rp[s].active = 0;
+    vkCmdEndRenderPass(arg_p(c, 0));
+}
+HOST_OVERRIDE("vkCmdEndRenderPass", ov_cmd_end_render_pass);
+
+// Ends cb's open render pass if it has a resume twin; returns the slot to resume, or -1.
+static int rp_pause(VkCommandBuffer cb) {
+    int s = PROBE(open_rp, cb, 0);
+    if (s < 0 || !open_rp[s].active || open_rp[s].resume < 0) return -1;
+    vkCmdEndRenderPass(cb);
+    open_rp[s].active = 0;
+    return s;
+}
+
+static void rp_resume(VkCommandBuffer cb, int s) {
+    if (s < 0) return;
+    int t = open_rp[s].resume;
+    VkRenderPassBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+                                .renderPass = (VkRenderPass)passes[t].pass,
+                                .framebuffer = (VkFramebuffer)open_rp[s].fb, .renderArea = open_rp[s].area};
+    int u = (int)__atomic_load_n(&passes[t].resume, __ATOMIC_ACQUIRE) - 1;
+    open_rp[s].resume = u >= 0 ? u : t;   // the twin resumes itself
+    open_rp[s].active = 1;
+    vkCmdBeginRenderPass(cb, &bi, open_rp[s].contents);
+}
+
+// A transfer or reset command, run outside the render pass; the arguments at l1 and l2 (0: none) are image layouts.
+#define FWD_OUTSIDE(name, l1, l2)                                                                                      \
+    static void ov_##name(Cpu *c) {                                                                                    \
+        VkCommandBuffer cb = arg_p(c, 0);                                                                              \
+        if (l1) c->x[l1] = general((VkImageLayout)c->x[l1]);                                                           \
+        if (l2) c->x[l2] = general((VkImageLayout)c->x[l2]);                                                           \
+        int s = rp_pause(cb);                                                                                          \
+        forward(c, (PFN_vkVoidFunction)name, -1, #name);                                                               \
+        rp_resume(cb, s);                                                                                              \
+    }                                                                                                                  \
+    HOST_OVERRIDE(#name, ov_##name);
+FWD_OUTSIDE(vkCmdCopyImage, 2, 4)
+FWD_OUTSIDE(vkCmdCopyImageToBuffer, 2, 0)
+FWD_OUTSIDE(vkCmdResetQueryPool, 0, 0)
+#undef FWD_OUTSIDE
+
+// void vkUpdateDescriptorSets(device, writeCount, pWrites, copyCount, pCopies): image layouts made GENERAL, also
+// PREINITIALIZED ones (Hagi names a fresh texture's layout; its barrier moves the image to GENERAL before any read).
+static void ov_update_descriptor_sets(Cpu *c) {
+    uint32_t n = (uint32_t)arg_x(c, 1);
+    const VkWriteDescriptorSet *in = arg_p(c, 2);
+    uint32_t total = 0;
+    for (uint32_t i = 0; i < n; i++) total += in[i].pImageInfo ? in[i].descriptorCount : 0;
+    VkWriteDescriptorSet *w = malloc(n * sizeof *w + total * sizeof(VkDescriptorImageInfo) + 1);
+    if (!w) rt_fatal("vk guest: out of memory for descriptor writes");
+    VkDescriptorImageInfo *ii = (VkDescriptorImageInfo *)(w + n);
+    for (uint32_t i = 0; i < n; i++) {
+        w[i] = in[i];
+        if (!in[i].pImageInfo) continue;
+        for (uint32_t k = 0; k < in[i].descriptorCount; k++)
+            ii[k] = in[i].pImageInfo[k], ii[k].imageLayout = VK_IMAGE_LAYOUT_GENERAL;   // the image is in GENERAL by the time it is read
+        w[i].pImageInfo = ii, ii += in[i].descriptorCount;
+    }
+    vkUpdateDescriptorSets(arg_p(c, 0), n, w, (uint32_t)arg_x(c, 3), arg_p(c, 4));
+    free(w);
+}
+HOST_OVERRIDE("vkUpdateDescriptorSets", ov_update_descriptor_sets);
 
 // ---- the virtual swapchain
 // The game's device, its one queue and the window's surface and real swapchain. The queue is shared by the game's
@@ -265,8 +636,22 @@ static void ov_surface_formats(Cpu *c) {
     ret_x(c, (uint64_t)(int64_t)(n < total ? VK_INCOMPLETE : VK_SUCCESS));
 }
 
+// The layout the game's swapchain images start in: its first render passes on them take them from
+// SHADER_READ_ONLY_OPTIMAL. After that the blit reads each image from its followed layout and returns it there.
+#define GAME_IMAGE_LAYOUT VK_IMAGE_LAYOUT_GENERAL   // see "render passes and image layouts"
+
+static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImageLayout to, VkAccessFlags src_access,
+                    VkAccessFlags dst_access, VkPipelineStageFlags src, VkPipelineStageFlags dst) {
+    VkImageMemoryBarrier b = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER, .srcAccessMask = src_access,
+                              .dstAccessMask = dst_access, .oldLayout = from, .newLayout = to,
+                              .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                              .image = img, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+    vkCmdPipelineBarrier(cb, src, dst, 0, 0, NULL, 0, NULL, 1, &b);
+}
+
 // VkResult vkCreateSwapchainKHR(VkDevice, const VkSwapchainCreateInfoKHR *, const VkAllocationCallbacks *,
-// VkSwapchainKHR *): plain images of the asked format, extent and usage (plus transfer source for the blit). The
+// VkSwapchainKHR *): plain images of the asked format, extent and usage (plus transfer source for the blit and
+// sampled, which GAME_IMAGE_LAYOUT needs), moved to GAME_IMAGE_LAYOUT. The
 // handle is the GuestSwap's address; the game never passes it to the driver itself.
 static void ov_create_swapchain(Cpu *c) {
     drop_allocator(c, 2, "vkCreateSwapchainKHR");
@@ -285,7 +670,7 @@ static void ov_create_swapchain(Cpu *c) {
             .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, .imageType = VK_IMAGE_TYPE_2D, .format = in->imageFormat,
             .extent = {in->imageExtent.width, in->imageExtent.height, 1}, .mipLevels = 1,
             .arrayLayers = in->imageArrayLayers, .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL,
-            .usage = in->imageUsage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+            .usage = in->imageUsage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED};
         check(vkCreateImage(dev, &ic, NULL, &s->img[i]), "a swapchain image");
         VkMemoryRequirements mr;
@@ -299,6 +684,19 @@ static void ov_create_swapchain(Cpu *c) {
         VkSemaphoreCreateInfo si = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
         check(vkCreateSemaphore(dev, &si, NULL, &s->acquired[i]), "a semaphore");
     }
+    VkCommandBuffer cb = s->cmd[0];
+    VkCommandBufferBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+                                   .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+    check(vkResetFences(dev, 1, &s->done[0]), "resetting a fence");
+    check(vkBeginCommandBuffer(cb, &bi), "beginning the swapchain setup");
+    for (uint32_t i = 0; i < s->n; i++)
+        barrier(cb, s->img[i], VK_IMAGE_LAYOUT_UNDEFINED, GAME_IMAGE_LAYOUT, 0, VK_ACCESS_SHADER_READ_BIT,
+                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    check(vkEndCommandBuffer(cb), "ending the swapchain setup");
+    VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &cb};
+    plat_mutex_lock(&G.qlock);
+    check(vkQueueSubmit(G.queue, 1, &si, s->done[0]), "submitting the swapchain setup");
+    plat_mutex_unlock(&G.qlock);
     rt_log("vk guest: game swapchain %ux%u, %u images, format %d, usage %#x", in->imageExtent.width,
            in->imageExtent.height, s->n, (int)in->imageFormat, (unsigned)in->imageUsage);
     *out = (VkSwapchainKHR)(uintptr_t)s;
@@ -357,14 +755,6 @@ static void ov_acquire(Cpu *c) {
     ret_x(c, VK_SUCCESS);
 }
 
-static void barrier(VkCommandBuffer cb, VkImage img, VkImageLayout from, VkImageLayout to, VkAccessFlags src_access,
-                    VkAccessFlags dst_access, VkPipelineStageFlags src, VkPipelineStageFlags dst) {
-    VkImageMemoryBarrier b = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER, .srcAccessMask = src_access,
-                              .dstAccessMask = dst_access, .oldLayout = from, .newLayout = to,
-                              .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                              .image = img, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
-    vkCmdPipelineBarrier(cb, src, dst, 0, 0, NULL, 0, NULL, 1, &b);
-}
 
 // One present of image i of s: after the game's semaphores, its image (in PRESENT_SRC, where the game's last pass
 // left it) is blitted, letterboxed, into an acquired image of the window's swapchain, which is then presented. With no
@@ -389,7 +779,8 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
     check(vkBeginCommandBuffer(cb, &bi), "beginning the blit");
     if (show) {
         VkImage dst = G.real_img[ri];
-        barrier(cb, s->img[i], VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        VkImageLayout game = GAME_IMAGE_LAYOUT;
+        barrier(cb, s->img[i], game, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                 VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_PIPELINE_STAGE_TRANSFER_BIT);
@@ -411,7 +802,7 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
             .dstOffsets = {{rect[0], rect[1], 0}, {rect[0] + rect[2], rect[1] + rect[3], 1}}};
         vkCmdBlitImage(cb, s->img[i], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                        1, &blit, VK_FILTER_LINEAR);
-        barrier(cb, s->img[i], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+        barrier(cb, s->img[i], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, game,
                 VK_ACCESS_TRANSFER_READ_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         barrier(cb, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                 VK_ACCESS_TRANSFER_WRITE_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
@@ -479,6 +870,38 @@ HOST_OVERRIDE("vkQueuePresentKHR", ov_queue_present);
 HOST_OVERRIDE("vkQueueSubmit", ov_queue_submit);
 HOST_OVERRIDE("vkDestroySurfaceKHR", ov_destroy_surface);
 
+// ---- mapped memory ranges
+// VkResult vkFlushMappedMemoryRanges / vkInvalidateMappedMemoryRanges(device, count, pRanges): the game flushes exact
+// byte ranges (1500, 1596 bytes), which Vulkan wants in whole nonCoherentAtomSize units. Each range starts at its atom
+// and runs to the end of the mapping (VK_WHOLE_SIZE), which covers the bytes asked for.
+static void map_ranges(Cpu *c, VkResult (VKAPI_PTR *fn)(VkDevice, uint32_t, const VkMappedMemoryRange *)) {
+    static VkDeviceSize atom;
+    if (!atom) {
+        VkPhysicalDeviceProperties pp;
+        vkGetPhysicalDeviceProperties(G.pd, &pp);
+        atom = pp.limits.nonCoherentAtomSize ? pp.limits.nonCoherentAtomSize : 1;
+    }
+    uint32_t n = (uint32_t)arg_x(c, 1);
+    const VkMappedMemoryRange *in = arg_p(c, 2);
+    VkMappedMemoryRange r[16];
+    VkResult res = VK_SUCCESS;
+    for (uint32_t done = 0; done < n && res == VK_SUCCESS;) {
+        uint32_t k = n - done < 16 ? n - done : 16;
+        for (uint32_t i = 0; i < k; i++) {
+            r[i] = in[done + i];
+            r[i].offset -= r[i].offset % atom;
+            r[i].size = VK_WHOLE_SIZE;
+        }
+        res = fn(arg_p(c, 0), k, r);
+        done += k;
+    }
+    ret_x(c, (uint64_t)(int64_t)res);
+}
+static void ov_flush_ranges(Cpu *c) { map_ranges(c, vkFlushMappedMemoryRanges); }
+static void ov_invalidate_ranges(Cpu *c) { map_ranges(c, vkInvalidateMappedMemoryRanges); }
+HOST_OVERRIDE("vkFlushMappedMemoryRanges", ov_flush_ranges);
+HOST_OVERRIDE("vkInvalidateMappedMemoryRanges", ov_invalidate_ranges);
+
 // ---- barriers
 // The stages that can perform each access (Vulkan's "supported access types" table), for the ones the game uses.
 static VkPipelineStageFlags access_stages(VkAccessFlags a) {
@@ -520,10 +943,22 @@ static void ov_pipeline_barrier(Cpu *c) {
     const VkImageMemoryBarrier *im = arg_p(c, 9);
     for (uint32_t i = 0; i < (uint32_t)arg_x(c, 4); i++) src |= m[i].srcAccessMask, dst |= m[i].dstAccessMask;
     for (uint32_t i = 0; i < (uint32_t)arg_x(c, 6); i++) src |= b[i].srcAccessMask, dst |= b[i].dstAccessMask;
-    for (uint32_t i = 0; i < (uint32_t)arg_x(c, 8); i++) src |= im[i].srcAccessMask, dst |= im[i].dstAccessMask;
+    uint32_t ni = (uint32_t)arg_x(c, 8);
+    VkImageMemoryBarrier gi[64];   // layouts made GENERAL (see "render passes and image layouts")
+    for (uint32_t i = 0; i < ni && i < 64; i++) {
+        src |= im[i].srcAccessMask, dst |= im[i].dstAccessMask;
+        gi[i] = im[i], gi[i].oldLayout = general(im[i].oldLayout), gi[i].newLayout = general(im[i].newLayout);
+    }
+    if (ni > 64) rt_log("vk guest: a barrier on %u images keeps the layouts of those past 64", ni);
+    int s = rp_pause((VkCommandBuffer)arg_p(c, 0));
     vkCmdPipelineBarrier((VkCommandBuffer)arg_p(c, 0), widen((VkPipelineStageFlags)arg_x(c, 1), src),
                          widen((VkPipelineStageFlags)arg_x(c, 2), dst), (VkDependencyFlags)arg_x(c, 3),
-                         (uint32_t)arg_x(c, 4), m, (uint32_t)arg_x(c, 6), b, (uint32_t)arg_x(c, 8), im);
+                         (uint32_t)arg_x(c, 4), m, (uint32_t)arg_x(c, 6), b, ni < 64 ? ni : 64, gi);
+    if (ni > 64)
+        vkCmdPipelineBarrier((VkCommandBuffer)arg_p(c, 0), widen((VkPipelineStageFlags)arg_x(c, 1), src),
+                             widen((VkPipelineStageFlags)arg_x(c, 2), dst), (VkDependencyFlags)arg_x(c, 3), 0, NULL, 0,
+                             NULL, ni - 64, im + 64);
+    rp_resume((VkCommandBuffer)arg_p(c, 0), s);
 }
 HOST_OVERRIDE("vkCmdPipelineBarrier", ov_pipeline_barrier);
 
