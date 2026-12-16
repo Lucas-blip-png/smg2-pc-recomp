@@ -225,9 +225,15 @@ HOST_OVERRIDE("_ZN2nn2vi24QueryDisplayVrrSupportedEPbPKNS0_7DisplayE", ov_vrr_su
 HOST_OVERRIDE("_ZN2nn2vi23SetDisplayVrrCapabilityEPNS0_7DisplayEb", ov_vi_accept);
 HOST_OVERRIDE("_ZN2nn2vi28SetLayerExtendedSwapIntervalEPNS0_5LayerEii", ov_vi_accept);
 HOST_OVERRIDE("_ZN2nn2vi30ClearLayerExtendedSwapIntervalEPNS0_5LayerE", ov_vi_accept);
-// Result SetLayerCrop(Layer *, int x, int y, int w, int h): Super Mario Galaxy 2 crops its layer to its render size;
-// the host window shows the swapchain the game made at that size, so there is nothing to crop.
-HOST_OVERRIDE("_ZN2nn2vi12SetLayerCropEPNS0_5LayerEiiii", ov_vi_accept);
+// Result SetLayerCrop(Layer *, int x, int y, int w, int h): the display shows only this part of the layer, scaled to
+// the screen. Super Mario Galaxy 2 keeps its 1920x1080 swapchain and draws some scenes into its top-left corner (the
+// prologue's storybook pages at 1200x960), cropping the layer to them; vk_guest.c present_one shows the same part.
+static void ov_vi_crop(Cpu *c) {
+    vk_guest_layer_crop((int)(int32_t)arg_x(c, 1), (int)(int32_t)arg_x(c, 2), (int)(int32_t)arg_x(c, 3),
+                        (int)(int32_t)arg_x(c, 4));
+    ret_x(c, 0);
+}
+HOST_OVERRIDE("_ZN2nn2vi12SetLayerCropEPNS0_5LayerEiiii", ov_vi_crop);
 HOST_OVERRIDE("_ZN2nn2vi52SetLayerNextHdrExtendedContentLuminanceRangeMetadataEPNS0_5LayerEtt", ov_hdr_ext_lum);
 HOST_OVERRIDE("_ZN2nn2vi52SetLayerNextHdrStandardContentLuminanceRangeMetadataEPNS0_5LayerEtt", ov_hdr_std_lum);
 HOST_OVERRIDE("_ZN2nn2vi35SetLayerNextHdrContentGamutMetadataEPNS0_5LayerENS0_15HdrContentGamutE", ov_hdr_gamut);

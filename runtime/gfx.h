@@ -40,6 +40,7 @@ int gfx_window_focused(void);                              // the window has the
 unsigned gfx_window_focus_messages(void);                  // OE_MSG_FOCUS_STATE_CHANGED pushes made by the window thread
 
 // ---- the game's Vulkan (vk_guest.c)
+void vk_guest_layer_crop(int x, int y, int w, int h);       // nn::vi::SetLayerCrop: the part of the image the display shows
 void gfx_guest_window_start(void);                         // opens the window the game's surface is made on
 const char *gfx_window_present_mode(void);                 // "game": the game picks its swapchain's present mode
 
