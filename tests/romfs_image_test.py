@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from installer import bananza as b
+from installer import galaxy as b
 from installer.events import Reporter
 from installer.runner import InstallError
 

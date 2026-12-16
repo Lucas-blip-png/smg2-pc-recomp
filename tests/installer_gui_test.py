@@ -349,7 +349,7 @@ class RenhdrumBoxTest(unittest.TestCase):
     def test_cleared_box_turns_the_download_off(self):
         from unittest.mock import patch
         from installer import gui
-        with patch.object(gui.bananza, 'renhdrum_platform', return_value=True):
+        with patch.object(gui.galaxy, 'renhdrum_platform', return_value=True):
             app = gui.App(self.root, 'en', layouts.find(None))
             self.assertTrue(hasattr(app, 'renhdrum_box'))
             app.renhdrum_var.set(False)
@@ -360,7 +360,7 @@ class RenhdrumBoxTest(unittest.TestCase):
     def test_no_box_elsewhere(self):
         from unittest.mock import patch
         from installer import gui
-        with patch.object(gui.bananza, 'renhdrum_platform', return_value=False):
+        with patch.object(gui.galaxy, 'renhdrum_platform', return_value=False):
             app = gui.App(self.root, 'en', layouts.find(None))
             self.assertFalse(hasattr(app, 'renhdrum_box'))
             self.assertEqual(app.renhdrum_choice(), '')

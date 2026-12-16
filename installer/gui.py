@@ -33,7 +33,7 @@ except ImportError:
     ImageGrab = None
 
 from . import amiibo
-from . import bananza
+from . import galaxy
 from . import ini
 from . import layout as layouts
 from . import update
@@ -393,7 +393,7 @@ class App:
                               command=lambda: setattr(self, 'in_place_touched', True))
         self.bind_text(box, 'text', 'dkb.ui.romfs_in_place')
         box.pack(anchor='w', pady=(8, 0))
-        if bananza.renhdrum_platform():
+        if galaxy.renhdrum_platform():
             self.renhdrum_box = ttk.Checkbutton(f, variable=self.renhdrum_var,
                                                 command=lambda: setattr(self, 'renhdrum_touched', True))
             self.bind_text(self.renhdrum_box, 'text', 'dkb.ui.renhdrum')
@@ -805,7 +805,7 @@ class App:
                     romfs_in_place=self.in_place_var.get())
 
     def renhdrum_choice(self):
-        if not bananza.renhdrum_platform():
+        if not galaxy.renhdrum_platform():
             return ''
         return 'on' if self.renhdrum_var.get() else 'off'
 
@@ -1051,7 +1051,7 @@ class App:
         if not self.model.dest:
             return None
         try:
-            folder = bananza.work_folder(Path(self.model.dest).resolve(), self.run_args.get('temp'), self.layout.temp)
+            folder = galaxy.work_folder(Path(self.model.dest).resolve(), self.run_args.get('temp'), self.layout.temp)
         except InstallError:
             return None
         return folder if folder.is_dir() else None
@@ -1062,12 +1062,12 @@ class App:
             self.finish_build.pack_forget()
             return
         self.finish_build_text.configure(text=self.cat('ui.build_kept', path=folder,
-                                                       size=f'{bananza.folder_size(folder) / 2**30:.1f} GB'))
+                                                       size=f'{galaxy.folder_size(folder) / 2**30:.1f} GB'))
         self.finish_build.pack(fill='x', pady=(8, 0))
 
     def delete_build(self):
         try:
-            bananza.clean(Path(self.model.dest), self.run_args.get('temp'), self.layout.temp)
+            galaxy.clean(Path(self.model.dest), self.run_args.get('temp'), self.layout.temp)
         except InstallError as e:
             self.finish_build_text.configure(text=self.cat(e.id, **e.params))
             return
@@ -1080,7 +1080,7 @@ class App:
             return
         saves = messagebox.askyesno(title, self.cat('ui.uninstall_saves'), default='no')
         try:
-            bananza.uninstall(dest, self.run_args.get('temp'), self.layout.temp, keep_saves=not saves)
+            galaxy.uninstall(dest, self.run_args.get('temp'), self.layout.temp, keep_saves=not saves)
         except InstallError as e:
             messagebox.showerror(title, self.cat(e.id, **e.params))
             return

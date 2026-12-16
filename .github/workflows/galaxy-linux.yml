@@ -1,7 +1,7 @@
 name: Galaxy Linux (compile gate + self-contained AppImage)
 
 # Compiles the runtime without game files and builds the self-contained Linux AppImage
-# (tools/make_release_linux.py --game dkb) in the pinned container of tools/linux/Dockerfile.
+# (tools/make_release_linux.py --game galaxy) in the pinned container of tools/linux/Dockerfile.
 # The image is built with --stub, so it carries a runtime library compiled without a game dump; that library
 # takes the module layout from the modules.c generated at install time (tests/layout_neutral_runtime_test.py
 # keeps it that way), so the image is a CI artifact, not the by-hand release (which needs a lifted game).
@@ -55,7 +55,7 @@ jobs:
         run: python tools/make_release_linux.py --fetch-toolchain --out build/ci-toolchain
       - name: Build the self-contained AppImage in the pinned container
         run: |
-          python tools/make_release_linux.py --game dkb --stub \
+          python tools/make_release_linux.py --game galaxy --stub \
             --out build/release/Galaxy-Setup-linux \
             --appimage build/release/Galaxy-Setup-x86_64.AppImage \
             --ci-container

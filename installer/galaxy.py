@@ -378,7 +378,7 @@ def preflight(layout, options, dest, temp, rep):
         raise InstallError('dkb.dest_unrelated', path=str(dest))
     recorded = old['sources'] if old else {}
     data_record = old.get('steps', {}).get('dkb_data', {}) if old else {}
-    pipeline = digest(*(sha256(Path(__file__).with_name(n)) for n in ('bananza.py', 'runner.py', 'state.py')))
+    pipeline = digest(*(sha256(Path(__file__).with_name(n)) for n in ('galaxy.py', 'runner.py', 'state.py')))
     packer = layout.tools / 'dkb_pack_romfs.py'
     romfs_data_format = (digest(ROMFS_DATA_FORMAT_VERSION, ROMFS_INDEX_SCHEMA, sha256(packer))
                          if packer.is_file() else None)

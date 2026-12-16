@@ -249,7 +249,7 @@ def default_dest(base):
     return str(Path(base).parent / 'Galaxy')
 
 
-VERIFY_INPUTS = ('compile',)   # the steps whose keys make up dkb_verify's (installer/bananza.py Prepare.key)
+VERIFY_INPUTS = ('compile',)   # the steps whose keys make up dkb_verify's (installer/galaxy.py Prepare.key)
 
 
 def install_state(dest):

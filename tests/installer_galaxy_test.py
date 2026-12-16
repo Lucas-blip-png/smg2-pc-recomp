@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from installer import bananza as b
+from installer import galaxy as b
 from installer import cli
 from installer.events import Reporter, load_catalog, render
 from installer.guilogic import Catalog, Form
@@ -1113,7 +1113,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.options.romfs_in_place = False
         self.layout = b.replace(self.layout, release='test-update')
 
-        # Simulate a release that changes bananza.py while keeping the Data output format and packer unchanged.
+        # Simulate a release that changes galaxy.py while keeping the Data output format and packer unchanged.
         original_sha256 = b.sha256
         changed_file = Path(b.__file__).resolve()
 
@@ -1442,7 +1442,7 @@ assert '--full-build' in a and pathlib.Path(a[a.index('--expected')+1]).name=='e
         self.assertEqual(cancelled.dest, 'Z:/selftest/Galaxy')
 
     def test_python312_cli_does_not_import_container_extractor(self):
-        code = "import installer.cli,installer.bananza,sys; assert 'extract' not in sys.modules"
+        code = "import installer.cli,installer.galaxy,sys; assert 'extract' not in sys.modules"
         result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
