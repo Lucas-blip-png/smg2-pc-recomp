@@ -349,17 +349,21 @@ void motion_feed(MotionFusion *m, const double acc[3], const double gyro_raw[3],
 
 // The mouse as the gyro: no bias and no drift estimate (a mouse moved at an even speed looks like a controller at rest
 // with a steady drift, which the estimate would learn and take off again), and an accelerometer that reads the fusion's
-// own down, so the gravity pull adds no turn and the controller stays where the mouse left it. The state still reports
-// the acceleration of a controller lying face up: Galaxy's pointer splits the aim into pitch and yaw by the reported
-// down, and a down that turns with the mouse cancels the pitch and turns it into yaw.
+// own down, so the gravity pull adds no turn and the controller stays where the mouse left it. The state reports the
+// acceleration of a controller lying face up. Horizontal counts turn about the reference up, not the controller's z:
+// a turn about a tilted z rolls the controller, and Galaxy's pointer (main+0x5b8f70, which splits the aim by the
+// direction matrix) then turns a tilt into a sideways move.
 void motion_feed_mouse(MotionFusion *m, const double gyro[3], uint64_t now) {
     static const double face_up[3] = {0, 0, -1};
-    double acc[3] = {0, 0, -1};   // the first sample starts face up
+    double acc[3] = {0, 0, -1}, w[3] = {gyro[0], gyro[1], gyro[2]};   // the first sample starts face up
     plat_mutex_lock(&m->lock);
     if (!m->restart)
-        for (int j = 0; j < 3; j++) acc[j] = -m->R[2][j];
+        for (int j = 0; j < 3; j++) {
+            acc[j] = -m->R[2][j];
+            w[j] = (j < 2 ? gyro[j] : 0) + gyro[2] * m->R[2][j];   // row 2 of R: the reference up in controller axes
+        }
     plat_mutex_unlock(&m->lock);
-    feed(m, acc, gyro, now, 0, 0, face_up);
+    feed(m, acc, w, now, 0, 0, face_up);
 }
 
 static void feed(MotionFusion *m, const double acc[3], const double gyro_raw[3], uint64_t now, int calib_on, int auto_on,

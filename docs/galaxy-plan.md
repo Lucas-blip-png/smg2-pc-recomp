@@ -102,7 +102,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Pointer shown (#27): the game takes an exactly identity orientation for an unreported sensor, and the fusion
       reports exactly that face up; live states now carry a 1e-6 rad yaw. Holding R shows the pointer, and the mouse
       (no pad gyro) moves it right and left and it holds (120 counts: 63 px of 480, held 3 s; 0 validation errors).
-      Open, with the reviewer: vertical mouse counts move the pointer left instead of down. Pad gyro untested.
+      Vertical (#31): the "left instead of down" was the input script's R hold recentring mid-test; the reviewer also
+      found that yaw about the controller's own z rolls a pitched controller, so mouse yaw now turns about the reference
+      up. All four directions follow the mouse and hold (right 120 counts +58 px, down 60 +28 px, left 210 -100 px,
+      up 120 -57 px, of 480x270; 0 validation errors). Pad gyro untested.
       The SDK counter: rt_tick_hz returned the Switch 2's 31.25 MHz for Galaxy while CNTFRQ_EL0 reads 19.2 MHz, so the
       SDK's time ran 1.63x fast; Galaxy now uses 19.2 MHz (#12).
 - [x] Audio: Hagi mixes its DSP itself and plays the mix through AudioOut (`runtime/ov_audio_out.c`, PCM16 48 kHz,
