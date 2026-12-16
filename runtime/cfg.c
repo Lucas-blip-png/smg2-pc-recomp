@@ -271,7 +271,7 @@ int cfg_load(const char *path) {
 // profile, so it letterboxes the 16:9 output until testers show it needs its own. FPS_LIMIT: 40 everywhere, which divides
 // the 120 Hz panels (Ally, Claw, Legion Go S); on the Legion Go's 144 Hz it does not, but 48 is not a choice of the
 // menu's frame rate row (menu.cpp row_fps_limit), so it waits for testers' numbers. All of these are starting points to replace with testers' numbers
-// (docs/tester-guide.md).
+// (docs/testing.md).
 // MENU_SCALE 120: the F1 menu a fifth larger, as a 7 to 8.8 inch screen held in the hands shows the desktop size at
 // well under half its height on a 24 inch monitor; 130 cut the tab names on the Deck's 1280x800.
 typedef struct { const char *name; struct { const char *key, *value; } kv[7]; } DeviceProfile;
