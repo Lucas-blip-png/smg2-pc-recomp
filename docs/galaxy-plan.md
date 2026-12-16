@@ -71,6 +71,8 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 - [x] 0 validation errors: 83 in a 30 s run before, 0 in a 65 s run now (runtime/vk_guest.c: render passes split
       around copies, query resets and barriers; every image layout made GENERAL; game SPIR-V layout and dual-source
       fixes; mapped ranges aligned). The NVIDIA driver no longer crashes with validation on.
+      Seen once since (16/12, #54, one 35 s run of about 30 with validation on): vkQueueSubmit expects an image in
+      PREINITIALIZED that is in GENERAL. Not repeated in the same configuration; open, intermittent.
 - **Milestone (reached):** first picture (Nintendo logo or title screen) with 0 validation errors.
 
 ## F3 — Shaders

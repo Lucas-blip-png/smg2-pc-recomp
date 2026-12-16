@@ -262,14 +262,13 @@ void rt_udf(Cpu *c, uint64_t pc) {
              ldr_describe(c->x[30], lr, sizeof lr));
 }
 
-// CNTPCT_EL0: the Switch counter runs at 19.2 MHz, the Switch 2's at 31.25 MHz (Bananza's SDK converts with 31250000 /
-// 10^9 in nn::os::detail::TickManager::ConvertToTick). With 19.2 MHz ticks Bananza measured its frames 1.6 times too
-// long and paced itself at 20 FPS. The scale is set before main, so no thread reads it half written.
+// CNTPCT_EL0: the Switch counter runs at 19.2 MHz (the Switch 2's at 31.25 MHz). The scale is set before main, so no
+// thread reads it half written.
 static PlatScale tick_scale;
 
 // Galaxy is a Switch 1 game: 19.2 MHz, the CNTFRQ_EL0 the lifter returns (recomp/lifter.py). At 31.25 MHz its SDK saw
-// time pass 1.63 times too fast. Only Bananza's targets (dkb*) run on the Switch 2 counter.
-uint32_t rt_tick_hz(void) { return strncmp(rt_game_target, "dkb", 3) ? 19200000u : 31250000u; }
+// time pass 1.63 times too fast.
+uint32_t rt_tick_hz(void) { return 19200000u; }
 
 __attribute__((constructor)) static void tick_scale_init(void) { tick_scale = plat_scale(rt_tick_hz(), plat_counter_hz()); }
 

@@ -119,16 +119,21 @@ static const char *configured_language(void) {
     return switch_language(tag);
 }
 
-// Thai (Mals/THth, Font/Font_THth) came with Bananza update 3.2.0; the base game and TotK have neither, so they get
-// English.
+// The language the game gets. On a Switch the system hands an application only one of the languages it ships, so a
+// console set to another one gets a fallback. Galaxy's RomFS has the text of 13 (UsEn EuEn UsFr EuFr UsSp EuSp EuGe
+// EuIt EuDu JpJa KrKo CnSi UsPo); given Russian or Portuguese it aborts at start (nn::diag::Abort), so the languages
+// it lacks become the nearest one it has: Russian and Polish British English, Thai American English, Portuguese the
+// Brazilian Portuguese it ships. Traditional Chinese starts as it is.
 const char *ov_language(void) {
-    const char *code = configured_language();
-    if (!strcmp(code, "th") && strcmp(rt_game_target, "dkb458752")) {
+    const char *code = configured_language(), *use = code;
+    if (!strcmp(code, "ru") || !strcmp(code, "pl")) use = "en-GB";
+    else if (!strcmp(code, "th")) use = "en-US";
+    else if (!strcmp(code, "pt")) use = "pt-BR";
+    if (use != code) {
         static int told;
-        if (!told++) rt_log("oe: Thai needs Bananza update 3.2.0; %s runs in en-US", rt_game_target);
-        return "en-US";
+        if (!told++) rt_log("oe: the game has no %s text; it runs in %s", code, use);
     }
-    return code;
+    return use;
 }
 
 // LanguageCode GetDesiredLanguage(): char[8] in x0

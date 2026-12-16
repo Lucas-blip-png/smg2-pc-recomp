@@ -255,17 +255,18 @@ static void probe_oe(void) {
     static const struct { const char *lang, *locale, *want; } cases[] = {
         {NULL, "en-US", "en-US"}, {NULL, "be-BY", "en-US"}, {NULL, "xx", "en-US"},     {NULL, "ja-JP", "ja"},
         {NULL, "fr-CA", "fr-CA"}, {NULL, "es-MX", "es-419"}, {NULL, "es_ES", "es"},     {NULL, "zh-Hant-TW", "zh-Hant"},
-        {NULL, "zh-CN", "zh-Hans"}, {NULL, "en-GB", "en-GB"}, {NULL, "ru", "ru"},       {"ja", "fr-FR", "ja"},
+        {NULL, "zh-CN", "zh-Hans"}, {NULL, "en-GB", "en-GB"}, {NULL, "ru", "en-GB"},    {"ja", "fr-FR", "ja"},
         {"en-US", NULL, "en-US"}, {"zh-CN", NULL, "zh-Hans"}, {"zh-TW", NULL, "zh-Hant"},
         {"zh-Hans", NULL, "zh-Hans"}, {"zh-Hant", NULL, "zh-Hant"}, {"xx-YY", "ja-JP", "ja"},
-        {NULL, "th-TH", "th"}, {"th", NULL, "th"}, {"THth", NULL, "th"}};
+        {NULL, "th-TH", "en-US"}, {"th", NULL, "en-US"}, {"THth", NULL, "en-US"}, {"pl", NULL, "en-GB"},
+        {"pt", NULL, "pt-BR"}, {NULL, "pt-PT", "pt-BR"}, {"ru", NULL, "en-GB"}};
     int bad = 0;
     printf("oe: configured language (GALAXY_LANG=%s) is %s\n", keep_lang ? keep_lang : "", lang());
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
         set_env("GALAXY_LANG", cases[i].lang);
         set_env("GALAXY_LOCALE", cases[i].locale);
         const char *got = lang();
-        const char *want = !strcmp(cases[i].want, "th") && strcmp(rt_game_target, "dkb458752") ? "en-US" : cases[i].want;
+        const char *want = cases[i].want;
         if (strcmp(got, want)) {
             bad++;
             printf("  FAIL: language for GALAXY_LANG=%s GALAXY_LOCALE=%s is %s, not %s\n", cases[i].lang ? cases[i].lang : "",
