@@ -171,7 +171,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Prologue and Sky Station Galaxy (15/12, user's 5700X + 5060 Ti, muted): 60.0 fps mean per 60 s window,
       1% low 52-56, at most 3 frames over 25 ms per minute, none over 100 ms; GPU about 5 %.
 - [ ] Picture: resolution scale, widescreen.
-- [ ] Linux build.
+- [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
+      and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Open: running the game on
+      a Linux machine (none here; WSL has no distribution).
 - [ ] Installer and RecompLauncher entry.
 - [ ] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
       dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
