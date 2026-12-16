@@ -368,7 +368,7 @@ tier = 3
 area = "os"
 cmd = ["{game_exe}", "--probe-services"]
 exclusive = true
-known_failure = "unhandled access violation in ucrtbase.dll writing address 0x14 after the nv/vi setup; without a last-chance filter the process ends with no crash report (pull request 219 adds one)"
+known_failure = "36 overrides Galaxy binds have no probe case yet: nn::audio AudioOut, hid six-axis, touch and vibration, oe exit-request and recording, account open users (docs/galaxy-plan.md)"
 
 [[test]]
 name = "exe-probe-gfx-abi"

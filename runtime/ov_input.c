@@ -31,7 +31,7 @@ enum { STYLE_FULL_KEY = 1, STYLE_HANDHELD = 2, ATTR_CONNECTED = 1 };
 
 static PlatMutex lock = PLAT_MUTEX_INIT;
 static uint32_t styles = STYLE_FULL_KEY;
-static int enabled, allowed = 1, allowed2 = 1, supported2 = 1, mouse_ready, keyboard_ready;
+static int enabled, allowed = 1, allowed2 = 1, supported2 = 1;
 static int64_t sample;
 
 static uint32_t pad_id(void) { return ov_handheld() ? 0x20u : 0u; }
@@ -129,18 +129,6 @@ static void ov_hold_type(Cpu *c) {
     if (t < 0 || t > 1) rt_fatal("nn::hid::SetNpadJoyHoldType: invalid hold type %lld", (long long)t);
 }
 
-// void DisconnectNpad(const NpadIdType &id): only the controllers in use (handheld mode disconnects player 1). Player
-// 2 comes back at the next ShowControllerSupport or SetSupportedNpadIdType.
-static void ov_disconnect(Cpu *c) {
-    uint32_t id = *need_id(c, 0, "DisconnectNpad");
-    if (id != pad_id() && id != 1) return;
-    plat_mutex_lock(&lock);
-    if (id == 1) allowed2 = 0;
-    else allowed = 0;
-    plat_mutex_unlock(&lock);
-    rt_log("hid: the game disconnected controller %#x", id);
-}
-
 // Result ShowControllerSupport(ControllerSupportResultInfo *out, const ControllerSupportArg &arg): the controllers are
 // already connected, so the applet returns at once with the players connected now. Eglantine's controller applet
 // without its UI caps and disconnects the controllers past max_players, 1 in single mode
@@ -164,42 +152,8 @@ static void ov_controller_support(Cpu *c) {
     ret_x(c, 0);
 }
 
-static void ov_initialize_mouse(Cpu *c) {
-    (void)c;
-    plat_mutex_lock(&lock);
-    mouse_ready = 1;
-    plat_mutex_unlock(&lock);
-}
-
-static void ov_initialize_keyboard(Cpu *c) {
-    (void)c;
-    plat_mutex_lock(&lock);
-    keyboard_ready = 1;
-    plat_mutex_unlock(&lock);
-}
-
-// int GetMouseStates(MouseState *out, int count): a mouse that is not connected
-static void ov_mouse_states(Cpu *c) {
-    MouseState *out = arg_p(c, 0);
-    int max = (int)arg_x(c, 1);
-    if (max <= 0) { ret_x(c, 0); return; }
-    if (!out) rt_fatal("nn::hid::GetMouseStates: null output");
-    plat_mutex_lock(&lock);
-    if (!mouse_ready) rt_fatal("nn::hid::GetMouseStates before InitializeMouse");
-    *out = (MouseState){.sampling = ++sample};
-    plat_mutex_unlock(&lock);
-    ret_x(c, 1);
-}
-
-// void GetKeyboardState(KeyboardState *out): a keyboard with no key down
-static void ov_keyboard_state(Cpu *c) {
-    KeyboardState *out = arg_p(c, 0);
-    if (!out) rt_fatal("nn::hid::GetKeyboardState: null output");
-    plat_mutex_lock(&lock);
-    if (!keyboard_ready) rt_fatal("nn::hid::GetKeyboardState before InitializeKeyboard");
-    *out = (KeyboardState){.sampling = ++sample};
-    plat_mutex_unlock(&lock);
-}
+// nn::hid::InitializeMouse: accepted; the game reads no mouse state (the host's mouse drives the pointer instead)
+static void ov_initialize_mouse(Cpu *c) { (void)c; }
 
 // ---- vibration and six-axis sensor (MacNativeGames hid_feedback.c)
 // Handles are the SDK's (nn::hid::utility, sdk+0x4a6e00 and sdk+0x4a6ab0): byte 0 the style index (3 full-key,
@@ -596,11 +550,6 @@ static void ov_six_state(Cpu *c) {
 // ---- Switch 2 SDK (Donkey Kong Bananza): public names for what TotK's SDK had under nn::hid::detail, and the
 // touch screen and Joy-Con assignment calls TotK never made.
 
-// int GetSixAxisSensorStates(SixAxisSensorState *out, int count, const SixAxisSensorHandle &): the count is returned
-static void ov_six_states_public(Cpu *c) {
-    ret_x(c, (uint64_t)(int64_t)six_fill(arg_p(c, 0), (int)arg_x(c, 1), arg_p(c, 2), "GetSixAxisSensorStates"));
-}
-
 // void InitializeTouchScreen(): there is no touch screen on the host
 static void ov_touch_init(Cpu *c) {
     static volatile int32_t logged;
@@ -695,34 +644,20 @@ HOST_OVERRIDE("_ZN2nn3hid27BindNpadStyleSetUpdateEventERKjPNS_2os15SystemEventTy
               ov_bind_style_event);
 
 HOST_OVERRIDE("_ZN2nn3hid18StartSixAxisSensorERKNS0_19SixAxisSensorHandleE", ov_six_start);
-HOST_OVERRIDE("_ZN2nn3hid22GetSixAxisSensorStatesEPNS0_18SixAxisSensorStateEiRKNS0_19SixAxisSensorHandleE",
-              ov_six_states_public);
 HOST_OVERRIDE("_ZN2nn3hid18SendVibrationValueERKNS0_21VibrationDeviceHandleERKNS0_14VibrationValueE", ov_vib_send);
 HOST_OVERRIDE("_ZN2nn3hid25InitializeVibrationDeviceERKNS0_21VibrationDeviceHandleE", ov_vib_init);
 HOST_OVERRIDE("_ZN2nn3hid22GetVibrationDeviceInfoEPNS0_19VibrationDeviceInfoERKNS0_21VibrationDeviceHandleE", ov_vib_info);
-HOST_OVERRIDE("_ZN2nn3hid21InitializeTouchScreenEv", ov_touch_init);
 HOST_OVERRIDE("_ZN2nn3hid19GetTouchScreenStateILm1EEEvPNS0_16TouchScreenStateIXT_EEE", ov_touch_state1);
 HOST_OVERRIDE("_ZN2nn3hid28SetNpadJoyAssignmentModeDualERKj", ov_joy_assignment);
-HOST_OVERRIDE("_ZN2nn3hid30SetNpadJoyAssignmentModeSingleERKjNS0_17NpadJoyDeviceTypeE", ov_joy_assignment);
-HOST_OVERRIDE("_ZN2nn3hid23MergeSingleJoyAsDualJoyERKjS2_", ov_joy_assignment);
 
 HOST_OVERRIDE("_ZN2nn3hid14InitializeNpadEv", ov_initialize_npad);
 HOST_OVERRIDE("_ZN2nn3hid22SetSupportedNpadIdTypeEPKjm", ov_supported_ids);
 HOST_OVERRIDE("_ZN2nn3hid24SetSupportedNpadStyleSetENS_4util10BitFlagSetILi32ENS0_12NpadStyleTagEEE", ov_supported_styles);
 HOST_OVERRIDE("_ZN2nn3hid15GetNpadStyleSetERKj", ov_style_set);
-HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_16NpadFullKeyStateEiRKj", ov_states_full_key);
-HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_16NpadJoyDualStateEiRKj", ov_states_joycon);
-HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_16NpadJoyLeftStateEiRKj", ov_states_joycon);
-HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_17NpadJoyRightStateEiRKj", ov_states_joycon);
-HOST_OVERRIDE("_ZN2nn3hid13GetNpadStatesEPNS0_17NpadHandheldStateEiRKj", ov_states_handheld);
 HOST_OVERRIDE("_ZN2nn3hid18SetNpadJoyHoldTypeENS0_15NpadJoyHoldTypeE", ov_set_hold_type);
-HOST_OVERRIDE("_ZN2nn3hid14DisconnectNpadERKj", ov_disconnect);
 HOST_OVERRIDE("_ZN2nn3hid21ShowControllerSupportEPNS0_27ControllerSupportResultInfoERKNS0_20ControllerSupportArgE",
               ov_controller_support);
 HOST_OVERRIDE("_ZN2nn3hid15InitializeMouseEv", ov_initialize_mouse);
-HOST_OVERRIDE("_ZN2nn3hid18InitializeKeyboardEv", ov_initialize_keyboard);
-HOST_OVERRIDE("_ZN2nn3hid14GetMouseStatesEPNS0_10MouseStateEi", ov_mouse_states);
-HOST_OVERRIDE("_ZN2nn3hid16GetKeyboardStateEPNS0_13KeyboardStateE", ov_keyboard_state);
 HOST_OVERRIDE("_ZN2nn3hid25GetVibrationDeviceHandlesEPNS0_21VibrationDeviceHandleEiRKjNS_4util10BitFlagSetILi32ENS0_"
               "12NpadStyleTagEEE", ov_vibration_handles);
 HOST_OVERRIDE("_ZN2nn3hid23GetSixAxisSensorHandlesEPNS0_19SixAxisSensorHandleEiRKjNS_4util10BitFlagSetILi32ENS0_"

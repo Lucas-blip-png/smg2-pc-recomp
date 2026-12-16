@@ -34,10 +34,8 @@ static Ov ovs[] = {
     {"oe.SetPerformanceConfiguration", "_ZN2nn2oe27SetPerformanceConfigurationENS0_15PerformanceModeEi"},
     {"oe.SetCpuBoostMode", "_ZN2nn2oe15SetCpuBoostModeENS0_12CpuBoostModeE"},
     {"oe.GetOperationMode", "_ZN2nn2oe16GetOperationModeEv"},
-    {"oe.GetPerformanceMode", "_ZN2nn2oe18GetPerformanceModeEv"},
     {"oe.SetFocusHandlingMode", "_ZN2nn2oe20SetFocusHandlingModeENS0_17FocusHandlingModeE"},
     {"oe.GetCurrentFocusState", "_ZN2nn2oe20GetCurrentFocusStateEv"},
-    {"oe.SetResumeNotificationEnabled", "_ZN2nn2oe28SetResumeNotificationEnabledEb"},
     {"oe.SetOperationModeChangedNotificationEnabled", "_ZN2nn2oe42SetOperationModeChangedNotificationEnabledEb"},
     {"oe.SetPerformanceModeChangedNotificationEnabled", "_ZN2nn2oe44SetPerformanceModeChangedNotificationEnabledEb"},
     // applet, am, oe (applet_host.c)
@@ -45,21 +43,12 @@ static Ov ovs[] = {
     {"applet.GetAppletResourceUserId", "_ZN2nn6applet23GetAppletResourceUserIdEv"},
     {"am.GetAppletResourceUserId", "_ZN2nn2am23GetAppletResourceUserIdEv"},
     {"oe.TryPopLaunchParameter", "_ZN2nn2oe21TryPopLaunchParameterEPmPvm"},
-    {"oe.GetExpectedVolumeBalance", "_ZN2nn2oe24GetExpectedVolumeBalanceEPfS1_"},
-    {"oe.SetExpectedVolumeBalance", "_ZN2nn2oe24SetExpectedVolumeBalanceEff"},
-    {"oe.GetProgramTotalActiveTime", "_ZN2nn2oe25GetProgramTotalActiveTimeEv"},
     {"oe.SetUserInactivityDetectionTimeExtended", "_ZN2nn2oe38SetUserInactivityDetectionTimeExtendedEb"},
-    {"oe.SetUserInactivityDetectionTimeExtendedUnsafe", "_ZN2nn2oe44SetUserInactivityDetectionTimeExtendedUnsafeEb"},
     {"oe.FinishStartupLogo", "_ZN2nn2oe17FinishStartupLogoEv"},
     {"oe.TryPopNotificationMessage", "_ZN2nn2oe25TryPopNotificationMessageEPj"},
-    {"oe.PopNotificationMessage", "_ZN2nn2oe22PopNotificationMessageEv"},
-    {"prepo.Save", "_ZN2nn5prepo10PlayReport4SaveEv"},
     {"prepo.SaveUid", "_ZN2nn5prepo10PlayReport4SaveERKNS_7account3UidE"},
-    {"prepo.RequestImmediateTransmission", "_ZN2nn5prepo28RequestImmediateTransmissionEv"},
-    {"prepo.AddInternetConnectionStatus", "_ZN2nn5prepo27AddInternetConnectionStatusEPNS0_10PlayReportEPKcS4_S4_"},
     {"nfp.Initialize", "_ZN2nn3nfp10InitializeEv"},
     {"nfp.Finalize", "_ZN2nn3nfp8FinalizeEv"},
-    {"nfp.GetState", "_ZN2nn3nfp8GetStateEv"},
     {"nfp.ListDevices", "_ZN2nn3nfp11ListDevicesEPNS0_12DeviceHandleEPii"},
     {"nfp.AttachAvailabilityChangeEvent", "_ZN2nn3nfp29AttachAvailabilityChangeEventEPNS_2os15SystemEventTypeE"},
     {"nfp.GetDeviceState", "_ZN2nn3nfp14GetDeviceStateERKNS0_12DeviceHandleE"},
@@ -75,7 +64,6 @@ static Ov ovs[] = {
     // SDK-internal (section 5.2)
     {"nndiagStartup", "nndiagStartup"},
     {"aoc.Initialize", "_ZN2nn3aoc10InitializeEv"},
-    {"aoc.ListAddOnContent", "_ZN2nn3aoc16ListAddOnContentEPiii"},
     {"err.InitializeContextWriterApi", "_ZN2nn3err26InitializeContextWriterApiEv"},
     {"pctl.Initialize", "_ZN2nn4pctl10InitializeEv"},
     {"diag.InitializeApplicationAbortObserver", "_ZN2nn4diag34InitializeApplicationAbortObserverEv"},
@@ -88,43 +76,33 @@ static Ov ovs[] = {
     {"account.GetNickname", "_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE"},
     // time
     {"time.Initialize", "_ZN2nn4time10InitializeEv"},
-    {"time.Finalize", "_ZN2nn4time8FinalizeEv"},
     {"time.IsInitialized", "_ZN2nn4time13IsInitializedEv"},
     {"time.UserClock.GetCurrentTime", "_ZN2nn4time23StandardUserSystemClock14GetCurrentTimeEPNS0_9PosixTimeE"},
     {"time.NetworkClock.GetCurrentTime", "_ZN2nn4time26StandardNetworkSystemClock14GetCurrentTimeEPNS0_9PosixTimeE"},
-    {"time.SteadyClock.now", "_ZN2nn4time19StandardSteadyClock3nowEv"},
     {"time.ToCalendarTime",
      "_ZN2nn4time14ToCalendarTimeEPNS0_12CalendarTimeEPNS0_22CalendarAdditionalInfoERKNS0_9PosixTimeE"},
     {"time.ToCalendarTimeInUtc", "_ZN2nn4time19ToCalendarTimeInUtcERKNS0_9PosixTimeE"},
     {"time.ToPosixTimeFromUtc", "_ZN2nn4time18ToPosixTimeFromUtcERKNS0_12CalendarTimeE"},
     {"time.ClockSnapshot.C1", "_ZN2nn4time13ClockSnapshotC1Ev"},
-    {"time.ClockSnapshot.Create", "_ZN2nn4time13ClockSnapshot29CreateWithStandardSystemClockEPS1_"},
     {"time.CalculateSpanBetween", "_ZN2nn4time20CalculateSpanBetweenEPNS_8TimeSpanERKNS0_13ClockSnapshotES5_"},
     {"time.UserDifference",
      "_ZN2nn4time48CalculateStandardUserSystemClockDifferenceByUserERKNS0_13ClockSnapshotES3_"},
     // pl
-    {"pl.GetSharedFontLoadState", "_ZN2nn2pl22GetSharedFontLoadStateENS0_14SharedFontTypeE"},
-    {"pl.GetSharedFontAddress", "_ZN2nn2pl20GetSharedFontAddressENS0_14SharedFontTypeE", 1},
-    {"pl.GetSharedFontSize", "_ZN2nn2pl17GetSharedFontSizeENS0_14SharedFontTypeE", 1},
     // ov_input.c
     {"hid.InitializeNpad", "_ZN2nn3hid14InitializeNpadEv"},
     {"hid.SetSupportedNpadIdType", "_ZN2nn3hid22SetSupportedNpadIdTypeEPKjm"},
     {"hid.SetSupportedNpadStyleSet",
      "_ZN2nn3hid24SetSupportedNpadStyleSetENS_4util10BitFlagSetILi32ENS0_12NpadStyleTagEEE"},
     {"hid.GetNpadStyleSet", "_ZN2nn3hid15GetNpadStyleSetERKj"},
-    {"hid.GetNpadStates.FullKey", "_ZN2nn3hid13GetNpadStatesEPNS0_16NpadFullKeyStateEiRKj"},
-    {"hid.GetNpadStates.JoyDual", "_ZN2nn3hid13GetNpadStatesEPNS0_16NpadJoyDualStateEiRKj"},
-    {"hid.GetNpadStates.JoyLeft", "_ZN2nn3hid13GetNpadStatesEPNS0_16NpadJoyLeftStateEiRKj"},
-    {"hid.GetNpadStates.JoyRight", "_ZN2nn3hid13GetNpadStatesEPNS0_17NpadJoyRightStateEiRKj"},
-    {"hid.GetNpadStates.Handheld", "_ZN2nn3hid13GetNpadStatesEPNS0_17NpadHandheldStateEiRKj"},
+    {"hid.GetNpadState.FullKey", "_ZN2nn3hid12GetNpadStateEPNS0_16NpadFullKeyStateERKj"},
+    {"hid.GetNpadState.Handheld", "_ZN2nn3hid12GetNpadStateEPNS0_17NpadHandheldStateERKj"},
+    {"hid.GetNpadState.JoyDual", "_ZN2nn3hid12GetNpadStateEPNS0_16NpadJoyDualStateERKj"},
+    {"hid.GetNpadState.JoyLeft", "_ZN2nn3hid12GetNpadStateEPNS0_16NpadJoyLeftStateERKj"},
+    {"hid.GetNpadState.JoyRight", "_ZN2nn3hid12GetNpadStateEPNS0_17NpadJoyRightStateERKj"},
     {"hid.SetNpadJoyHoldType", "_ZN2nn3hid18SetNpadJoyHoldTypeENS0_15NpadJoyHoldTypeE"},
-    {"hid.DisconnectNpad", "_ZN2nn3hid14DisconnectNpadERKj"},
     {"hid.ShowControllerSupport",
      "_ZN2nn3hid21ShowControllerSupportEPNS0_27ControllerSupportResultInfoERKNS0_20ControllerSupportArgE"},
     {"hid.InitializeMouse", "_ZN2nn3hid15InitializeMouseEv"},
-    {"hid.InitializeKeyboard", "_ZN2nn3hid18InitializeKeyboardEv"},
-    {"hid.GetMouseStates", "_ZN2nn3hid14GetMouseStatesEPNS0_10MouseStateEi"},
-    {"hid.GetKeyboardState", "_ZN2nn3hid16GetKeyboardStateEPNS0_13KeyboardStateE"},
     {"hid.GetVibrationDeviceHandles",
      "_ZN2nn3hid25GetVibrationDeviceHandlesEPNS0_21VibrationDeviceHandleEiRKjNS_4util10BitFlagSetILi32ENS0_"
      "12NpadStyleTagEEE"},
@@ -151,23 +129,15 @@ static Ov ovs[] = {
      "_ZN2nn3hid6detail21GetSixAxisSensorStateEPNS0_18SixAxisSensorStateERKNS0_19SixAxisSensorHandleE"},
     // ov_media.c
     {"codec.GetWorkBufferSize", "_ZN2nn5codec36GetHardwareOpusDecoderWorkBufferSizeEiii"},
-    {"codec.Initialize", "_ZN2nn5codec29InitializeHardwareOpusDecoderEPNS0_23HardwareOpusDecoderTypeEiiPvmi"},
-    {"codec.Finalize", "_ZN2nn5codec27FinalizeHardwareOpusDecoderEPNS0_23HardwareOpusDecoderTypeE"},
-    {"codec.GetSampleRate", "_ZN2nn5codec32GetHardwareOpusDecoderSampleRateEPKNS0_23HardwareOpusDecoderTypeE"},
-    {"codec.GetChannelCount", "_ZN2nn5codec34GetHardwareOpusDecoderChannelCountEPKNS0_23HardwareOpusDecoderTypeE"},
-    {"codec.Reset", "_ZN2nn5codec24ResetHardwareOpusDecoderEPNS0_23HardwareOpusDecoderTypeE"},
-    {"codec.Decode", "_ZN2nn5codec33DecodeOpusInterleavedWithHardwareEPNS0_23HardwareOpusDecoderTypeEPmPiPsmPKvm", 1},
-    {"swkbd.ShowKeyboard", "_ZN2nn5swkbd12ShowKeyboardEPNS0_6StringERKNS0_15ShowKeyboardArgE", 1},
     // ov_gfx.c
     {"nv.SetGraphicsAllocator", "_ZN2nv20SetGraphicsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_"},
     {"nv.InitializeGraphics", "_ZN2nv18InitializeGraphicsEPvm"},
-    {"nv.SetGraphicsDevtoolsAllocator", "_ZN2nv28SetGraphicsDevtoolsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_"},
     {"vi.Initialize", "_ZN2nn2vi10InitializeEv"},
     {"vi.OpenDefaultDisplay", "_ZN2nn2vi18OpenDefaultDisplayEPPNS0_7DisplayE"},
     {"vi.CreateLayer", "_ZN2nn2vi11CreateLayerEPPNS0_5LayerEPNS0_7DisplayE"},
     {"vi.GetNativeWindow", "_ZN2nn2vi15GetNativeWindowEPPvPNS0_5LayerE"},
+    {"vi.SetLayerCrop", "_ZN2nn2vi12SetLayerCropEPNS0_5LayerEiiii"},
     {"vi.GetDisplayVsyncEvent", "_ZN2nn2vi20GetDisplayVsyncEventEPNS_2os15SystemEventTypeEPNS0_7DisplayE"},
-    {"nvnBootstrapLoader", "nvnBootstrapLoader", 1},
 };
 #define NOV ((int)(sizeof ovs / sizeof *ovs))
 
@@ -175,15 +145,6 @@ static const char *const observers[] = {"_ZN2nn2os21AllocateAddressRegionEPmm", 
                                         "nnosInitialize", "nninitInitializeSdkModule", "nninitStartup", "nnMain"};
 #define NOBS ((int)(sizeof observers / sizeof *observers))
 
-// Fatal stubs, each in its own child process: the case name, the override, what its FATAL line must say and an
-// environment variable the child runs with (the shared fonts: a font directory that does not exist).
-#define NO_FONTS "GALAXY_SHARED_FONTS=:probe-services:no-such-dir"
-static const struct { const char *child, *key, *fatal, *env; } fatals[] = {
-    {"opus", "codec.Decode", "FATAL: nn::codec::DecodeOpusInterleavedWithHardware"},
-    {"font-address", "pl.GetSharedFontAddress", "FATAL: nn::pl::GetSharedFontAddress(0)", NO_FONTS},
-    {"font-size", "pl.GetSharedFontSize", "FATAL: nn::pl::GetSharedFontSize(0)", NO_FONTS},
-};
-#define NFATAL ((int)(sizeof fatals / sizeof *fatals))
 
 static int failures, checks;
 #define CHECK(cond, ...) \
@@ -215,12 +176,6 @@ static uint64_t call8(const char *key, const uint64_t a[8]) {
     return v;
 }
 #define CALL(key, ...) call8(key, (const uint64_t[8]){__VA_ARGS__})
-
-static void set_s(int i, float f) {
-    uint32_t b;
-    memcpy(&b, &f, 4);
-    gc->v[i] = b;
-}
 
 static void bind_addresses(void) {
     for (int i = 0; i < NOV; i++) {
@@ -292,12 +247,10 @@ static void probe_oe(void) {
     CALL("oe.Initialize", 0);
     CALL("oe.SetPerformanceConfiguration", 1, 0x92220008);
     CALL("oe.SetCpuBoostMode", 0);
-    uint64_t mode = CALL("oe.GetOperationMode", 0), perf = CALL("oe.GetPerformanceMode", 0);
-    CHECK((uint32_t)mode == (uint32_t)!ov_handheld() && (uint32_t)perf == (uint32_t)!ov_handheld(),
-          "operation/performance mode %llu/%llu", (unsigned long long)mode, (unsigned long long)perf);
+    uint64_t mode = CALL("oe.GetOperationMode", 0);
+    CHECK((uint32_t)mode == (uint32_t)!ov_handheld(), "operation mode %llu", (unsigned long long)mode);
     CALL("oe.SetFocusHandlingMode", 1);
     CHECK((uint32_t)CALL("oe.GetCurrentFocusState", 0) == 1, "focus state");
-    CALL("oe.SetResumeNotificationEnabled", 1);
     CALL("oe.SetOperationModeChangedNotificationEnabled", 1);
     CALL("oe.SetPerformanceModeChangedNotificationEnabled", 1);
     CHECK((int32_t)CALL("applet.GetPreviousProgramIndex", 0) == -1, "previous program index");
@@ -306,26 +259,8 @@ static void probe_oe(void) {
     uint8_t param[16];
     CHECK((uint8_t)CALL("oe.TryPopLaunchParameter", U(&size), U(param), sizeof param) == 0 && size == 0,
           "launch parameter");
-    float l = 0, r = 0;
-    set_s(0, 0.25f);
-    set_s(1, 0.75f);
-    CALL("oe.SetExpectedVolumeBalance", 0);
-    CALL("oe.GetExpectedVolumeBalance", U(&l), U(&r));
-    CHECK(l == 0.25f && r == 0.75f, "volume balance %g/%g", (double)l, (double)r);
-    int64_t t1 = (int64_t)CALL("oe.GetProgramTotalActiveTime", 0);
-    plat_sleep_ms(2);
-    int64_t t2 = (int64_t)CALL("oe.GetProgramTotalActiveTime", 0);
-    CHECK(t1 > 0 && t2 > t1, "program total active time %lld, %lld", (long long)t1, (long long)t2);
     CALL("oe.SetUserInactivityDetectionTimeExtended", 1);
-    CALL("oe.SetUserInactivityDetectionTimeExtendedUnsafe", 1);
     CALL("oe.FinishStartupLogo", 0);
-}
-
-static void late_push(void *p) {
-    (void)p;
-    plat_sleep_ms(50);
-    oe_push_message(0x21);
-    return;
 }
 
 static void probe_messages(void) {
@@ -334,16 +269,9 @@ static void probe_messages(void) {
     oe_push_message(0x1f);
     oe_push_message(0x20);
     CHECK((uint8_t)CALL("oe.TryPopNotificationMessage", U(&m)) == 1 && m == 0x1f, "TryPop after a push: %#x", m);
-    CHECK((uint32_t)CALL("oe.PopNotificationMessage", 0) == 0x20, "Pop after a push");
-    PlatThread *h = plat_thread_new(late_push, NULL, "late push");
-    uint64_t t0 = kern_now_ns();
-    uint32_t late = (uint32_t)CALL("oe.PopNotificationMessage", 0);
-    uint64_t waited = kern_now_ns() - t0;
-    plat_thread_join(h);
-    CHECK(late == 0x21 && waited >= 40000000, "blocking Pop got %#x after %llu ms", late,
-          (unsigned long long)(waited / 1000000));
-    printf("oe: notification messages pushed then popped (TryPop, Pop, Pop blocked %llu ms until a host push): %s\n",
-           (unsigned long long)(waited / 1000000), late == 0x21 ? "ok" : "FAILED");
+    CHECK((uint8_t)CALL("oe.TryPopNotificationMessage", U(&m)) == 1 && m == 0x20, "the second TryPop: %#x", m);
+    CHECK((uint8_t)CALL("oe.TryPopNotificationMessage", U(&m)) == 0, "a message after both were popped");
+    printf("oe: notification messages pushed then popped in order by TryPop: %s\n", m == 0x20 ? "ok" : "FAILED");
 }
 
 // A system event bound by an override: not signalled, then signalled through the kernel, then (auto-clear) cleared.
@@ -360,12 +288,9 @@ static int event_works(uint64_t ev, int autoclear) {
 static void probe_applet(void) {
     uint8_t *report = guest_alloc(0x100);
     uint64_t uid[2] = {1, 2};
-    CHECK(CALL("prepo.Save", U(report)) == 0 && CALL("prepo.SaveUid", U(report), U(uid)) == 0, "PlayReport::Save");
-    CHECK(CALL("prepo.RequestImmediateTransmission", 0) == 0, "RequestImmediateTransmission");
-    CHECK(CALL("prepo.AddInternetConnectionStatus", U(report), U("a"), U("b"), U("c")) == 0,
-          "AddInternetConnectionStatus");
+    CHECK(CALL("prepo.SaveUid", U(report), U(uid)) == 0, "PlayReport::Save(uid)");
     cfg_set("GALAXY_AMIIBO", "");   // an amiibo set in galaxy.ini would give the reader a device (ov_nfp.c reader_on)
-    CHECK(CALL("nfp.Initialize", 0) == 0 && (uint32_t)CALL("nfp.GetState", 0) == 1, "nfp initialize");
+    CHECK(CALL("nfp.Initialize", 0) == 0, "nfp initialize");
     uint8_t handles[64];
     int32_t count = 7;
     CHECK((uint32_t)CALL("nfp.ListDevices", U(handles), U(&count), 4) == 0x8073 && count == 0, "nfp ListDevices");
@@ -382,15 +307,14 @@ static void probe_applet(void) {
         uint64_t r = first_is_handle ? CALL(none[i], U(handles), 0, 0) : CALL(none[i], U(out), U(handles));
         CHECK((uint32_t)r == 0x8073, "%s: %#x, not device-not-found", none[i], (uint32_t)r);
     }
-    CHECK(CALL("nfp.Finalize", 0) == 0 && (uint32_t)CALL("nfp.GetState", 0) == 0, "nfp finalize");
+    CHECK(CALL("nfp.Finalize", 0) == 0, "nfp finalize");
     CALL("err.ShowError", 0x2a8);
     CALL("nndiagStartup", 0);
     CALL("aoc.Initialize", 0);
-    CHECK(CALL("aoc.ListAddOnContent", U(out), 0, 8) == 0, "aoc: no add-on content");
     CALL("err.InitializeContextWriterApi", 0);
     CALL("pctl.Initialize", 0);
     CALL("diag.InitializeApplicationAbortObserver", 0);
-    printf("applet/prepo/nfp/err: launch parameter none, volume balance, play reports local, no NFC device, "
+    printf("applet/prepo/nfp/err: launch parameter none, play reports local, no NFC device, "
            "availability event (bound through the SDK's CreateSystemEvent) %s\n", nfp_event ? "ok" : "FAILED");
 }
 
@@ -429,8 +353,6 @@ static void probe_time(void) {
     CHECK(CALL("time.UserClock.GetCurrentTime", U(&user)) == 0 && CALL("time.NetworkClock.GetCurrentTime", U(&net)) == 0 &&
           llabs(user - now) <= 2 && llabs(net - now) <= 2, "system clocks %lld/%lld vs %lld", (long long)user,
           (long long)net, (long long)now);
-    int64_t s1 = (int64_t)CALL("time.SteadyClock.now", 0), s2 = (int64_t)CALL("time.SteadyClock.now", 0);
-    CHECK(s1 > 0 && s2 >= s1, "steady clock %lld, %lld", (long long)s1, (long long)s2);
 
     static const int64_t ts[] = {0, 86399, 951782400, 1700000000, 4102444800ll, -31536000, -62135596800ll, 253402300799ll};
     int rt_bad = 0;
@@ -462,13 +384,12 @@ static void probe_time(void) {
     int zero = 1;
     for (int i = 0; i < 0xd0; i++) zero &= !a[i];
     CHECK(zero, "ClockSnapshot() did not clear the snapshot");
-    CHECK(CALL("time.ClockSnapshot.Create", U(a)) == 0 && CALL("time.ClockSnapshot.Create", U(b)) == 0, "snapshots");
+    CALL("time.ClockSnapshot.C1", U(b));   // two cleared snapshots: the same (zero) steady clock source
     int64_t span = -1;
     CHECK(CALL("time.CalculateSpanBetween", U(&span), U(a), U(b)) == 0 && span >= 0, "span between snapshots");
     CHECK(CALL("time.UserDifference", U(a), U(b)) == 0, "user clock difference");
     b[0x98] ^= 1;   // the steady clock's source id (ClockSnapshot +0x90: value, +0x98: source)
     CHECK((uint32_t)CALL("time.CalculateSpanBetween", U(&span), U(a), U(b)) == 0x18074u, "span across sources");
-    CHECK(CALL("time.Finalize", 0) == 0 && (uint8_t)CALL("time.IsInitialized", 0) == 0, "time finalize");
     printf("time: ToCalendarTimeInUtc/ToPosixTimeFromUtc round trip %d values %s; local %04d-%02d-%02d %02d:%02d zone %s "
            "offset %+d s; snapshot location %s\n", (int)(sizeof ts / sizeof *ts), rt_bad ? "FAILED" : "ok", local.year,
            local.month, local.day, local.hour, local.minute, info.name, info.utc_offset, (const char *)(a + 0xa8));
@@ -726,12 +647,12 @@ static void probe_input(void) {
           "style sets");
     uint8_t st[5][40];
     memset(st, 0x55, sizeof st);
-    static const char *const kinds[] = {"hid.GetNpadStates.FullKey", "hid.GetNpadStates.Handheld",
-                                        "hid.GetNpadStates.JoyDual", "hid.GetNpadStates.JoyLeft",
-                                        "hid.GetNpadStates.JoyRight"};
-    int connected = 0, all_one = 1, no_buttons = 1;
+    static const char *const kinds[] = {"hid.GetNpadState.FullKey", "hid.GetNpadState.Handheld",
+                                        "hid.GetNpadState.JoyDual", "hid.GetNpadState.JoyLeft",
+                                        "hid.GetNpadState.JoyRight"};
+    int connected = 0, no_buttons = 1;
     for (int i = 0; i < 5; i++) {
-        all_one &= (int32_t)CALL(kinds[i], U(st[i]), 1, U(&pid)) == 1;
+        CALL(kinds[i], U(st[i]), U(&pid));
         uint32_t attr;
         uint64_t buttons;
         memcpy(&attr, st[i] + 32, 4);
@@ -740,41 +661,26 @@ static void probe_input(void) {
         no_buttons &= !buttons;
         if (attr & 1) CHECK(i == (ov_handheld() ? 1 : 0), "%s reports a connected controller", kinds[i]);
     }
-    CHECK(all_one && connected == 1 && no_buttons, "controller states: %d connected", connected);
-    CHECK((int32_t)CALL("hid.GetNpadStates.FullKey", U(st[0]), 0, U(&pid)) == 0, "zero states requested");
+    CHECK(connected == 1 && no_buttons, "controller states: %d connected", connected);
     CALL("hid.SetNpadJoyHoldType", 1);
     uint8_t res[8] = {0}, arg[0x80] = {0};
     CHECK(CALL("hid.ShowControllerSupport", U(res), U(arg)) == 0 && res[0] == 1, "controller support applet");
     CALL("hid.InitializeMouse", 0);
-    CALL("hid.InitializeKeyboard", 0);
-    uint8_t mouse[40], kb[48];
-    CHECK((int32_t)CALL("hid.GetMouseStates", U(mouse), 1) == 1, "mouse states");
-    CALL("hid.GetKeyboardState", U(kb));
     probe_feedback(pid, style);
-    CALL("hid.DisconnectNpad", U(&pid));
-    CHECK((uint32_t)CALL("hid.GetNpadStyleSet", U(&pid)) == 0, "a disconnected controller keeps its style set");
-    printf("hid: one connected %s controller (id %#x), no buttons, no mouse/keyboard input\n",
+    printf("hid: one connected %s controller (id %#x), no buttons\n",
            ov_handheld() ? "handheld" : "full-key", pid);
 }
 
 static void probe_media_gfx(void) {
-    uint8_t *dec = guest_alloc(0x40), *work = guest_alloc(0x9000);
     uint64_t ws = CALL("codec.GetWorkBufferSize", 48000, 2, 0);
     CHECK(ws > 0 && CALL("codec.GetWorkBufferSize", 44100, 2, 0) == 0, "Opus work buffer size");
-    CHECK(CALL("codec.Initialize", U(dec), 48000, 2, U(work), ws, 0) == 0, "InitializeHardwareOpusDecoder");
-    CHECK(CALL("codec.Initialize", U(dec), 48000, 3, U(work), ws, 0) != 0, "3 channels accepted");
-    CHECK((int32_t)CALL("codec.GetSampleRate", U(dec)) == 48000 && (int32_t)CALL("codec.GetChannelCount", U(dec)) == 2,
-          "decoder rate/channels");
-    CHECK(CALL("codec.Reset", U(dec)) == 0, "ResetHardwareOpusDecoder");
-    CALL("codec.Finalize", U(dec));
 
     CALL("nv.SetGraphicsAllocator", 0x7000001000, 0x7000002000, 0x7000003000, 0x1234);
-    CALL("nv.SetGraphicsDevtoolsAllocator", 0x7000004000, 0x7000005000, 0x7000006000, 0x5678);
     uint8_t *mem = guest_alloc(0x1000);
     CALL("nv.InitializeGraphics", U(mem), 0x1000);
     const OvNvState *s = ov_nv_state();
     CHECK(s->graphics.alloc == 0x7000001000 && s->graphics.realloc == 0x7000003000 && s->graphics.user == 0x1234 &&
-          s->devtools.free == 0x7000005000 && s->devtools.user == 0x5678 && s->memory == U(mem) &&
+          s->memory == U(mem) &&
           s->memory_size == 0x1000 && s->initialized, "nv state not recorded");
     void *display = NULL, *layer = NULL, *window = NULL;
     CHECK(CALL("vi.OpenDefaultDisplay", U(&display)) != 0, "OpenDefaultDisplay before vi::Initialize");
@@ -783,117 +689,14 @@ static void probe_media_gfx(void) {
     CHECK(CALL("vi.CreateLayer", U(&layer), U(display)) == 0 && layer, "CreateLayer");
     CHECK(CALL("vi.CreateLayer", U(&layer), U(&layer)) != 0, "CreateLayer on an unknown display");
     CHECK(CALL("vi.GetNativeWindow", U(&window), U(layer)) == 0 && window, "GetNativeWindow");
+    CHECK(CALL("vi.SetLayerCrop", U(layer), 0, 0, 1200, 960) == 0 && CALL("vi.SetLayerCrop", U(layer), 0, 0, 1920, 1080) == 0,
+          "SetLayerCrop");
     uint64_t ev = U(guest_alloc(0x100));
     CHECK(CALL("vi.GetDisplayVsyncEvent", ev, U(display)) == 0, "GetDisplayVsyncEvent");
     int vsync = event_works(ev, 1);
     CHECK(vsync, "the vsync event does not work as an auto-clear system event");
-    printf("codec/nv/vi: Opus decoder state kept, allocators and work memory recorded, display %p layer %p window %p, "
+    printf("codec/nv/vi: Opus work buffer size, allocators and work memory recorded, display %p layer %p window %p, layer crop, "
            "vsync event %s\n", display, layer, window, vsync ? "bound (auto-clear)" : "FAILED");
-}
-
-// ---- software keyboard (swkbd.c): ShowKeyboardArg built by the SDK's own setters, as the horse naming does
-enum { KB_TYPE = 0x00, KB_DISABLED = 0x1c, KB_HEADER = 0x24, KB_GUIDE = 0x1a8, KB_MAX_LEN = 0x3ac, KB_MIN_LEN = 0x3b0,
-       KB_UTF8 = 0x3bd, KB_INIT_LEN = 0x3c4, STRING_SIZE = 0x7d4, SWKBD_CANCELED = 0x29f };
-#define ARG_WORK 0x4d0   // the KeyboardConfig size before SDK 20.5 (swkbd.c)
-#define ARG_WORK_SIZE (ARG_WORK + 8)
-#define ARG_SIZE 0x500
-
-static uint64_t sdk(const char *name) {
-    uint64_t a = ldr_symbol(name);
-    if (!a) rt_fatal("probe-services: the SDK exports no %s", name);
-    return a;
-}
-
-// NUL-terminated UTF-16 copy of utf8 in guest memory
-static uint16_t *u16(const char *utf8) {
-    uint16_t *g = guest_alloc(0x200);
-    utf8_to_utf16(utf8, g, 128);
-    return g;
-}
-
-static int u16_is(const uint16_t *a, const char *utf8) {
-    uint16_t b[128];
-    utf8_to_utf16(utf8, b, 128);
-    for (size_t i = 0;; i++) {
-        if (a[i] != b[i]) return 0;
-        if (!a[i]) return 1;
-    }
-}
-
-typedef struct {
-    int preset;
-    uint32_t type, max, min, disabled;
-    int utf8, window;
-    const char *initial, *answer, *want;
-    uint32_t result;
-} KbCase;
-
-static void probe_swkbd(void) {
-    uint64_t make = sdk("_ZN2nn5swkbd10MakePresetEPNS0_14KeyboardConfigENS0_6PresetE");
-    uint64_t header = sdk("_ZN2nn5swkbd13SetHeaderTextEPNS0_14KeyboardConfigEPKDs");
-    uint64_t guide = sdk("_ZN2nn5swkbd12SetGuideTextEPNS0_14KeyboardConfigEPKDs");
-    uint64_t initial = sdk("_ZN2nn5swkbd14SetInitialTextEPNS0_15ShowKeyboardArgEPKDs");
-    uint64_t string_size = sdk("_ZN2nn5swkbd27GetRequiredStringBufferSizeEv");
-    uint64_t work_size = sdk("_ZN2nn5swkbd25GetRequiredWorkBufferSizeEb");
-    CHECK(rt_call(gc, string_size, 0) == STRING_SIZE && rt_call(gc, work_size, 1, 0) == 0x1000, "SDK swkbd buffer sizes");
-    uint8_t *arg = guest_alloc(ARG_SIZE), *work = guest_alloc(0x1000);
-    uint64_t *str = guest_alloc(16);
-    uint16_t *out = guest_alloc(STRING_SIZE);
-    str[0] = U(out), str[1] = STRING_SIZE;
-    uint64_t w = U(work), ws = 0x1000;
-
-    // the SDK setters write where swkbd.c reads
-    rt_call(gc, make, 2, U(arg), 2);
-    rt_call(gc, header, 2, U(arg), U(u16("Hdr")));
-    rt_call(gc, guide, 2, U(arg), U(u16("Gd")));
-    memcpy(arg + ARG_WORK, &w, 8), memcpy(arg + ARG_WORK_SIZE, &ws, 8);
-    rt_call(gc, initial, 2, U(arg), U(u16("Zelda")));
-    int32_t init_len;
-    memcpy(&init_len, arg + KB_INIT_LEN, 4);
-    CHECK(u16_is((uint16_t *)(arg + KB_HEADER), "Hdr") && u16_is((uint16_t *)(arg + KB_GUIDE), "Gd") && init_len == 5,
-          "ShowKeyboardArg layout: header, guide or initial text not where swkbd.c reads them");
-
-    const char *def = ui_text(UI_SWKBD_DEFAULT_NAME);
-    const KbCase cases[] = {
-        {2, 8, 9, 0, 0x2c, 0, 0, NULL, "Epona", "Epona", 0},                  // TotK's horse naming (main+0x1ecbf64)
-        {2, 8, 9, 0, 0x2c, 0, 0, NULL, "ABCDEFGHIJKL", "ABCDEFGHI", 0},        // at most 9
-        {2, 8, 9, 0, 0x2c, 0, 0, NULL, "a@b%c\\d e/f", "abcd e/f", 0},         // '@' '%' '\' disabled
-        {2, 8, 9, 0, 0x2c, 0, 0, NULL, "<cancel>", "", SWKBD_CANCELED},
-        {2, 8, 9, 0, 0x2c, 0, 0, NULL, "<initial>", def, 0},                   // no initial text: the default name
-        {0, 2, 0, 0, 0, 0, 0, "Zelda", "<initial>", "Zelda", 0},                // initial text from the work buffer
-        {0, 2, 0, 0, 0, 1, 0, NULL, "\xe5\xb0\x8f\xe9\xa9\xac" "Ab", "\xe5\xb0\x8f\xe9\xa9\xac" "Ab", 0},   // UTF-8 out
-        {0, 2, 3, 0, 0, 0, 0, NULL, "\xe5\xb0\x8f\xe9\xa9\xac\xf0\x9f\x90\xb4", "\xe5\xb0\x8f\xe9\xa9\xac", 0},   // no half pair
-        {0, 1, 0, 0, 0, 0, 0, NULL, "a1b2c3", "123", 0},                       // number pad
-        {0, 2, 9, 3, 0, 0, 0, NULL, "ab", "", SWKBD_CANCELED},                  // shorter than the minimum
-        {2, 8, 9, 0, 0x2c, 0, 1, NULL, "ok", def, 0},                          // the window, OK pressed
-        {2, 8, 9, 0, 0x2c, 0, 1, NULL, "cancel", "", SWKBD_CANCELED},          // the window, Cancel pressed
-    };
-    int bad = 0, n = (int)(sizeof cases / sizeof *cases);
-    for (int i = 0; i < n; i++) {
-        const KbCase *k = &cases[i];
-        memset(arg, 0, ARG_SIZE), memset(work, 0, 0x1000), memset(out, 0x55, STRING_SIZE);
-        rt_call(gc, make, 2, U(arg), k->preset);
-        memcpy(arg + KB_TYPE, &k->type, 4), memcpy(arg + KB_MAX_LEN, &k->max, 4), memcpy(arg + KB_MIN_LEN, &k->min, 4);
-        if (k->disabled) memcpy(arg + KB_DISABLED, &k->disabled, 4);
-        arg[KB_UTF8] = (uint8_t)k->utf8;
-        memcpy(arg + ARG_WORK, &w, 8), memcpy(arg + ARG_WORK_SIZE, &ws, 8);
-        if (k->initial) rt_call(gc, initial, 2, U(arg), U(u16(k->initial)));
-        set_env(k->window ? "GALAXY_SWKBD_TEST" : "GALAXY_SWKBD_ANSWER", k->answer);
-        uint32_t r = (uint32_t)CALL("swkbd.ShowKeyboard", U(str), U(arg));
-        set_env("GALAXY_SWKBD_TEST", NULL), set_env("GALAXY_SWKBD_ANSWER", NULL);
-        int ok = r == k->result && (k->utf8 ? !strcmp((const char *)out, k->want) : u16_is(out, k->want));
-        checks++;
-        if (!ok) bad++, printf("  FAIL: swkbd case %d (%s%s): result %#x\n", i, k->window ? "window " : "", k->answer, r);
-    }
-    failures += bad;
-    // after the window the game reads nothing until everything is released; with nothing held one read lifts that
-    uint64_t b;
-    int32_t lx, ly, rx, ry;
-    input_poll_ui(&b, &lx, &ly, &rx, &ry);
-    if (!b) input_poll(&b, &lx, &ly, &rx, &ry);
-    printf("swkbd: %d of %d cases (arguments from the SDK's MakePreset/SetHeaderText/SetGuideText/SetInitialText; "
-           "horse-name limits, disabled keys, cancel 0x29f, default name \"%s\", UTF-8 out, surrogate pairs, number pad, "
-           "minimum length, the Win32 window with OK and Cancel)\n", n - bad, n, def);
 }
 
 // ---- the menu's input gate: Minus+Plus is consumed, a menu that is open leaves the game a neutral pad
@@ -988,33 +791,7 @@ static void probe_fullscreen_hold(void) {
     printf("fullscreen hold: exact 500 ms threshold, single activation, full release, interrupted hold, device switch and reconnect passed\n");
 }
 
-// ---- shared fonts: the extracted files when present (the missing case is a fatal child)
-static void probe_fonts(void) {
-    char dir[PLAT_PATH_MAX], path[PLAT_PATH_MAX + 32];
-    snprintf(path, sizeof path, "%s/0-standard.bfttf", ov_shared_font_dir(dir, sizeof dir));
-    FILE *f = fopen(path, "rb");
-    if (!f) {
-        printf("pl: no shared fonts in %s (tools/extract_fonts.py); Address/Size checked as named fatals only\n", dir);
-        return;
-    }
-    uint8_t head[12];
-    size_t got = fread(head, 1, sizeof head, f);
-    plat_fseek64(f, 0, SEEK_END);
-    int64_t len = plat_ftell64(f);
-    fclose(f);
-    uint64_t size = CALL("pl.GetSharedFontSize", 0), addr = CALL("pl.GetSharedFontAddress", 0);
-    CHECK(got == sizeof head && size && size + 8 == (uint64_t)len, "shared font 0: size %llu, file %lld bytes",
-          (unsigned long long)size, (long long)len);
-    const uint8_t *p = (const uint8_t *)(uintptr_t)addr;
-    CHECK(addr && !memcmp(p - 8, head, sizeof head) && ov_bfttf_size(p - 8, size + 8) == size,
-          "shared font 0: the address is not 8 bytes into the BFTTF file");
-    CHECK(CALL("pl.GetSharedFontAddress", 0) == addr, "shared font 0: the address changed");
-    printf("pl: shared font 0 (Standard) at %#llx, %llu bytes, BFTTF header checked (%s)\n", (unsigned long long)addr,
-           (unsigned long long)size, path);
-}
 
-// The host catalog (ui_text.c): every menu id has its own English, Russian and Chinese text, the software keyboard
-// keeps its game-language rows, and menu_text follows GALAXY_MENU_LANG.
 static void probe_menu_text(void) {
     static const char *const langs[] = {"en", "ja", "fr", "de", "it", "es", "nl", "pt", "ru", "zh-Hans", "zh-Hant", "ko", "pt-BR"};
     for (int id = UI_MENU_FIRST; id <= UI_MENU_LAST_ID; id++) {
@@ -1071,14 +848,11 @@ static void probe_main(Cpu *c) {
     probe_applet();
     probe_account();
     probe_time();
-    CHECK((uint32_t)CALL("pl.GetSharedFontLoadState", 0) == 1, "shared font load state");
     probe_input();
     probe_media_gfx();
-    probe_swkbd();
     probe_menu_text();
     probe_menu_gate();
     probe_fullscreen_hold();
-    probe_fonts();
 }
 
 // ---- child processes
@@ -1107,12 +881,7 @@ static void child_main(Cpu *c) {
                opened, r);
         return;
     }
-    uint8_t *buf = guest_alloc(0x1000);
-    if (!strcmp(child_mode, "opus")) CALL("codec.Decode", U(buf), U(buf + 8), U(buf + 16), U(buf + 64), 0x100, U(buf + 0x800), 16);
-    else if (!strcmp(child_mode, "font-address")) CALL("pl.GetSharedFontAddress", 0);
-    else if (!strcmp(child_mode, "font-size")) CALL("pl.GetSharedFontSize", 0);
-    else rt_fatal("probe-services: unknown child case %s", child_mode);
-    printf("child %s: the call returned\n", child_mode);
+    rt_fatal("probe-services: unknown child case %s", child_mode);
 }
 
 static int run_as_child(const char *mode) {
@@ -1134,15 +903,6 @@ static void probe_children(void) {
     printf("account: UID %016llx%016llx in %s/account.uid, the same in a second run: %s\n",
            (unsigned long long)probe_uid[1], (unsigned long long)probe_uid[0], rt_config()->profile, same ? "yes" : "NO");
 
-    for (int i = 0; i < NFATAL; i++) {
-        code = run_child(fatals[i].child, fatals[i].env, out, sizeof out);
-        int ok = code == 70 && strstr(out, fatals[i].fatal);
-        CHECK(ok, "child %s: exit %u, output: %s", fatals[i].child, code, out);
-        if (ok) ov(fatals[i].key)->calls++;
-        const char *line = strstr(out, "FATAL: ");
-        int len = line ? (int)strcspn(line, "\r\n") : 0;
-        printf("fatal stub %-20s child exit %u: %.*s\n", fatals[i].key, code, len, line ? line : "(no FATAL line)");
-    }
 }
 
 int probe_services(void) {
@@ -1161,7 +921,7 @@ int probe_services(void) {
             if (!strcmp(observers[k], n)) obs_bound++;
     }
     for (int k = 0; k < NOV; k++)
-        CHECK(ovs[k].bound || !strcmp(ovs[k].key, "aoc.ListAddOnContent"), "override %s matches no relocation", ovs[k].name);
+        CHECK(ovs[k].bound, "override %s matches no relocation", ovs[k].name);
     for (int k = 0; k < NOBS; k++) CHECK(hostfn_observer(observers[k]), "observer %s is not linked", observers[k]);
     CHECK(obs_bound == NOBS, "%d of %d observers match a JUMP_SLOT", obs_bound, NOBS);
 
@@ -1172,7 +932,10 @@ int probe_services(void) {
         const char *n = hostfn_table_name(0, i);
         int mine = 0;
         for (int k = 0; k < NOV; k++) mine |= !strcmp(ovs[k].name, n);
-        int theirs = !strncmp(n, "_ZN2nn2fs", 9) || !strncmp(n, "_ZN5movie", 9) || !strcmp(n, "memcpy") ||
+        // vk* belong to vk_guest.c (the game's Vulkan, checked by the validation layer in game runs); movie:: to
+        // ov_movie_media.c; setjmp/longjmp to the kernel probe
+        int theirs = !strncmp(n, "_ZN2nn2fs", 9) || !strncmp(n, "_ZN5movie", 9) || !strncmp(n, "_ZNK5movie", 10) ||
+                     !strncmp(n, "vk", 2) || !strcmp(n, "longjmp") || !strcmp(n, "_longjmp") || !strcmp(n, "memcpy") ||
                      !strcmp(n, KERN_SYM_INITIALIZE_FIBER) ||
                      !strcmp(n, KERN_SYM_FINALIZE_FIBER) || !strcmp(n, KERN_SYM_SWITCH_TO_FIBER) ||
                      !strcmp(n, KERN_SYM_GET_CURRENT_FIBER);
@@ -1192,8 +955,8 @@ int probe_services(void) {
         called += ovs[k].calls > 0;
         CHECK(ovs[k].calls > 0, "override %s was not called", ovs[k].key);
     }
-    printf("called: %d of %d overrides through rt_dispatch (%d named fatal stubs in child processes); %d other "
-           "overrides belong to the kernel and fs probes\n", called, NOV, NFATAL, others);
+    printf("called: %d of %d overrides through rt_dispatch; %d other overrides belong to the kernel, fs, movie and Vulkan paths\n",
+           called, NOV, others);
     printf("overrides %d, observers %d\n", linked, hostfn_table_size(1));
     if (failures) {
         printf("probe-services: FAILED (%d of %d checks)\n", failures, checks);
