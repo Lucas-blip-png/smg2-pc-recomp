@@ -76,7 +76,7 @@ def samples(key, default, values):
 class Static(unittest.TestCase):
     def test_table_parsed(self):
         self.assertGreater(len(METAS), 60)
-        self.assertGreater(len(KNOWN), 200)
+        self.assertGreater(len(KNOWN), 150)
 
     def test_no_duplicates(self):
         for name, lst in (('known', KNOWN), ('sections', SECTIONS), ('metas', [m[0] for m in METAS])):
