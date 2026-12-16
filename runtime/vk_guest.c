@@ -69,7 +69,6 @@ FWD(vkGetPhysicalDeviceQueueFamilyProperties, -1)
 FWD(vkGetPhysicalDeviceSurfacePresentModesKHR, -1)
 FWD(vkGetPhysicalDeviceSurfaceSupportKHR, -1)
 // ---- device and queue
-FWD(vkDestroyDevice, 1)
 FWD(vkGetDeviceQueue, -1)
 // ---- memory and resources
 FWD(vkAllocateMemory, 2)
@@ -80,9 +79,6 @@ FWD(vkCreateBuffer, 2)
 FWD(vkDestroyBuffer, 2)
 FWD(vkBindBufferMemory, -1)
 FWD(vkGetBufferMemoryRequirements, -1)
-FWD(vkCreateImage, 2)
-FWD(vkDestroyImage, 2)
-FWD(vkBindImageMemory, -1)
 FWD(vkGetImageMemoryRequirements, -1)
 FWD(vkGetImageMemoryRequirements2, -1)
 FWD(vkGetImageSubresourceLayout, -1)
@@ -908,9 +904,151 @@ static void ov_queue_present(Cpu *c) {
     ret_x(c, VK_SUCCESS);
 }
 
-// VkResult vkQueueSubmit(VkQueue, uint32_t, const VkSubmitInfo *, VkFence): the game's, under the queue lock
+// ---- PREINITIALIZED images
+// Hagi creates the linear images the CPU fills (usage TRANSFER_SRC | TRANSFER_DST, about 1000 in the first 4 minutes)
+// in PREINITIALIZED, and its barriers move them out of it. It submits command buffers in another order than it records
+// them, so a barrier from PREINITIALIZED could reach the GPU after another one had moved the image to GENERAL (the
+// validation layer saw it once in about 30 runs). Instead each such image goes to GENERAL once, here, in a command
+// buffer submitted ahead of the first game submit after its memory is bound, and the game's barriers then name GENERAL
+// as its old layout (ov_pipeline_barrier). PREINITIALIZED to GENERAL keeps the contents the CPU wrote.
+// ponytail: linear lists; a few thousand live images at most.
+static struct { VkImage *made, *bound; uint32_t nmade, cmade, nbound, cbound; } PI;   // under the queue lock
+static struct { VkCommandBuffer cb; VkFence fence; int used; VkImage *imgs; uint32_t n, cap; } pi_ring[4];   // imgs: in cb
+static uint32_t pi_next;
+static VkCommandPool pi_pool;   // its own: G.pool's command buffers are the present path's
+
+static void pi_push(VkImage **a, uint32_t *n, uint32_t *cap, VkImage img) {
+    if (*n == *cap) {
+        *cap = *cap ? *cap * 2 : 256;
+        *a = realloc(*a, *cap * sizeof **a);
+        if (!*a) rt_fatal("vk guest: out of memory for the PREINITIALIZED image list");
+    }
+    (*a)[(*n)++] = img;
+}
+static int pi_take(VkImage *a, uint32_t *n, VkImage img) {
+    for (uint32_t i = 0; i < *n; i++)
+        if (a[i] == img) return a[i] = a[--*n], 1;
+    return 0;
+}
+
+// VkResult vkCreateImage(device, pCreateInfo, pAllocator, pImage)
+static void ov_create_image(Cpu *c) {
+    const VkImageCreateInfo *ci = arg_p(c, 1);
+    VkImage *out = arg_p(c, 3);
+    VkResult r = vkCreateImage(arg_p(c, 0), ci, NULL, out);
+    // Depth and stencil formats keep the game's own barriers: the transition below names the colour aspect
+    int color = ci->format < VK_FORMAT_D16_UNORM || ci->format > VK_FORMAT_D32_SFLOAT_S8_UINT;
+    if (r == VK_SUCCESS && ci->initialLayout == VK_IMAGE_LAYOUT_PREINITIALIZED && color) {
+        vk_queue_lock();
+        pi_push(&PI.made, &PI.nmade, &PI.cmade, *out);
+        vk_queue_unlock();
+    }
+    ret_x(c, (uint64_t)(int64_t)r);
+}
+HOST_OVERRIDE("vkCreateImage", ov_create_image);
+
+// VkResult vkBindImageMemory(device, image, memory, offset)
+static void ov_bind_image_memory(Cpu *c) {
+    VkImage img = (VkImage)arg_x(c, 1);
+    VkResult r = vkBindImageMemory(arg_p(c, 0), img, (VkDeviceMemory)arg_x(c, 2), (VkDeviceSize)arg_x(c, 3));
+    vk_queue_lock();
+    if (r == VK_SUCCESS && pi_take(PI.made, &PI.nmade, img)) pi_push(&PI.bound, &PI.nbound, &PI.cbound, img);
+    vk_queue_unlock();
+    ret_x(c, (uint64_t)(int64_t)r);
+}
+HOST_OVERRIDE("vkBindImageMemory", ov_bind_image_memory);
+
+// void vkDestroyImage(device, image, pAllocator): an image in a transition still on the GPU waits for that one (an
+// image the game used waited for its own submit, which comes after; one it never used may not have)
+static void ov_destroy_image(Cpu *c) {
+    VkImage img = (VkImage)arg_x(c, 1);
+    vk_queue_lock();
+    if (img && !pi_take(PI.made, &PI.nmade, img) && !pi_take(PI.bound, &PI.nbound, img))
+        for (int i = 0; i < 4; i++)
+            if (pi_ring[i].used && pi_take(pi_ring[i].imgs, &pi_ring[i].n, img)) {
+                vkWaitForFences(G.dev, 1, &pi_ring[i].fence, VK_TRUE, UINT64_MAX);
+                break;
+            }
+    vk_queue_unlock();
+    vkDestroyImage(arg_p(c, 0), img, NULL);
+    ret_x(c, 0);
+}
+HOST_OVERRIDE("vkDestroyImage", ov_destroy_image);
+
+// Under the queue lock, before a game submit: the bound PREINITIALIZED images go to GENERAL
+static void pi_flush(void) {
+    if (!PI.nbound) return;
+    typeof(pi_ring[0]) *s = &pi_ring[pi_next++ % 4];
+    if (!pi_pool) {
+        VkCommandPoolCreateInfo pc = {.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+                                      .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, .queueFamilyIndex = G.family};
+        check(vkCreateCommandPool(G.dev, &pc, NULL, &pi_pool), "the PREINITIALIZED transition pool");
+    }
+    if (!s->cb) {
+        VkCommandBufferAllocateInfo ai = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = pi_pool,
+                                          .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1};
+        check(vkAllocateCommandBuffers(G.dev, &ai, &s->cb), "the PREINITIALIZED transition");
+        VkFenceCreateInfo fi = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+        check(vkCreateFence(G.dev, &fi, NULL, &s->fence), "the PREINITIALIZED transition fence");
+    } else if (s->used) {
+        vkWaitForFences(G.dev, 1, &s->fence, VK_TRUE, UINT64_MAX);
+    }
+    vkResetFences(G.dev, 1, &s->fence);
+    vkResetCommandBuffer(s->cb, 0);
+    VkCommandBufferBeginInfo bi = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+                                   .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+    check(vkBeginCommandBuffer(s->cb, &bi), "beginning the PREINITIALIZED transition");
+    for (uint32_t i = 0; i < PI.nbound; i += 64) {
+        VkImageMemoryBarrier b[64];
+        uint32_t k = PI.nbound - i < 64 ? PI.nbound - i : 64;
+        for (uint32_t j = 0; j < k; j++)
+            b[j] = (VkImageMemoryBarrier){.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+                                          .srcAccessMask = VK_ACCESS_HOST_WRITE_BIT,
+                                          .dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+                                          .oldLayout = VK_IMAGE_LAYOUT_PREINITIALIZED, .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+                                          .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                                          .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .image = PI.bound[i + j],
+                                          .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, VK_REMAINING_MIP_LEVELS, 0,
+                                                               VK_REMAINING_ARRAY_LAYERS}};
+        vkCmdPipelineBarrier(s->cb, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, NULL, 0, NULL, k, b);
+    }
+    check(vkEndCommandBuffer(s->cb), "ending the PREINITIALIZED transition");
+    VkSubmitInfo si = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &s->cb};
+    check(vkQueueSubmit(G.queue, 1, &si, s->fence), "submitting the PREINITIALIZED transition");
+    s->used = 1;
+    VkImage *a = s->imgs;   // the slot keeps the list it transitions; PI.bound takes the slot's old array
+    uint32_t cap = s->cap;
+    s->imgs = PI.bound, s->n = PI.nbound, s->cap = PI.cbound;
+    PI.bound = a, PI.cbound = cap, PI.nbound = 0;
+}
+
+// void vkDestroyDevice(device, pAllocator): the PREINITIALIZED transitions' objects go first
+static void ov_destroy_device(Cpu *c) {
+    vk_queue_lock();
+    if (pi_pool) {
+        vkDeviceWaitIdle(G.dev);
+        for (int i = 0; i < 4; i++) {
+            if (pi_ring[i].fence) vkDestroyFence(G.dev, pi_ring[i].fence, NULL);
+            free(pi_ring[i].imgs);
+            pi_ring[i] = (typeof(pi_ring[0])){0};
+        }
+        vkDestroyCommandPool(G.dev, pi_pool, NULL);
+        pi_pool = VK_NULL_HANDLE;
+    }
+    vk_queue_unlock();
+    vkDestroyDevice(arg_p(c, 0), NULL);
+    ret_x(c, 0);
+}
+HOST_OVERRIDE("vkDestroyDevice", ov_destroy_device);
+
+// VkResult vkQueueSubmit(VkQueue, uint32_t, const VkSubmitInfo *, VkFence): the game's, under the queue lock, after
+// the PREINITIALIZED transitions it may need
 static void ov_queue_submit(Cpu *c) {
     vk_queue_lock();
+    static int other_queue;
+    if ((VkQueue)arg_p(c, 0) != G.queue && !other_queue++)
+        rt_log("vk guest: the game submits on a second queue; the PREINITIALIZED transitions go on the first");
+    pi_flush();
     VkResult r = vkQueueSubmit((VkQueue)arg_p(c, 0), (uint32_t)arg_x(c, 1), arg_p(c, 2), (VkFence)arg_x(c, 3));
     vk_queue_unlock();
     if (r != VK_SUCCESS) rt_log("vk guest: the game's vkQueueSubmit failed (%d)", (int)r);
@@ -1014,16 +1152,22 @@ static void ov_pipeline_barrier(Cpu *c) {
     for (uint32_t i = 0; i < ni && i < 64; i++) {
         src |= im[i].srcAccessMask, dst |= im[i].dstAccessMask;
         gi[i] = im[i], gi[i].oldLayout = general(im[i].oldLayout), gi[i].newLayout = general(im[i].newLayout);
+        if (gi[i].oldLayout == VK_IMAGE_LAYOUT_PREINITIALIZED) gi[i].oldLayout = VK_IMAGE_LAYOUT_GENERAL;   // pi_flush
     }
-    if (ni > 64) rt_log("vk guest: a barrier on %u images keeps the layouts of those past 64", ni);
     int s = rp_pause((VkCommandBuffer)arg_p(c, 0));
     vkCmdPipelineBarrier((VkCommandBuffer)arg_p(c, 0), widen((VkPipelineStageFlags)arg_x(c, 1), src),
                          widen((VkPipelineStageFlags)arg_x(c, 2), dst), (VkDependencyFlags)arg_x(c, 3),
                          (uint32_t)arg_x(c, 4), m, (uint32_t)arg_x(c, 6), b, ni < 64 ? ni : 64, gi);
-    if (ni > 64)
+    for (uint32_t i = 64; i < ni; i += 64) {   // the images past the first 64, rewritten the same way
+        uint32_t k = ni - i < 64 ? ni - i : 64;
+        for (uint32_t j = 0; j < k; j++) {
+            gi[j] = im[i + j], gi[j].oldLayout = general(im[i + j].oldLayout), gi[j].newLayout = general(im[i + j].newLayout);
+            if (gi[j].oldLayout == VK_IMAGE_LAYOUT_PREINITIALIZED) gi[j].oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+        }
         vkCmdPipelineBarrier((VkCommandBuffer)arg_p(c, 0), widen((VkPipelineStageFlags)arg_x(c, 1), src),
                              widen((VkPipelineStageFlags)arg_x(c, 2), dst), (VkDependencyFlags)arg_x(c, 3), 0, NULL, 0,
-                             NULL, ni - 64, im + 64);
+                             NULL, k, gi);
+    }
     rp_resume((VkCommandBuffer)arg_p(c, 0), s);
 }
 HOST_OVERRIDE("vkCmdPipelineBarrier", ov_pipeline_barrier);
