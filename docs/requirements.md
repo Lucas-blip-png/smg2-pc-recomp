@@ -35,7 +35,7 @@ A lower preset barely helps a CPU-bound machine. With 6 logical processors, pres
 
 ### Graphics card
 
-These runs used the same RTX 5060 Ti locked at 900 MHz, about a third of its boost clock, standing in for a weaker card. They used 16 logical processors. The figures come from [dkb-lowend.md](dkb-lowend.md), "Weak GPU".
+These runs used the same RTX 5060 Ti locked at 900 MHz, about a third of its boost clock, standing in for a weaker card. They used 16 logical processors. The figures come from [low-end.md](low-end.md), "Weak GPU".
 
 | Output | `scene_res` | Mean fps (minute 1 / 2) | Game GPU time per frame |
 |---|---|---|---|
@@ -55,4 +55,4 @@ Reports from other machines are welcome. Please open an issue with the CPU, GPU,
 
 ## Presets
 
-`preset = recommended` in `galaxy.ini`, or Preset in the F1 menu, picks a level from the video memory, RAM and logical processors at start. The levels are listed in [dkb-testing.md](dkb-testing.md) under `preset`. A preset only fills in defaults, so any option you set yourself wins. On the machine above (8 GB VRAM, 16 GB RAM, 16 logical processors), `recommended` picks level 3.
+`preset = recommended` in `galaxy.ini`, or Preset in the F1 menu, picks a level from the video memory, RAM and logical processors at start. The levels are listed in [testing.md](testing.md) under `preset`. A preset only fills in defaults, so any option you set yourself wins. On the machine above (8 GB VRAM, 16 GB RAM, 16 logical processors), `recommended` picks level 3.

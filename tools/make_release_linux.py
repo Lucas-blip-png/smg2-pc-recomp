@@ -641,7 +641,7 @@ def main():
     ap.add_argument('--tarball', type=Path, help='also pack the folder as this .tar.gz (setup.sh and play.sh at the top)')
     ap.add_argument('--prove', action='store_true', help='only run the compile-and-probe check on an existing folder')
     ap.add_argument('--stub', action='store_true',
-                    help='build the runtime library against tools/ci/stub/dkb100 instead of a real game, so the '
+                    help='build the runtime library against tools/ci/stub/smg2v131 instead of a real game, so the '
                          'image builds in CI without a dump')
     ap.add_argument('--fetch-toolchain', action='store_true',
                     help='download the pinned LLVM and sniper sysroot, build runtime/deps into --out, then stop (CI cache)')
@@ -654,7 +654,7 @@ def main():
     mr.GAME = GAME   # mr.build_sources and mr.lifted_version read the game from there
     if args.stub:
         STUB = True
-        STUB_GEN = ROOT / 'tools' / 'ci' / 'stub' / 'dkb100'
+        STUB_GEN = ROOT / 'tools' / 'ci' / 'stub' / 'smg2v131'
     out = args.out.resolve()
     if args.fetch_toolchain:
         out.mkdir(parents=True, exist_ok=True)

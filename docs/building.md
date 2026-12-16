@@ -100,11 +100,11 @@ Vega 7 of a Ryzen 5 4600G at about 34 fps). Long play sessions and the Steam Dec
 Requirements:
 
 - Linux 6.7 or later: the write watch uses userfaultfd write protection with `PAGEMAP_SCAN`. SteamOS 3.8 qualifies.
-  On 6.10 or later its queries take the kernel's cheaper path (`GALAXY_WW_FAST`, [dkb-testing.md](dkb-testing.md)).
+  On 6.10 or later its queries take the kernel's cheaper path (`GALAXY_WW_FAST`, [testing.md](testing.md)).
 - A Vulkan 1.3 driver with `VK_EXT_external_memory_host` (RADV, NVIDIA).
 - A newer Mesa than the system's can run the game alone: set `vulkan_driver` in `galaxy.ini` to its ICD file (for example
   `vulkan_driver = ~/.local/mesa/share/vulkan/icd.d/radeon_icd.x86_64.json`) in place of a wrapper script
-  ([dkb-testing.md](dkb-testing.md), `GALAXY_VULKAN_DRIVER`).
+  ([testing.md](testing.md), `GALAXY_VULKAN_DRIVER`).
 - Packages on Arch:
 
   ```sh
@@ -151,7 +151,7 @@ well: the shadow copies are chosen for the measured cost above, not for a missin
 NVIDIA's proprietary driver imports the pools as on Windows, and there the shadow copies are off by default
 (`GALAXY_SHADOW=1` turns them on). On 3.2.0, in a level of the first save, they cost the submitting thread about
 4.2 ms a frame (2,100 pools, about 10 MiB copied in and 7 MiB back a frame), all inside the replay. Without them the
-replay went from 8.6-8.9 ms to 4.4-4.7 ms a frame and the scene held 60 fps (`docs/dkb-testing.md`, `GALAXY_SHADOW`). The
+replay went from 8.6-8.9 ms to 4.4-4.7 ms a frame and the scene held 60 fps (`docs/testing.md`, `GALAXY_SHADOW`). The
 write watch still sees every CPU write: a write clears the page's protection through the page tables whether or not
 the driver pinned the page, and `GALAXY_MEMORY=verify` found no mirror page that differed from guest memory.
 
@@ -235,7 +235,7 @@ shaders go through the same SPIR-V rewrites as Vulkan's (`gfx_spirv.c`), then SP
 linked statically) to Metal shading language with one argument buffer per stage (`mtl_shader.m`); its pipelines read
 the NVN state as `vk_pipeline.c` does (`mtl_pipeline.m`). Every render pipeline play builds is recorded in
 `pipeline-keys.bin` (the Vulkan back end's format), and at the next boot background threads build all recorded
-pipelines and compute shaders (`mtl_tools.m`; `GALAXY_PIPE_PREBUILD=0` skips it). `GALAXY_GPU=metal build/dkb100/dkb
+pipelines and compute shaders (`mtl_tools.m`; `GALAXY_PIPE_PREBUILD=0` skips it). `GALAXY_GPU=metal build/smg2v131/dkb
 --warm-shaders` builds them all in the foreground and reports what fails; `GALAXY_MTL_DUMP=<folder>` writes each stage's
 MSL there. MoltenVK (`GALAXY_GPU=vulkan`, the default) is unchanged and stays the default until the Metal back end matches it.
 
@@ -246,13 +246,13 @@ names the missing tool or device for each one it skips. Tiers: 0 Python only, 1 
 `--tier 0-3` for the game-file checks, `--area geometry` or test names to narrow it, `--changed` for the tests mapped
 to the files changed since a revision, `--list` to see what would run, and `--tools` to see where each tool was found.
 
-The release scenario suite (`python tools\scenario.py --suite release`, [dkb-testing.md](dkb-testing.md)) needs your saves and a GPU: run it locally before a tag.
+The release scenario suite (`python tools\scenario.py --suite release`, [testing.md](testing.md)) needs your saves and a GPU: run it locally before a tag.
 Tool paths come from `--set name=path`, `GALAXY_TEST_<NAME>`, or a `[tools]` table in `test.local.toml` (ignored by git),
 else the MSYS2 UCRT64 defaults. Logs go to `build\test\runner\<name>.log` and the summary to
 `build\test\runner\report.json`; `--junit FILE` writes JUnit XML. A new test gets an entry in the manifest; a test that
 fails today for a known reason gets `known_failure`, so it shows as XFAIL until it passes.
 
-Tier 3 executable probes default to `build/dkb100/galaxy.exe` on Windows. When testing another build, pass
+Tier 3 executable probes default to `build/smg2v131/galaxy.exe` on Windows. When testing another build, pass
 `--set game_exe=build/<name>/galaxy.exe`; otherwise the
 probes can test an older executable than the one just built.
 

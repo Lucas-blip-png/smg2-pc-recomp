@@ -1,11 +1,11 @@
 """Run the game on a saved scenario without anyone playing, and say whether it worked.
 
     python tools/scenario.py --list                         the scenarios and whether their private save is present
-    python tools/scenario.py tutorial-cave                  one run with the default build (build/dkb100)
+    python tools/scenario.py tutorial-cave                  one run with the default build (build/smg2v131)
     python tools/scenario.py tutorial-cave --repeat 3       three runs
     python tools/scenario.py path/to/scenarios/<stamp>      a recording saved by the game (see below), by folder
     python tools/scenario.py tutorial-cave --ab native_gs   variants of the scenario, alternating: off, on, off, on, ...
-    python tools/scenario.py tutorial-cave --build build/dkb100-pr67 --env GALAXY_VK_VALIDATION=1
+    python tools/scenario.py tutorial-cave --build build/smg2v131-pr67 --env GALAXY_VK_VALIDATION=1
     python tools/scenario.py tutorial-cave --warp HillLevelStage    start in another stage (tools/save_warp.py)
     python tools/scenario.py tutorial-cave --sweep 'LevelStage$'    once per matching stage (the 20 layers)
     python tools/scenario.py tutorial-cave --sweep 'LevelStage$' --jobs 3   three games at once (timings unreliable)
@@ -739,7 +739,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('scenario', nargs='?')
     ap.add_argument('--list', action='store_true', help='list the scenarios and whether their save is present')
-    ap.add_argument('--build', type=Path, default=ROOT / 'build' / 'dkb100', help='build folder with galaxy.exe')
+    ap.add_argument('--build', type=Path, default=ROOT / 'build' / 'smg2v131', help='build folder with galaxy.exe')
     ap.add_argument('--repeat', type=int, default=1, help='runs per variant (default 1)')
     ap.add_argument('--jobs', '-j', type=int, default=1,
                     help=f'games at once (default 1, at most {MAX_JOBS}); for crash, NaN and picture checks: the runs are marked '
@@ -822,7 +822,7 @@ def main(argv=None):
         return 2
     if a.sweep:   # one variant per matching stage, each with every --ab variant
         if known is None:
-            print('scenario: --sweep needs the RomFS index (build/extracted/dkb100/romfs/index.json) for the stage list')
+            print('scenario: --sweep needs the RomFS index (build/extracted/smg2v131/romfs/index.json) for the stage list')
             return 2
         try:
             pick = [k for k in known if re.search(a.sweep, k)]

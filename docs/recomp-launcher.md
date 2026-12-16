@@ -79,4 +79,4 @@ Use the issue form (crash, graphics or bug). Add:
 - the log file above, as an attachment. For a failed setup, send the last lines the launcher showed and the step logs.
 
 If the game crashed, the log names the faulting function. Never attach game files, keys, builds or the shader cache.
-See [dkb-testing.md](dkb-testing.md) for the rest of the checklist.
+See [testing.md](testing.md) for the rest of the checklist.

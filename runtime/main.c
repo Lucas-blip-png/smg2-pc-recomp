@@ -173,7 +173,7 @@ const RtConfig *rt_config(void) { return &cfg; }
 
 // ---- runtime services the generated code calls (cpu.h)
 // GALAXY_FNPROF=1: counts how often each lifted function is entered (FN_ENTER in cpu.h), for finding the functions that run
-// only in one game state (tools/fnprof_diff.py, docs/dkb-testing.md). One open-addressing table of address -> count,
+// only in one game state (tools/fnprof_diff.py, docs/testing.md). One open-addressing table of address -> count,
 // shared by every guest thread: an empty slot has key 0 (no function sits at 0), a slot is claimed by CAS on the key and
 // counted with relaxed atomic adds. A probe that finds no slot in FNPROF_PROBE steps adds to a dropped total instead of
 // failing, so a full table loses counts but never stalls or crashes the game.

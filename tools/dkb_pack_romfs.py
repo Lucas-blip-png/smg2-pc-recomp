@@ -4,7 +4,7 @@ Dumps of Switch 2 games often come as a folder of loose files. The runtime only 
 and size of each file in it (tools/romfs_index.py), so the files are concatenated in path order, each aligned to 16
 bytes. Dot files the dump tool leaves (".listing") are skipped. The output is game data: it goes under build/.
 
-    .venv\\Scripts\\python tools\\dkb_pack_romfs.py --dir <dump>\\romfs --out build\\extracted\\dkb100\\romfs
+    .venv\\Scripts\\python tools\\dkb_pack_romfs.py --dir <dump>\\romfs --out build\\extracted\\smg2v131\\romfs
 
 Standard library only.
 """

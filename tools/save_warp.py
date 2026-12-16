@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SAVES = ROOT / 'build' / 'saves'
-ROMFS_INDEX = ROOT / 'build' / 'extracted' / 'dkb100' / 'romfs' / 'index.json'
+ROMFS_INDEX = ROOT / 'build' / 'extracted' / 'smg2v131' / 'romfs' / 'index.json'
 FIELD = 64
 LOCATION = re.compile(rb'Develop/([A-Za-z0-9_]{1,40})/Location\x00')
 
