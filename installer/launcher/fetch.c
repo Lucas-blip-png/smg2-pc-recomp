@@ -6,7 +6,7 @@
    versions\current.txt then names it. Nothing downloaded runs before that check. A progress window shows each step;
    closing it cancels the install at the next block of the download, or once the unpack is done (nothing is then kept
    or started). A named mutex per base folder makes a second launcher wait for the first one's install instead of
-   unpacking into the same folders. launcher.c (MIT) calls this file; only the Bananza build compiles it.
+   unpacking into the same folders. launcher.c (MIT) calls this file; only the Galaxy build compiles it.
 
    Adapted from Longshot, https://git.magicbean.dev/MagicBeanDev/Longshot @ 0caf06184b391a5259d3741bb006ef5826eb6417,
    builder/setup/setup.c (http_get, Sink, FileSink and file_sink, hex, run_wait, rmtree, read_small, wndproc and the

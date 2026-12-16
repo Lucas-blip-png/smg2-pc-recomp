@@ -36,7 +36,7 @@ def fold(*events):
 
 
 class ParseTest(unittest.TestCase):
-    def test_bananza_info_event_appears_in_the_window_log(self):
+    def test_galaxy_info_event_appears_in_the_window_log(self):
         event = {'type': 'info', 'id': 'info.dkb_exefs_patch_applied',
                  'params': {'mod': 'm', 'file': 'f', 'module': 'main', 'writes': 2, 'bytes': 8}}
         self.assertEqual(describe_event(Catalog('en'), event),

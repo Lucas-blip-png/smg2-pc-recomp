@@ -1,4 +1,4 @@
-"""End-to-end test of the Bananza launcher against a fake release server on 127.0.0.1 (Windows, MSYS2 clang).
+"""End-to-end test of the Galaxy launcher against a fake release server on 127.0.0.1 (Windows, MSYS2 clang).
 
     .venv\\Scripts\\python tests\\launcher_e2e.py [--cc CLANG] [--keep]
 

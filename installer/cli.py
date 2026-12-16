@@ -138,5 +138,5 @@ def main(argv=None):
         if found:
             Reporter().warning('warn.update_available', tag=found[0], url=found[1])
 
-    from .galaxy import main as bananza_main
-    return bananza_main(args)
+    from .galaxy import main as galaxy_main
+    return galaxy_main(args)

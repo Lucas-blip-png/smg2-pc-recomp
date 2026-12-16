@@ -253,7 +253,7 @@ VERIFY_INPUTS = ('compile',)   # the steps whose keys make up dkb_verify's (inst
 
 
 def install_state(dest):
-    """'ready' when dest holds a finished Bananza install, 'unfinished' when it holds a started one, None when it holds
+    """'ready' when dest holds a finished Galaxy install, 'unfinished' when it holds a started one, None when it holds
     none. Finished: the game exe is there and the check (dkb_verify, which runs the exe's self-test) is newer than the
     steps it checks, VERIFY_INPUTS. A setup run that stopped after one of them reran (an update's compile that put a new
     galaxy.exe in place) leaves a record newer than the check, so Play waits for the setup to finish; one that stopped

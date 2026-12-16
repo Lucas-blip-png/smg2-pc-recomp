@@ -1,4 +1,4 @@
-/* galaxy-release.txt, the release manifest the Bananza launcher installs from (installer/update.py parse_manifest is the
+/* galaxy-release.txt, the release manifest the Galaxy launcher installs from (installer/update.py parse_manifest is the
    reference; manifest.c accepts exactly what it accepts, tests/installer_update_test.py ManifestParsersTest). MIT
    (LICENSE-MIT), as launcher.c. */
 #ifndef GALAXY_MANIFEST_H
