@@ -146,42 +146,6 @@ static void ov_desired_language(Cpu *c) {
 
 static void ov_oe_initialize(Cpu *c) { (void)c; rt_log("oe: application environment: a local host process"); }
 
-static void ov_nifm_initialize(Cpu *c) {
-    (void)c;
-    rt_log("nifm: offline host; network requests are unavailable");
-}
-
-static void ov_nifm_submit(Cpu *c) {
-    (void)c;
-    rt_log("nifm: network request refused (offline host)");
-}
-
-static void ov_nifm_unavailable(Cpu *c) {
-    // No request is accepted and no system network applet can resolve an error on this host.
-    ret_x(c, 0);
-}
-
-static void ov_bcat_initialize(Cpu *c) {
-    (void)c;
-    rt_log("bcat: offline host; no delivery cache is installed");
-}
-
-static void ov_bcat_mount(Cpu *c) {
-    // BCAT's FailedOpenEntity (module 122, description 2), not a successful mount of nonexistent content.
-    ret_x(c, 0x47a);
-}
-
-static void ov_display_version(Cpu *c) {
-    char *out = arg_p(c, 0);
-    memset(out, 0, 16);
-    if (*rt_game_display && strlen(rt_game_display) < 16) {
-        memcpy(out, rt_game_display, strlen(rt_game_display));
-        return;
-    }
-    memcpy(out, "unknown", sizeof "unknown");
-    rt_log("oe: display version unavailable (no control metadata)");
-}
-
 // void SetPerformanceConfiguration(PerformanceMode mode, int config)
 static void ov_performance_config(Cpu *c) {
     int64_t mode = (int32_t)arg_x(c, 0);
@@ -197,7 +161,6 @@ static void ov_cpu_boost(Cpu *c) {
 }
 
 static void ov_operation_mode(Cpu *c) { ret_x(c, ov_handheld() ? 0 : 1); }
-static void ov_performance_mode(Cpu *c) { ret_x(c, ov_handheld() ? 0 : 1); }
 
 // void SetFocusHandlingMode(FocusHandlingMode mode): the nnMain checkpoint of --boot
 static volatile int32_t focus_mode;
@@ -226,7 +189,6 @@ void oe_set_focus(int in_focus) {
 static void ov_focus_state(Cpu *c) { ret_x(c, (uint64_t)focus_state); }
 
 static volatile int32_t notify_resume, notify_operation, notify_performance;
-static void ov_resume_enabled(Cpu *c) { plat_xchg32(&notify_resume, (int32_t)(arg_x(c, 0) & 0xff)); }
 static void ov_operation_enabled(Cpu *c) { plat_xchg32(&notify_operation, (int32_t)(arg_x(c, 0) & 0xff)); }
 static void ov_performance_enabled(Cpu *c) { plat_xchg32(&notify_performance, (int32_t)(arg_x(c, 0) & 0xff)); }
 
@@ -246,31 +208,6 @@ void oe_push_message(uint32_t message) {
         plat_cond_broadcast(&message_cv);
     }
     plat_mutex_unlock(&lock);
-}
-
-// void GetExpectedVolumeBalance(float *left, float *right)
-static void ov_get_balance(Cpu *c) {
-    float *l = arg_p(c, 0), *r = arg_p(c, 1);
-    plat_mutex_lock_shared(&lock);
-    if (l) *l = balance[0];
-    if (r) *r = balance[1];
-    plat_mutex_unlock_shared(&lock);
-}
-
-// void SetExpectedVolumeBalance(float left, float right)
-static void ov_set_balance(Cpu *c) {
-    float l = arg_s(c, 0), r = arg_s(c, 1);
-    if (!(l >= 0 && l <= 1 && r >= 0 && r <= 1))
-        rt_fatal("nn::oe::SetExpectedVolumeBalance: balance %g/%g out of range", (double)l, (double)r);
-    plat_mutex_lock(&lock);
-    balance[0] = l;
-    balance[1] = r;
-    plat_mutex_unlock(&lock);
-}
-
-// TimeSpan GetProgramTotalActiveTime(): nanoseconds since the process started
-static void ov_active_time(Cpu *c) {
-    ret_x(c, rt_ticks_to_ns(rt_ticks() - start_ticks));
 }
 
 // void SetUserInactivityDetectionTimeExtended[Unsafe](bool): the host never puts the console to sleep
@@ -299,17 +236,6 @@ static void ov_try_pop(Cpu *c) {
     ret_x(c, (uint64_t)ok);
 }
 
-// Message PopNotificationMessage(): blocks like a Horizon wait, so the thread gives its virtual core up meanwhile
-static void ov_pop(Cpu *c) {
-    int away = kern_core_away();
-    plat_mutex_lock(&lock);
-    while (head == tail) plat_cond_wait(&message_cv, &lock);
-    uint32_t m = messages[head++ % 32];
-    plat_mutex_unlock(&lock);
-    kern_core_back(&away);
-    ret_x(c, m);
-}
-
 // int applet::GetPreviousProgramIndex(): started directly, not from an ExecuteProgram chain
 static void ov_previous_program(Cpu *c) { ret_x(c, (uint64_t)(int64_t)-1); }
 // AppletResourceUserId applet:: / am::GetAppletResourceUserId(): one application, one stable non-zero id
@@ -322,7 +248,6 @@ static void ov_report_save(Cpu *c) {   // Result PlayReport::Save() and Save(con
     if (n % 100 == 1) rt_log("prepo: play report kept local (not sent), %lld so far", (long long)n);
     ret_x(c, 0);
 }
-static void ov_result_ok(Cpu *c) { ret_x(c, 0); }   // RequestImmediateTransmission, AddInternetConnectionStatus
 
 // void err::ShowError(Result): the game's error dialog, logged
 static void ov_show_error(Cpu *c) {
@@ -335,20 +260,6 @@ static void ov_show_error(Cpu *c) {
 // ==== SDK-internal initialisation (services.c)
 static void ov_diag_startup(Cpu *c) { (void)c; rt_log("diag: host diagnostics"); }
 static void ov_aoc_initialize(Cpu *c) { (void)c; rt_log("aoc: %u add-on content(s)", aoc_count()); }
-static void ov_aoc_count(Cpu *c) { ret_x(c, aoc_count()); }
-// int ListAddOnContent(int *out, int offset, int count): the add-on content indices this machine has, paged. The
-// argument layout and the count in the return value are the mangled signature's (EPiii); the buffer is checked to be
-// mapped (the host can only probe readability) before a single entry lands in it, because a wrong layout here would corrupt guest memory silently.
-static void ov_aoc_list(Cpu *c) {
-    int32_t *out = arg_p(c, 0);
-    int offset = (int32_t)arg_x(c, 1), count = (int32_t)arg_x(c, 2);
-    if (offset < 0 || count < 0) rt_fatal("aoc: ListAddOnContent range %d+%d", offset, count);
-    uint32_t ids[AOC_MAX];
-    uint32_t n = aoc_list(ids, offset, count < AOC_MAX ? count : AOC_MAX);
-    if (n && !(out && plat_mem_readable((uintptr_t)out, n * sizeof *out))) n = 0;   // nothing written, nothing reported
-    for (uint32_t i = 0; i < n; i++) out[i] = (int32_t)ids[i];
-    ret_x(c, n);
-}
 static void ov_err_context(Cpu *c) { (void)c; rt_log("err: error contexts stay local"); }
 static void ov_pctl_initialize(Cpu *c) { (void)c; rt_log("pctl: no parental controls"); }
 static void ov_abort_observer(Cpu *c) { (void)c; rt_log("diag: the host crash reporter observes aborts"); }
@@ -512,25 +423,6 @@ static void ov_user_id(Cpu *c) {
     ret_x(c, ok ? 0 : ACCOUNT_R_INVALID);
 }
 
-static void ov_cached_account(Cpu *c) {
-    plat_mutex_lock_shared(&account_lock);
-    int ok = valid_handle(arg_p(c, 1));
-    plat_mutex_unlock_shared(&account_lock);
-    // The local user has no linked Nintendo Account; the SDK leaves both outputs untouched on failure.
-    ret_x(c, ok ? ACCOUNT_R_REGISTRATION_REQUIRED : ACCOUNT_R_INVALID);
-}
-
-// Result GetLastOpenedUser(Uid *out): the local user, the only one the host ever opens (Bananza asks after
-// TryOpenPreselectedUser)
-static void ov_last_opened_user(Cpu *c) {
-    Uid *out = arg_p(c, 0);
-    if (!out) rt_fatal("nn::account::GetLastOpenedUser: null output");
-    plat_mutex_lock_shared(&account_lock);
-    *out = local;
-    plat_mutex_unlock_shared(&account_lock);
-    ret_x(c, 0);
-}
-
 // Result GetUserExistence(bool *out, const Uid &)
 static void ov_user_existence(Cpu *c) {
     uint8_t *out = arg_p(c, 0);
@@ -586,13 +478,6 @@ static void make_source(void *param) {
     need(plat_random(source_id, sizeof source_id), "time: source id");
     plat_tz_west();   // reads the zone once, before the first localtime
     return;
-}
-
-static SteadyClockTimePoint steady_now(void) {
-    plat_once(&source_once, make_source, NULL);
-    SteadyClockTimePoint p = {(int64_t)(plat_now_ms() / 1000), {0}};
-    memcpy(p.source, source_id, 16);
-    return p;
 }
 
 static int64_t posix_now(void) { return (int64_t)time(NULL); }
@@ -662,20 +547,11 @@ static int local_calendar(int64_t t, CalendarTime *c, CalendarInfo *info) {
     return 1;
 }
 
-// IANA name of the standard offset: Etc/GMT+5 is UTC-5 (POSIX sign); "UTC" for a zone off whole hours.
-static void location_name(char out[0x24]) {
-    long west = plat_tz_west();
-    memset(out, 0, 0x24);
-    if (!west || west % 3600) snprintf(out, 0x24, "UTC");
-    else snprintf(out, 0x24, "Etc/GMT%+ld", west / 3600);
-}
-
 static void ov_time_initialize(Cpu *c) {
     plat_once(&source_once, make_source, NULL);
     plat_xchg32(&time_ready, 1);
     ret_x(c, 0);
 }
-static void ov_time_finalize(Cpu *c) { plat_xchg32(&time_ready, 0); ret_x(c, 0); }
 static void ov_time_ready(Cpu *c) { ret_x(c, (uint64_t)time_ready); }
 
 // Result StandardUserSystemClock / StandardNetworkSystemClock::GetCurrentTime(PosixTime *out)
@@ -685,10 +561,6 @@ static void ov_current_time(Cpu *c) {
     *out = posix_now();
     ret_x(c, 0);
 }
-
-// time_point StandardSteadyClock::now(): the int64 seconds in x0 only. The SDK caller (sdk+0x3d1d88) reads x0;
-// returning the 0x18-byte struct through x8 would write through a stale pointer (time_host.c).
-static void ov_steady_now(Cpu *c) { ret_x(c, (uint64_t)steady_now().value); }
 
 // Result ToCalendarTime(CalendarTime *out, CalendarAdditionalInfo *info, const PosixTime &t): local time
 static void ov_to_calendar(Cpu *c) {
@@ -729,26 +601,6 @@ static void ov_to_posix_utc(Cpu *c) {
 static void ov_snapshot_init(Cpu *c) {
     ClockSnapshot *s = arg_p(c, 0);
     if (s) memset(s, 0, sizeof *s);
-}
-
-// static Result ClockSnapshot::CreateWithStandardSystemClock(ClockSnapshot *out)
-static void ov_snapshot_create(Cpu *c) {
-    ClockSnapshot *s = arg_p(c, 0);
-    if (!s) { ret_x(c, TIME_R_INVALID); return; }
-    SteadyClockTimePoint steady = steady_now();
-    int64_t now = posix_now();
-    ClockSnapshot n = {0};
-    n.user = (SystemClockContext){now - steady.value, steady};
-    n.network = n.user;
-    n.user_time = n.network_time = now;
-    if (!local_calendar(now, &n.user_calendar, &n.user_info)) rt_fatal("nn::time: the host clock is out of range");
-    n.network_calendar = n.user_calendar;
-    n.network_info = n.user_info;
-    n.steady = steady;
-    location_name(n.location);
-    n.automatic_correction = 1;
-    *s = n;
-    ret_x(c, 0);
 }
 
 // Result CalculateSpanBetween(TimeSpan *out, const ClockSnapshot &a, const ClockSnapshot &b): nanoseconds
@@ -808,60 +660,9 @@ uint64_t ov_bfttf_size(const uint8_t *p, uint64_t len) {
     return (uint64_t)size + 8 == len && (first == 0x00010000u || first == 0x4f54544fu) ? size : 0;
 }
 
-static const char *font_type_name(int64_t t) { return font_files[t] + 2; }
-
-static int64_t font_type(Cpu *c, const char *fn) {
-    int64_t t = (int32_t)arg_x(c, 0);
-    if (t < 0 || t >= SHARED_FONT_TYPES) rt_fatal("nn::pl::%s: invalid shared font type %lld", fn, (long long)t);
-    return t;
-}
-static void ov_font_state(Cpu *c) { font_type(c, "GetSharedFontLoadState"); ret_x(c, 1); }
-
-// The font of type t, read and checked on first use; a named fatal when it is missing or damaged.
-static const uint8_t *font_data(Cpu *c, const char *fn, int64_t t) {
-    plat_mutex_lock(&fonts.lock);
-    if (!fonts.file[t]) {
-        char dir[PLAT_PATH_MAX], path[PLAT_PATH_MAX + 64], lr[96];
-        snprintf(path, sizeof path, "%s/%s", ov_shared_font_dir(dir, sizeof dir), font_files[t]);
-        FILE *f = fopen(path, "rb");
-        if (!f)
-            rt_fatal("nn::pl::%s(%lld) from %s: no shared font %s (needed for Chinese and Korean text); run "
-                     "tools/extract_fonts.py --firmware <firmware NCA dir> or set GALAXY_SHARED_FONTS", fn, (long long)t,
-                     caller(c, lr, sizeof lr), path);
-        plat_fseek64(f, 0, SEEK_END);
-        int64_t len = plat_ftell64(f);
-        plat_fseek64(f, 0, SEEK_SET);
-        if (len < 12 || len > (64 << 20)) rt_fatal("nn::pl: shared font %s: size %lld", path, (long long)len);
-        uint8_t *p = mem_kernel_alloc((uint64_t)len, 16);
-        size_t got = fread(p, 1, (size_t)len, f);
-        fclose(f);
-        uint64_t size = got == (size_t)len ? ov_bfttf_size(p, (uint64_t)len) : 0;
-        if (!size) rt_fatal("nn::pl: shared font %s is not a BFTTF font", path);
-        fonts.size[t] = size;
-        __atomic_store_n(&fonts.file[t], p, __ATOMIC_RELEASE);
-        rt_log("pl: shared font %lld (%s): %llu bytes from %s", (long long)t, font_type_name(t),
-               (unsigned long long)size, path);
-    }
-    const uint8_t *p = fonts.file[t];
-    plat_mutex_unlock(&fonts.lock);
-    return p;
-}
-static void ov_font_address(Cpu *c) {
-    int64_t t = font_type(c, "GetSharedFontAddress");
-    ret_x(c, (uint64_t)(uintptr_t)(font_data(c, "GetSharedFontAddress", t) + 8));
-}
-static void ov_font_size(Cpu *c) {
-    int64_t t = font_type(c, "GetSharedFontSize");
-    font_data(c, "GetSharedFontSize", t);
-    ret_x(c, fonts.size[t]);
-}
-
-// void nn::oe::SetAlbumImageOrientation(album::ImageOrientation): there is no capture album
-static void ov_album_orientation(Cpu *c) { (void)c; }
 // void nn::oe::{Enter,Leave}ExitRequestHandlingSection(): no exit request ever arrives from a host system applet
 static void ov_exit_section(Cpu *c) { (void)c; }
 
-HOST_OVERRIDE("_ZN2nn2oe24SetAlbumImageOrientationENS_5album16ImageOrientationE", ov_album_orientation);
 HOST_OVERRIDE("_ZN2nn2oe31EnterExitRequestHandlingSectionEv", ov_exit_section);
 HOST_OVERRIDE("_ZN2nn2oe31LeaveExitRequestHandlingSectionEv", ov_exit_section);
 // void nn::oe::{Enable,Disable}Recording(): there is no game-play recording on the host. The sdk versions use the
@@ -871,15 +672,12 @@ HOST_OVERRIDE("_ZN2nn2oe15EnableRecordingEv", ov_recording);
 HOST_OVERRIDE("_ZN2nn2oe16DisableRecordingEv", ov_recording);
 
 HOST_OVERRIDE("_ZN2nn2oe10InitializeEv", ov_oe_initialize);
-HOST_OVERRIDE("_ZN2nn2oe17GetDisplayVersionEPNS0_14DisplayVersionE", ov_display_version);
 HOST_OVERRIDE("_ZN2nn2oe18GetDesiredLanguageEv", ov_desired_language);
 HOST_OVERRIDE("_ZN2nn2oe27SetPerformanceConfigurationENS0_15PerformanceModeEi", ov_performance_config);
 HOST_OVERRIDE("_ZN2nn2oe15SetCpuBoostModeENS0_12CpuBoostModeE", ov_cpu_boost);
 HOST_OVERRIDE("_ZN2nn2oe16GetOperationModeEv", ov_operation_mode);
-HOST_OVERRIDE("_ZN2nn2oe18GetPerformanceModeEv", ov_performance_mode);
 HOST_OVERRIDE("_ZN2nn2oe20SetFocusHandlingModeENS0_17FocusHandlingModeE", ov_focus_mode);
 HOST_OVERRIDE("_ZN2nn2oe20GetCurrentFocusStateEv", ov_focus_state);
-HOST_OVERRIDE("_ZN2nn2oe28SetResumeNotificationEnabledEb", ov_resume_enabled);
 HOST_OVERRIDE("_ZN2nn2oe42SetOperationModeChangedNotificationEnabledEb", ov_operation_enabled);
 HOST_OVERRIDE("_ZN2nn2oe44SetPerformanceModeChangedNotificationEnabledEb", ov_performance_enabled);
 
@@ -887,30 +685,14 @@ HOST_OVERRIDE("_ZN2nn6applet23GetPreviousProgramIndexEv", ov_previous_program);
 HOST_OVERRIDE("_ZN2nn6applet23GetAppletResourceUserIdEv", ov_aruid);
 HOST_OVERRIDE("_ZN2nn2am23GetAppletResourceUserIdEv", ov_aruid);
 HOST_OVERRIDE("_ZN2nn2oe21TryPopLaunchParameterEPmPvm", ov_launch_parameter);
-HOST_OVERRIDE("_ZN2nn2oe24GetExpectedVolumeBalanceEPfS1_", ov_get_balance);
-HOST_OVERRIDE("_ZN2nn2oe24SetExpectedVolumeBalanceEff", ov_set_balance);
-HOST_OVERRIDE("_ZN2nn2oe25GetProgramTotalActiveTimeEv", ov_active_time);
 HOST_OVERRIDE("_ZN2nn2oe38SetUserInactivityDetectionTimeExtendedEb", ov_inactivity_extended);
-HOST_OVERRIDE("_ZN2nn2oe44SetUserInactivityDetectionTimeExtendedUnsafeEb", ov_inactivity_extended);
 HOST_OVERRIDE("_ZN2nn2oe17FinishStartupLogoEv", ov_finish_logo);
 HOST_OVERRIDE("_ZN2nn2oe25TryPopNotificationMessageEPj", ov_try_pop);
-HOST_OVERRIDE("_ZN2nn2oe22PopNotificationMessageEv", ov_pop);
-HOST_OVERRIDE("_ZN2nn5prepo10PlayReport4SaveEv", ov_report_save);
-HOST_OVERRIDE("_ZN2nn4nifm10InitializeEv", ov_nifm_initialize);
-HOST_OVERRIDE("_ZN2nn4nifm27SubmitNetworkRequestAndWaitEv", ov_nifm_submit);
-HOST_OVERRIDE("_ZN2nn4nifm18IsNetworkAvailableEv", ov_nifm_unavailable);
-HOST_OVERRIDE("_ZN2nn4nifm31HandleNetworkRequestErrorResultEv", ov_nifm_unavailable);
-HOST_OVERRIDE("_ZN2nn4bcat10InitializeEv", ov_bcat_initialize);
-HOST_OVERRIDE("_ZN2nn4bcat25MountDeliveryCacheStorageEv", ov_bcat_mount);
 HOST_OVERRIDE("_ZN2nn5prepo10PlayReport4SaveERKNS_7account3UidE", ov_report_save);
-HOST_OVERRIDE("_ZN2nn5prepo28RequestImmediateTransmissionEv", ov_result_ok);
-HOST_OVERRIDE("_ZN2nn5prepo27AddInternetConnectionStatusEPNS0_10PlayReportEPKcS4_S4_", ov_result_ok);
 HOST_OVERRIDE("_ZN2nn3err9ShowErrorENS_6ResultE", ov_show_error);
 
 HOST_OVERRIDE("nndiagStartup", ov_diag_startup);
 HOST_OVERRIDE("_ZN2nn3aoc10InitializeEv", ov_aoc_initialize);
-HOST_OVERRIDE("_ZN2nn3aoc17CountAddOnContentEv", ov_aoc_count);
-HOST_OVERRIDE("_ZN2nn3aoc16ListAddOnContentEPiii", ov_aoc_list);
 HOST_OVERRIDE("_ZN2nn3err26InitializeContextWriterApiEv", ov_err_context);
 HOST_OVERRIDE("_ZN2nn4pctl10InitializeEv", ov_pctl_initialize);
 HOST_OVERRIDE("_ZN2nn4diag34InitializeApplicationAbortObserverEv", ov_abort_observer);
@@ -926,8 +708,6 @@ HOST_OVERRIDE("_ZN2nn7account10InitializeEv", ov_account_initialize);
 HOST_OVERRIDE("_ZN2nn7account22TryOpenPreselectedUserEPNS0_10UserHandleE", ov_open_user);
 HOST_OVERRIDE("_ZN2nn7account9CloseUserERKNS0_10UserHandleE", ov_close_user);
 HOST_OVERRIDE("_ZN2nn7account9GetUserIdEPNS0_3UidERKNS0_10UserHandleE", ov_user_id);
-HOST_OVERRIDE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAccountInfoERKNS0_10UserHandleEPvm", ov_cached_account);
-HOST_OVERRIDE("_ZN2nn7account17GetLastOpenedUserEPNS0_3UidE", ov_last_opened_user);
 HOST_OVERRIDE("_ZN2nn7account16GetUserExistenceEPbRKNS0_3UidE", ov_user_existence);
 HOST_OVERRIDE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", ov_nickname);
 HOST_OVERRIDE("_ZN2nn7account12PopOpenUsersEPiPNS0_10UserHandleEi", ov_pop_open_users);
@@ -935,21 +715,15 @@ HOST_OVERRIDE("_ZN2nn7account13PushOpenUsersEv", ov_push_open_users);
 HOST_OVERRIDE("_ZN2nn7account12ListAllUsersEPiPNS0_3UidEi", ov_list_all_users);
 
 HOST_OVERRIDE("_ZN2nn4time10InitializeEv", ov_time_initialize);
-HOST_OVERRIDE("_ZN2nn4time8FinalizeEv", ov_time_finalize);
 HOST_OVERRIDE("_ZN2nn4time13IsInitializedEv", ov_time_ready);
 HOST_OVERRIDE("_ZN2nn4time23StandardUserSystemClock14GetCurrentTimeEPNS0_9PosixTimeE", ov_current_time);
 HOST_OVERRIDE("_ZN2nn4time26StandardNetworkSystemClock14GetCurrentTimeEPNS0_9PosixTimeE", ov_current_time);
-HOST_OVERRIDE("_ZN2nn4time19StandardSteadyClock3nowEv", ov_steady_now);
 HOST_OVERRIDE("_ZN2nn4time14ToCalendarTimeEPNS0_12CalendarTimeEPNS0_22CalendarAdditionalInfoERKNS0_9PosixTimeE",
               ov_to_calendar);
 HOST_OVERRIDE("_ZN2nn4time19ToCalendarTimeInUtcERKNS0_9PosixTimeE", ov_to_calendar_utc);
 HOST_OVERRIDE("_ZN2nn4time18ToPosixTimeFromUtcERKNS0_12CalendarTimeE", ov_to_posix_utc);
 HOST_OVERRIDE("_ZN2nn4time13ClockSnapshotC1Ev", ov_snapshot_init);
-HOST_OVERRIDE("_ZN2nn4time13ClockSnapshot29CreateWithStandardSystemClockEPS1_", ov_snapshot_create);
 HOST_OVERRIDE("_ZN2nn4time20CalculateSpanBetweenEPNS_8TimeSpanERKNS0_13ClockSnapshotES5_", ov_span_between);
 HOST_OVERRIDE("_ZN2nn4time48CalculateStandardUserSystemClockDifferenceByUserERKNS0_13ClockSnapshotES3_",
               ov_user_difference);
 
-HOST_OVERRIDE("_ZN2nn2pl22GetSharedFontLoadStateENS0_14SharedFontTypeE", ov_font_state);
-HOST_OVERRIDE("_ZN2nn2pl20GetSharedFontAddressENS0_14SharedFontTypeE", ov_font_address);
-HOST_OVERRIDE("_ZN2nn2pl17GetSharedFontSizeENS0_14SharedFontTypeE", ov_font_size);

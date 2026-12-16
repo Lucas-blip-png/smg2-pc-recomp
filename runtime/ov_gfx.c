@@ -28,8 +28,6 @@ static void set_allocator(Cpu *c, OvNvAllocator *a) {
 
 // void nv::SetGraphicsAllocator(AllocateFunction, FreeFunction, ReallocateFunction, void *user)
 static void ov_graphics_allocator(Cpu *c) { set_allocator(c, &nv.graphics); }
-// void nv::SetGraphicsDevtoolsAllocator(AllocateFunction, FreeFunction, ReallocateFunction, void *user)
-static void ov_devtools_allocator(Cpu *c) { set_allocator(c, &nv.devtools); }
 
 // void nv::InitializeGraphics(void *memory, size_t size). TotK hands over a work buffer. Donkey Kong Bananza (Switch 2)
 // passes (0, 0) and leaves the driver to its allocator callbacks; nothing on the host reads the buffer, so that is fine.
@@ -117,7 +115,6 @@ HOST_OVERRIDE("_ZN2nn2vi12SetLayerCropEPNS0_5LayerEiiii", ov_vi_crop);
 
 HOST_OVERRIDE("_ZN2nv20SetGraphicsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_", ov_graphics_allocator);
 HOST_OVERRIDE("_ZN2nv18InitializeGraphicsEPvm", ov_initialize_graphics);
-HOST_OVERRIDE("_ZN2nv28SetGraphicsDevtoolsAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_", ov_devtools_allocator);
 HOST_OVERRIDE("_ZN2nn2vi10InitializeEv", ov_vi_initialize);
 HOST_OVERRIDE("_ZN2nn2vi18OpenDefaultDisplayEPPNS0_7DisplayE", ov_open_display);
 HOST_OVERRIDE("_ZN2nn2vi11CreateLayerEPPNS0_5LayerEPNS0_7DisplayE", ov_create_layer);

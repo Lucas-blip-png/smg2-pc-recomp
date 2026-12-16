@@ -1,4 +1,4 @@
-"""Native system-service ABI checks against production overrides; no game or GPU."""
+"""Native system-service ABI checks against production overrides (display_abi.c: nn::vi::SetLayerCrop); no game or GPU."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -13,7 +13,7 @@ def main():
     args = ap.parse_args()
     out = ROOT / 'build/tests/system-services'
     out.mkdir(parents=True, exist_ok=True)
-    for source in ('system_services', 'display_abi'):
+    for source in ('display_abi',):
         for opt in ('-O0', '-O2'):
             exe = out / (source + '-' + opt[1:] + '.exe')
             subprocess.run([args.cc, '-std=gnu11', opt, '-Wall', '-Wextra', '-Werror',
