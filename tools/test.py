@@ -295,7 +295,7 @@ def run_one(t, tools, gpu, verbose):
     env['PYTHONDONTWRITEBYTECODE'] = '1'
     env.setdefault('DKB_VOLUME', '0')   # games the tests start are silent unless the caller sets a volume
     if DARWIN and HOMEBREW.is_dir():
-        # Homebrew's headers and libraries (SDL3, zstd, libvpx, opus) are not on Clang's default search paths, as /usr's
+        # Homebrew's headers and libraries (SDL3, zstd, opus) are not on Clang's default search paths, as /usr's
         # are on Linux; tools/build_game.py passes them as -I and -L, the tests' own compiles get them from here.
         for var, sub in (('CPATH', 'include'), ('LIBRARY_PATH', 'lib')):
             env[var] = os.pathsep.join(filter(None, [env.get(var), str(HOMEBREW / sub)]))
@@ -395,7 +395,7 @@ AREA_PATHS = {
     'os': ['runtime/kernel*', 'runtime/ipc*', 'runtime/svc*', 'runtime/ov_*', 'runtime/fs*', 'runtime/romfs*',
            'runtime/cfg*', 'runtime/main.c', 'runtime/loader*', 'runtime/hostfn*', 'runtime/host.h', 'runtime/platform/*',
            'runtime/input*', 'runtime/boot*'],
-    'audio': ['runtime/audio*', 'runtime/audren*', 'runtime/ov_codec*'],
+    'audio': ['runtime/audio*', 'runtime/audren*'],
     'nvn': ['runtime/nvn*', 'runtime/gfx*', 'runtime/vk_exec*'],
     'geometry': ['runtime/vk_exec_draw.c', 'runtime/gfx_shader.c', 'runtime/nvn_geometry*', 'runtime/nvn2_lower*',
                  'runtime/third_party/eglantine/*'],

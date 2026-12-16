@@ -19,11 +19,11 @@ Versions are the ones the build was verified with; newer patch releases are fine
 MSYS2 packages, after `pacman -Syuu` (run it twice; the first pass updates the core and exits):
 
 ```sh
-pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-{clang,lld,ninja,gcc,make,pkgconf,sdl3,opus,libvpx,zstd,vulkan-devel,\
+pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-{clang,lld,ninja,gcc,make,pkgconf,sdl3,opus,zstd,vulkan-devel,\
 vulkan-memory-allocator,vulkan-validation-layers,shaderc,spirv-tools} base-devel git unzip
 ```
 
-`ffmpeg` from MSYS2 is a GPLv3 build and is never linked; the movies go through libvpx.
+`ffmpeg` from MSYS2 is a GPLv3 build and is never linked.
 
 PATH:
 
@@ -108,7 +108,7 @@ Requirements:
 - Packages on Arch:
 
   ```sh
-  pacman -S --needed clang lld ninja make sdl3 opus libvpx zstd vulkan-headers vulkan-icd-loader \
+  pacman -S --needed clang lld ninja make sdl3 opus zstd vulkan-headers vulkan-icd-loader \
       vulkan-validation-layers shaderc spirv-tools uv git tk
   ```
 
@@ -121,7 +121,7 @@ Requirements:
 - Packages on Fedora 44 (verified by building Bananza 1.0.0 in a Fedora 44 toolbx container):
 
   ```sh
-  sudo dnf install --skip-unavailable clang lld ninja-build make SDL3-devel opus-devel libvpx-devel \
+  sudo dnf install --skip-unavailable clang lld ninja-build make SDL3-devel opus-devel \
       libzstd-devel vulkan-headers vulkan-loader-devel vulkan-validation-layers vulkan-tools spirv-tools \
       libstdc++-static uv git
   ```
@@ -174,7 +174,7 @@ Requirements:
 - Packages:
 
   ```sh
-  brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-cross
+  brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus zstd spirv-cross
   ```
 
   Homebrew's LLVM supplies Clang and `llvm-ar` (the build picks `/opt/homebrew/opt/llvm/bin` when it exists); Apple's
@@ -273,7 +273,7 @@ change passes these, all run with `.venv`:
 | `tests\diff\func.py` | whole functions as the generator emits them, loops, jump tables and calls included (calls go to a stub that checks the registers at the call) | yes |
 | `tests\flags_check.py` | the function-local flag helpers of `runtime\cpu.h` against its packed ones | no |
 | `tests\excl_mt.py` | the exclusive monitor helpers under contention and ABA, on several threads | no |
-| `tests\codec_abi_test.py`, `tests\jcms_abi_test.py`, `tests\system_services_test.py`, `tests\nvn_version_test.py` | the `nn::codec` VP9 ABI, the Jcms peripheral stubs, the system service host bindings and the NVN minor version per target | no |
+| `tests\jcms_abi_test.py`, `tests\system_services_test.py`, `tests\nvn_version_test.py` | the Jcms peripheral stubs, the system service host bindings and the NVN minor version per target | no |
 | `tests\input_script_test.py --cc <clang>` | the scripted input parser and scheduler (`runtime/input_script.c`) on synthetic clocks: ticks, timed events, holds, mixed scripts, the landing summary | no |
 | `tests\report_test.py --cc <clang>` | the bug report zip writer (`runtime/report.c`): stored entries, CRCs, the central directory, the home folder replaced by `~` | no |
 | `tests\mods_test.py --cc <clang>` | the mod manager scan (`runtime/mods.c`) on synthetic mod folders and a fake RomFS: the four layouts, the loose mod, `mod.toml`, order and disabled lists, per-path winners and counts | no |

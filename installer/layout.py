@@ -7,7 +7,7 @@ Release (docs/installer.md "Release layout"), root = the unpacked folder:
     recomp/, tools/         the lifter and the scripts; recomp/patches-<v>.txt, tools/data/expected-<v>.json
     llvm/                   llvm-mingw (bin/clang.exe)
     runtime/                libgalaxyrt.a, the headers, install-side sources (romfs.c, patches.c, ov_zstd.c) and galaxy.ico; runtime/deps/ holds
-                            include/ + lib/ of Vulkan, SDL3, Opus, libvpx and VMA (build_game.py --deps)
+                            include/ + lib/ of Vulkan, SDL3, Opus and VMA (build_game.py --deps)
     bin/                    ninja.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll
     galaxy.ini.example
     VERSION                 the release version, one line
@@ -15,7 +15,7 @@ Release (docs/installer.md "Release layout"), root = the unpacked folder:
 
 Linux release (the AppImage's folder, docs/installer.md "Linux release"): python/bin/python3 (python-build-standalone,
 with tkinter), llvm/ with clang, lld and llvm-ar plus llvm/sysroot (the glibc headers and libraries the game links
-against), runtime/deps/ with include/ and the static Opus, libvpx and zstd, bin/ without .exe and with libSDL3.so.0.
+against), runtime/deps/ with include/ and the static Opus and zstd, bin/ without .exe and with libSDL3.so.0.
 
 Dev mode, root = a repository checkout (no python/python.exe): build/py314-embed/py/python.exe (the embeddable
 Python the release ships, with the same packages), else this Python; toolchain/llvm-mingw-*/ and toolchain/deps-mingw;

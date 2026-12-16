@@ -60,7 +60,7 @@ library cannot build Bananza. A Windows tool package supplies:
 
 ```
 <tools>/llvm/bin/clang.exe, llvm-ar.exe, llvm-windres.exe
-<tools>/runtime/deps/include/, lib/       Vulkan, VMA, SDL3, Opus, libvpx and zstd dependencies
+<tools>/runtime/deps/include/, lib/       Vulkan, VMA, SDL3, Opus and zstd dependencies
 <tools>/bin/ninja.exe, SDL3.dll, libusb-1.0.dll (optional), libopus-0.dll
 ```
 
@@ -475,7 +475,7 @@ on Windows), `galaxy.ini.example`, `README-SETUP.txt`, `recomplauncher.json`, `p
 `setup.command` (macOS).
 
 The flow: unzip (the executable bit is kept), run `./setup.sh --check` to list what is missing (clang, lld, ninja, SDL3,
-Opus, libvpx, zstd, Vulkan headers, spirv-tools, .NET 10 SDK, uv, Git; Linux 6.7 or later, or macOS 14.4 or later on
+Opus, zstd, Vulkan headers, spirv-tools, .NET 10 SDK, uv, Git; Linux 6.7 or later, or macOS 14.4 or later on
 arm64) with the apt, dnf, pacman or brew command that installs it, then `./setup.sh --exefs DIR --romfs DIR --dest DIR`.
 Without `--check` the script creates `.venv` with uv (Python 3.12), installs `tools/requirements-installer.txt` and runs
 `python -m installer --game bananza` with the same arguments. It never uses sudo. The CI jobs run `--check` and
@@ -522,7 +522,7 @@ bin/                  dkb_xlate, hactool, ninja, libSDL3.so.0; Bananza: spirv-as
 ```
 
 - What we compile is built against the sniper sysroot (glibc 2.31): the game, hostcheck, hactool and the translator
-  need no newer glibc. The game links Opus, libvpx, zstd and libstdc++ statically and needs only glibc, the system's
+  need no newer glibc. The game links Opus, zstd and libstdc++ statically and needs only glibc, the system's
   Vulkan loader and the SDL3 beside it. The setup itself needs glibc 2.34 (Ubuntu 22.04, Debian 12, Fedora 35,
   SteamOS 3): the official LLVM binaries and the `cryptography` wheel are built against it. `make_release_linux.py`
   checks every ELF file in the folder against that floor (`check_glibc`), and the setup's check step stops with one

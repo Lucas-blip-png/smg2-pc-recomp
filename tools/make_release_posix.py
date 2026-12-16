@@ -60,10 +60,10 @@ STATUS = {'linux': 'preview. Building from source is verified on AMD and NVIDIA 
                    'and the game is not verified beyond that.'}
 REQUIREMENTS = {
     'linux': ('  Linux 6.7 or later (userfaultfd write protection), x86-64, a Vulkan 1.3 driver with VK_EXT_external_memory_host.\n'
-              '  clang, lld, ninja, SDL3, Opus, libvpx, zstd, Vulkan headers and loader, spirv-tools, uv, git.\n'
+              '  clang, lld, ninja, SDL3, Opus, zstd, Vulkan headers and loader, spirv-tools, uv, git.\n'
               '  setup.sh --check prints the apt, dnf and pacman commands for what is missing.'),
     'macos': ('  macOS 14.4 or later on Apple Silicon (arm64), MoltenVK 1.4 or later.\n'
-              '  Homebrew: llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-cross, uv, git.'),
+              '  Homebrew: llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus zstd spirv-cross, uv, git.'),
 }
 
 

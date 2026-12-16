@@ -57,7 +57,6 @@ check() {
     have ninja || miss "ninja"
     have_header SDL3/SDL.h || miss "SDL3 development files"
     have_header opus/opus.h || miss "Opus development files"
-    have_header vpx/vpx_decoder.h || miss "libvpx development files"
     have_header zstd.h || miss "zstd development files"
     have_header vulkan/vulkan.h || miss "Vulkan headers"
     have spirv-as || miss "spirv-tools"
@@ -69,14 +68,14 @@ check() {
         echo
         echo "Install what is missing, for example:"
         if [ "$os" = Darwin ]; then
-            echo "  brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-tools spirv-cross uv git"
+            echo "  brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus zstd spirv-tools spirv-cross uv git"
         else
-            echo "  Arch:   pacman -S --needed clang lld ninja make sdl3 opus libvpx zstd vulkan-headers vulkan-icd-loader \\"
+            echo "  Arch:   pacman -S --needed clang lld ninja make sdl3 opus zstd vulkan-headers vulkan-icd-loader \\"
             echo "              vulkan-validation-layers shaderc spirv-tools uv git"
-            echo "  Fedora: dnf install --skip-unavailable clang lld ninja-build make SDL3-devel opus-devel libvpx-devel \\"
+            echo "  Fedora: dnf install --skip-unavailable clang lld ninja-build make SDL3-devel opus-devel \\"
             echo "              libzstd-devel vulkan-headers vulkan-loader-devel vulkan-validation-layers vulkan-tools spirv-tools \\"
             echo "              libstdc++-static uv git"
-            echo "  Debian/Ubuntu: apt install clang lld ninja-build make libsdl3-dev libopus-dev libvpx-dev libzstd-dev \\"
+            echo "  Debian/Ubuntu: apt install clang lld ninja-build make libsdl3-dev libopus-dev libzstd-dev \\"
             echo "              libvulkan-dev vulkan-validation-layers spirv-tools git   (uv: https://docs.astral.sh/uv/)"
         fi
         return 1
