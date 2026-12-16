@@ -164,7 +164,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         and release tooling leave with the installer item.
   - [x] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_` (#40: 140 files, 1584 lines;
         the history docs and tools/vendor keep theirs).
-  - [ ] Rewrite what still says Bananza or DKB in comments and docs.
+  - [ ] Rewrite what still says Bananza or DKB in comments and docs. Done (15/12): the leftover DKB files, hashes and
+        default build paths (#41), the installer module and release key (#42), testing.md (#43), the NVN-era docs
+        and requirements.md (#44), architecture.md (#45), F1 > Controls' button texts in four languages (#46) and
+        controls.md (#47). Left: 109 "Bananza" lines in 48 files (installer.md most) and 347 "dkb" lines in 55
+        files, mostly comments and internal names. The Amiibo tab stays: main imports 14 `nn::nfp` functions.
 
 - [ ] Stability (crash-free first galaxy, several runs).
 - [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
