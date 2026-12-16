@@ -1,4 +1,4 @@
-"""Report for a DKB_PROFILE sampling profile (runtime/prof_win.c): top functions and the guest/runtime/outside split.
+"""Report for a GALAXY_PROFILE sampling profile (runtime/prof_win.c): top functions and the guest/runtime/outside split.
 
 usage: prof_report.py <profile> <galaxy.map> [--top 40] [--chains 30]
 
@@ -6,7 +6,7 @@ The map is the lld one from the link (build/<version>/galaxy.map); its addresses
 runtime image base, so ASLR does not matter. Symbols in the map are labels without sizes: a Rip belongs to the nearest
 symbol at or below it.
 
-A profile taken with DKB_PROFILE_RENDER=1 or DKB_PROFILE_CHAINS=1 also has call chains: the report then adds the inclusive time per
+A profile taken with GALAXY_PROFILE_RENDER=1 or GALAXY_PROFILE_CHAINS=1 also has call chains: the report then adds the inclusive time per
 function (a function counted once per chain), and for each module outside the exe the exe functions that call into it
 and the longest common chains down to it.
 """
@@ -56,7 +56,7 @@ def load_profile(path):
 def report_chains(prof, name_of, in_exe, top):
     stacks = prof['stacks']
     total = sum(n for n, _ in stacks) or 1
-    print(f'\ncall chains: {total} samples in {len(stacks)} chains (render thread, or every thread with DKB_PROFILE_CHAINS)')
+    print(f'\ncall chains: {total} samples in {len(stacks)} chains (render thread, or every thread with GALAXY_PROFILE_CHAINS)')
     incl = collections.Counter()
     for n, chain in stacks:
         for f in set(name_of(r) for r in chain):

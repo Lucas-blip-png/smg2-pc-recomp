@@ -1,6 +1,6 @@
 // The SDL3 back end of the window (gfx_wsys.h), for hosts without Win32: the window on a thread of its own that also
-// runs SDL's event loop, F11 fullscreen (borderless, the desktop's mode), the settings DKB_WINDOW_SIZE and
-// DKB_FULLSCREEN, the display's refresh rate, focus and the Vulkan surface. The swapchain and the present are
+// runs SDL's event loop, F11 fullscreen (borderless, the desktop's mode), the settings GALAXY_WINDOW_SIZE and
+// GALAXY_FULLSCREEN, the display's refresh rate, focus and the Vulkan surface. The swapchain and the present are
 // vk_guest.c's. Keyboard and mouse events go to input_sdl.c and to the menu (ui/menu_sdl.cpp).
 //
 // SDL wants its video calls on the thread that initialised video, so this thread does them all: the others hand it
@@ -8,7 +8,7 @@
 // exists: the Vulkan instance asks for SDL's surface extensions first (gfx_window_vk_extensions), the window comes with
 // gfx_window_start (wsys_open).
 //
-// DKB_WINDOW_SIZE is in pixels. SDL_GetWindowPixelDensity converts between pixels and the units SDL_SetWindowSize
+// GALAXY_WINDOW_SIZE is in pixels. SDL_GetWindowPixelDensity converts between pixels and the units SDL_SetWindowSize
 // and mouse positions use. input_sdl.c and the menu convert mouse positions back through gfx_window_sdl_density.
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,9 +38,9 @@ static PlatOnce g_thread_once = PLAT_ONCE_INIT;
 static uint32_t g_window_tid;            // the window thread, which runs the video calls
 static volatile int32_t g_density_milli = 1000;   // pixels per window unit, x1000
 
-// DKB_HEADLESS=1: no window and no event loop: the renderer draws to offscreen images (frame capture, scripted
+// GALAXY_HEADLESS=1: no window and no event loop: the renderer draws to offscreen images (frame capture, scripted
 // runs). SDL's video driver is not started: there is no window to show and no event loop to run.
-static int headless_on(void) { return cfg_get("DKB_HEADLESS") != NULL; }
+static int headless_on(void) { return cfg_get("GALAXY_HEADLESS") != NULL; }
 
 // ---- work on the window thread
 typedef struct {
@@ -75,7 +75,7 @@ static char g_applied_size[32];
 static int g_applied_mode;
 
 static void note_applied(void) {
-    snprintf(g_applied_size, sizeof g_applied_size, "%s", cfg_value("DKB_WINDOW_SIZE"));
+    snprintf(g_applied_size, sizeof g_applied_size, "%s", cfg_value("GALAXY_WINDOW_SIZE"));
     g_applied_mode = gfx_cfg_window_mode();
 }
 
@@ -128,7 +128,7 @@ static void set_mode(int mode) {
 // Window thread: the window takes the size and mode of the settings when they changed. A window resized by hand keeps
 // its size when another setting changes.
 static void apply_settings(void) {
-    int size_changed = strcmp(cfg_value("DKB_WINDOW_SIZE"), g_applied_size) != 0, mode = gfx_cfg_window_mode();
+    int size_changed = strcmp(cfg_value("GALAXY_WINDOW_SIZE"), g_applied_size) != 0, mode = gfx_cfg_window_mode();
     int mode_changed = mode != g_applied_mode;
     note_applied();
     if (size_changed) {
@@ -185,8 +185,8 @@ static void toggle_window_mode(void) {
     int cur = is_fullscreen() ? (g_applied_mode ? g_applied_mode : 1) : 0, mode = cur ? 0 : last_fs;
     set_mode(mode);
     // the menu shows these; the next start keeps them
-    cfg_set("DKB_WINDOW_MODE", mode == 2 ? "fullscreen" : mode == 1 ? "borderless" : "windowed");
-    cfg_set("DKB_FULLSCREEN", mode ? "1" : "0");
+    cfg_set("GALAXY_WINDOW_MODE", mode == 2 ? "fullscreen" : mode == 1 ? "borderless" : "windowed");
+    cfg_set("GALAXY_FULLSCREEN", mode ? "1" : "0");
     cfg_save();
     note_applied();
 }
@@ -295,7 +295,7 @@ static void window_main(void *arg) {
 void gfx_window_main_thread(void) {
     video_init();
     if (!headless_on()) window_loop();
-    // No video (a headless run with DKB_GPU=null, or a session without a display): the game thread ends the process.
+    // No video (a headless run with GALAXY_GPU=null, or a session without a display): the game thread ends the process.
     for (;;) plat_sleep_ms(1000);
 }
 
@@ -358,7 +358,7 @@ static void open_window(void *arg) {
     density_update();
     note_applied();
     refresh_rate_update();
-    if (cfg_get("DKB_BACKGROUND_WINDOW")) rt_log("gfx: DKB_BACKGROUND_WINDOW has no effect with SDL windows");
+    if (cfg_get("GALAXY_BACKGROUND_WINDOW")) rt_log("gfx: GALAXY_BACKGROUND_WINDOW has no effect with SDL windows");
     if (gfx_cfg_fullscreen()) set_mode(gfx_cfg_window_mode());
     SDL_SyncWindow(g_win);
     input_sdl_window(g_win);

@@ -5,11 +5,11 @@
 
 // Bits of libnx HidNpadButton (A=0 B=1 X=2 Y=3 StickL=4 StickR=5 L=6 R=7 ZL=8 ZR=9 Plus=10 Minus=11 Left=12 Up=13 Right=14
 // Down=15) and the stick directions (StickLLeft..Down 16-19, StickRLeft..Down 20-23, derived from the sticks).
-// Sticks are -32767..32767, up is +y. DKB_INPUT=none reports no input. Callable from any thread.
+// Sticks are -32767..32767, up is +y. GALAXY_INPUT=none reports no input. Callable from any thread.
 void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
 // The same for host UI (the text entry): never blocked. input_block(1) while a text entry is open: input_poll then
 // reports nothing; input_block(0) when it closes: nothing until all buttons and stick directions are released.
-// Player 2 (coop = 1): a second gamepad (or DKB_LIVE_INPUT2), the same bits and axes as input_poll; nothing while the
+// Player 2 (coop = 1): a second gamepad (or GALAXY_LIVE_INPUT2), the same bits and axes as input_poll; nothing while the
 // text entry or the menu is open. Returns 1 while player 2 is connected. Callable from any thread.
 int input_poll2(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
 void input_poll_ui(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
@@ -19,7 +19,7 @@ void input_block(int on);
 void input_menu(int open);
 // romfs.c fs_trace: the game opened path (RomFS or a host file); a scripted "wait file" line matches it. Any thread.
 void input_file_opened(const char *path);
-// Exit: if DKB_INPUT_SCRIPT was loaded and events are still pending, logs "input: script ended ..." once. Safe without a script.
+// Exit: if GALAXY_INPUT_SCRIPT was loaded and events are still pending, logs "input: script ended ..." once. Safe without a script.
 void input_script_report(void);
 // Physical Start/Back hold (input_map.c, window-system free). buttons contains B_PLUS/B_MINUS from the selected pad
 // before remapping, not keyboard input. Consumes those bits once both overlap, until both are released. Returns 1
@@ -67,15 +67,15 @@ int input_pad_automatic(void);   // read-only UI status: automatic takeover/fall
 typedef struct { uint32_t id; int type; char name[256]; } InputPadInfo;
 int input_pad_info(InputPadInfo *info);
 
-// The gamepad layout in effect (PAD_LAYOUT_*, input_map.h; DKB_PAD_LAYOUT, live); -1 without a gamepad. Any thread.
+// The gamepad layout in effect (PAD_LAYOUT_*, input_map.h; GALAXY_PAD_LAYOUT, live); -1 without a gamepad. Any thread.
 int input_pad_layout(void);
 // The label on a face button of the open gamepad (input_map.h PAD_SOUTH..PAD_NORTH, as SDL reports it); PAD_LABEL_NONE for another
 // button, an unknown label or no gamepad. Any thread.
 enum { PAD_LABEL_NONE, PAD_LABEL_A, PAD_LABEL_B, PAD_LABEL_X, PAD_LABEL_Y, PAD_LABEL_CROSS, PAD_LABEL_CIRCLE,
        PAD_LABEL_SQUARE, PAD_LABEL_TRIANGLE };
 int input_pad_label(int pad);
-// The menu's remapping rows (Controls tab). input_map_snapshot copies the tables in effect (after any changed DKB_BIND_* line);
-// map nonzero: the ones in effect on the 3D map screen (the normal tables when no DKB_BIND_MAP_* line is set).
+// The menu's remapping rows (Controls tab). input_map_snapshot copies the tables in effect (after any changed GALAXY_BIND_* line);
+// map nonzero: the ones in effect on the 3D map screen (the normal tables when no GALAXY_BIND_MAP_* line is set).
 // input_capture polls the keys, the mouse buttons and the gamepad for a press: reset 1 takes what is held now as the
 // start (a held key counts once released and pressed again) and returns NONE; then it returns KEY or PAD with *id the
 // key or pad id (input_map.h) pressed since the last call, or CANCEL for Esc. Keys count only while the game window is in front.
@@ -101,7 +101,7 @@ int input_mouse_direct_recent(void);
 // Rumble: SDL_RumbleGamepad on the open gamepad, low (heavy, left) and high (light, right) motor 0..65535 for ms
 // milliseconds. 1 if a gamepad with rumble took it. Callable from any thread.
 int input_rumble(uint16_t low, uint16_t high, uint32_t ms);
-// HD rumble for a Switch Pro Controller or Joy-Con (DKB_RUMBLE_HD=auto): v[side][] = amplitude and frequency in Hz of the
+// HD rumble for a Switch Pro Controller or Joy-Con (GALAXY_RUMBLE_HD=auto): v[side][] = amplitude and frequency in Hz of the
 // low band, then of the high band, sent as one SDL_SendGamepadEffect packet; ms == 0 sends neutral. While it applies,
 // input_rumble leaves that pad alone. 1 if the pad took it; any other pad returns 0. Callable from any thread.
 // Player 2's gamepad (pad2): the two-motor path, values already scaled by the caller (no HD packets, no triggers).
@@ -110,14 +110,14 @@ int input_rumble2(uint16_t low, uint16_t high, uint32_t ms);
 int input_rumble_hd(const float v[2][4], uint32_t ms);
 // Every vibration value the game sets, both sides as for input_rumble_hd (curve and strength applied to the
 // amplitudes, silent sides neutral), for a pad that plays them as they come: a Switch 2 controller over Bluetooth
-// (switch2.h, DKB_SWITCH2), whose packets carry three 5 ms samples of both bands. While one is open, input_rumble and
+// (switch2.h, GALAXY_SWITCH2), whose packets carry three 5 ms samples of both bands. While one is open, input_rumble and
 // input_rumble_hd leave it alone. 1 if the open pad took it. Callable from any thread.
 int input_rumble_stream(const float v[2][4]);
 // Motor value for a normalised amplitude: pow(a, curve) * strength, saturated to 0..65535. Pure.
 uint16_t rumble_motor(float a, float curve, float strength);
-// DKB_RUMBLE_TRIGGERS=1: input_rumble also drives the impulse triggers (Xbox) with the high motor's value.
+// GALAXY_RUMBLE_TRIGGERS=1: input_rumble also drives the impulse triggers (Xbox) with the high motor's value.
 int input_rumble_triggers_enabled(void);
-// RenHDrum (third_party/renhdrum, Windows and Linux, its library beside the exe; DKB_RENHDRUM=off never loads it):
+// RenHDrum (third_party/renhdrum, Windows and Linux, its library beside the exe; GALAXY_RENHDRUM=off never loads it):
 // the game's raw vibration value of player 1's side 0 (left) or 1 (right), the permit switch and the master rumble switch go to it for
 // the pads it claims, and input_rumble, input_rumble_hd and input_rumble_stream then leave those pads alone. All no-ops
 // (0) when it is not loaded. Callable from any thread.
@@ -128,10 +128,10 @@ void input_hd_set_enabled(int on);
 // crash handler. Idempotent.
 void input_shutdown(void);
 
-// Motion (DKB_MOTION=0 turns it off, live). input_motion_start starts the sensor thread once: every 4 ms it reads the
+// Motion (GALAXY_MOTION=0 turns it off, live). input_motion_start starts the sensor thread once: every 4 ms it reads the
 // gamepad's gyro and accelerometer (when it has them) and feeds motion_global(). Callable from any thread.
 void input_motion_start(void);
-// DKB_MOTION is not "0" (a live setting: read again when cfg_version changes). Off: the sensor reads at rest.
+// GALAXY_MOTION is not "0" (a live setting: read again when cfg_version changes). Off: the sensor reads at rest.
 int input_motion_enabled(void);
 // The Controls tab's Calibrate gyro row: start a bias measurement on the open gamepad (starts the sensor thread when
 // the game has not yet). Callable from any thread.
@@ -173,5 +173,5 @@ void motion_restart(MotionFusion *m);   // angle and direction start over at the
 // pad is the controller's identity, written to galaxy.ini with the bias.
 void motion_calibrate_start(MotionFusion *m, const char *pad, uint64_t now_ns);
 int motion_calib_poll(MotionFusion *m, uint64_t now_ns);   // MOTION_CALIB_*; ends an attempt whose samples stopped
-void motion_bias_load(MotionFusion *m);    // take the bias from galaxy.ini (DKB_GYRO_BIAS_*)
+void motion_bias_load(MotionFusion *m);    // take the bias from galaxy.ini (GALAXY_GYRO_BIAS_*)
 void motion_bias_reset(MotionFusion *m);   // no bias and no attempt (another controller)

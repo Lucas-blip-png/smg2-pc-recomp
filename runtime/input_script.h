@@ -1,4 +1,4 @@
-// Scripted input (DKB_INPUT_SCRIPT, docs/controls.md "Scripted input"): the line parser and the scheduler, free of any
+// Scripted input (GALAXY_INPUT_SCRIPT, docs/controls.md "Scripted input"): the line parser and the scheduler, free of any
 // window system or game state so tests/input_script_test.c runs them alone. runtime/input.c reads the file, feeds the
 // clocks (frame_rate.c frame_step_ticks, frame_step_world_us), tests the wait conditions and logs.
 #pragma once
@@ -33,7 +33,7 @@ extern const ScriptButton script_buttons[16];   // the 16 Switch buttons by scri
 // line, err says why.
 int script_parse_line(char *line, ScriptEv *e, char *err, size_t err_n);
 
-// Whether a RomFS path opened by the game marks a screen for the recorder's "wait file" lines (DKB_INPUT_RECORD): a music
+// Whether a RomFS path opened by the game marks a screen for the recorder's "wait file" lines (GALAXY_INPUT_RECORD): a music
 // or ambience stream, Sound/Resource/Stream/<name>.bwav, other than the interface sounds (Ui_) and player voices (Pv_),
 // which play on any screen. 1 with the file name in name (cap bytes), else 0.
 int script_screen_stream(const char *path, char *name, size_t cap);

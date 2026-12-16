@@ -611,7 +611,7 @@ int opt_bind_row(const char *key, const char *label, UiTextId desc, const char *
         ImGui::PopID();
     }
     char k[64];
-    snprintf(k, sizeof k, "DKB_%s", key);
+    snprintf(k, sizeof k, "GALAXY_%s", key);
     offer_help(ImGui::GetID("##bind_help"), row_hov, row_foc, label, desc, k, nullptr, nullptr, false, note);
     ImGui::SetCursorScreenPos(p);
     ImGui::Dummy(ImVec2(w, h));

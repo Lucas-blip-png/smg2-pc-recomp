@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-# runtime/ov_system.c: the codes DKB_LANG offers. Each language appears once, under the code the game accepts.
+# runtime/ov_system.c: the codes GALAXY_LANG offers. Each language appears once, under the code the game accepts.
 LANGUAGES = ('ja', 'en-US', 'en-GB', 'fr', 'fr-CA', 'de', 'it', 'es', 'es-419', 'nl', 'pt', 'pt-BR', 'ru', 'ko',
              'zh-Hans', 'zh-Hant', 'pl', 'th')
 # Older installer builds wrote these two codes; they are read as the canonical ones and rewritten on the next install.
@@ -60,7 +60,7 @@ def get_language(text):
 
 
 def get_value(text, key):
-    """The value of key in galaxy.ini's text as runtime/cfg.c cfg_load reads it: a key without "DKB_" (the prefix is
+    """The value of key in galaxy.ini's text as runtime/cfg.c cfg_load reads it: a key without "GALAXY_" (the prefix is
     accepted), case ignored; the value trimmed and out of double quotes; an empty value leaves the key unset; the later
     line wins; lines starting with '#', ';' or '[' are not settings. None when unset."""
     want, found = key.upper(), None
@@ -70,7 +70,7 @@ def get_value(text, key):
             continue
         name, value = (part.strip(' \t\r') for part in s.split('=', 1))
         name = name.upper()
-        name = name[4:] if name.startswith('DKB_') else name
+        name = name[7:] if name.startswith('GALAXY_') else name
         if len(value) >= 2 and value[0] == value[-1] == '"':
             value = value[1:-1]
         if name == want and value:

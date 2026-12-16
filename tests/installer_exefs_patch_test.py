@@ -212,16 +212,16 @@ class ExefsPatchTest(unittest.TestCase):
     def test_ini_like_the_game_and_environment(self):
         for rel in ('a', 'b'):
             self.put(rel, f'exefs/{BID_HEX}.ips', ips((0x100 + 8, rel.encode() * 2)))
-        (self.dest / 'galaxy.ini').write_text('[files]\nmods_order = a, b\nDKB_MODS_ORDER = "b, a"\nmods_order =\n; x\n')
+        (self.dest / 'galaxy.ini').write_text('[files]\nmods_order = a, b\nGALAXY_MODS_ORDER = "b, a"\nmods_order =\n; x\n')
         self.assertEqual([n for n, _ in ep.mods_in_priority_order(self.dest)], ['a', 'b'])   # b is highest
         (self.dest / 'galaxy.ini').write_text('mods_disabled = "a"\nmods_disabled = "b"\n')   # the last line wins
         self.assertEqual([n for n, _ in ep.mods_in_priority_order(self.dest)], ['a'])
-        old = os.environ.get('DKB_MODS_DISABLED')
-        os.environ['DKB_MODS_DISABLED'] = 'a'
+        old = os.environ.get('GALAXY_MODS_DISABLED')
+        os.environ['GALAXY_MODS_DISABLED'] = 'a'
         try:
             self.assertEqual([n for n, _ in ep.mods_in_priority_order(self.dest)], ['b'])
         finally:
-            os.environ.pop('DKB_MODS_DISABLED') if old is None else os.environ.update(DKB_MODS_DISABLED=old)
+            os.environ.pop('GALAXY_MODS_DISABLED') if old is None else os.environ.update(GALAXY_MODS_DISABLED=old)
 
     def test_big_patch_file_skipped(self):
         self.put('a', f'exefs/{BID_HEX}.ips', ips((0x100, b'\x01')) + bytes(ep.MAX_PATCH_BYTES))

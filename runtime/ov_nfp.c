@@ -9,9 +9,9 @@
 // area, so only the figure's model is needed: eight bytes that are plain on the tag (pages 21 and 22). The rest of a
 // real tag is encrypted with keys this code neither has nor needs, and nothing is ever written to a tag or its file.
 //
-// The Amiibo tab of the menu (F1) picks the tag from the files under DKB_AMIIBO_DIR (the amiibo folder next to the
+// The Amiibo tab of the menu (F1) picks the tag from the files under GALAXY_AMIIBO_DIR (the amiibo folder next to the
 // program unless set), by folder (ov_nfp_folders, ov_nfp_tags below).
-// DKB_AMIIBO=<file> (galaxy.ini: amiibo = <file>) is the tag at the reader: a dump of an NTAG215 as most tools write it
+// GALAXY_AMIIBO=<file> (galaxy.ini: amiibo = <file>) is the tag at the reader: a dump of an NTAG215 as most tools write it
 // (".bin": 540 bytes, or 532 or 572) or a Flipper Zero NFC file (".nfc": a "Page N: xx xx xx xx" line per page). The
 // file is read each time the game starts looking for a tag, so the setting can change while the game runs. With the
 // tag at the reader from the start, the game finds it as soon as it looks, reads it, and the tag counts as lifted off
@@ -94,11 +94,11 @@ static const char *base_name(const char *path) {
     return base;
 }
 
-// Reads the tag file of DKB_AMIIBO into tag. 0 when the setting is empty or the file is not a figure's tag (logged
+// Reads the tag file of GALAXY_AMIIBO into tag. 0 when the setting is empty or the file is not a figure's tag (logged
 // once per path).
 static int tag_load(void) {
     static char warned[512];
-    const char *path = cfg_get("DKB_AMIIBO");
+    const char *path = cfg_get("GALAXY_AMIIBO");
     if (!path || !*path) return 0;
     uint64_t size = 0;
     uint8_t *data = plat_file_read(path, &size);
@@ -128,7 +128,7 @@ static int tag_load(void) {
 }
 
 // ---- the tag library, for the menu (ui/menu.cpp tab_amiibo). Menu thread only.
-// DKB_AMIIBO_DIR, else the amiibo folder next to the program: tag files (.bin, .nfc) directly in it and in its
+// GALAXY_AMIIBO_DIR, else the amiibo folder next to the program: tag files (.bin, .nfc) directly in it and in its
 // subfolders, four levels deep, listed by folder. A file is only checked when the game reads it (tag_load).
 #define LIB_MAX 8192
 #define LIB_FOLDERS 512
@@ -143,7 +143,7 @@ static uint64_t lib_scanned_ns;
 
 const char *ov_nfp_dir(void) {
     static char dir[1024];
-    const char *v = cfg_get("DKB_AMIIBO_DIR");
+    const char *v = cfg_get("GALAXY_AMIIBO_DIR");
     if (v && *v) return snprintf(dir, sizeof dir, "%s", v), dir;
     char exe[1024];
     if (!plat_exe_path(exe, sizeof exe)) return "amiibo";
@@ -236,7 +236,7 @@ int ov_nfp_tags(const char *folder, const char **paths, const char **names, int 
 
 // 1 when the player set a tag file: the host then has an NFC reader.
 static int reader_on(void) {
-    const char *path = cfg_get("DKB_AMIIBO");
+    const char *path = cfg_get("GALAXY_AMIIBO");
     return path && *path;
 }
 

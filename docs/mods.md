@@ -1,7 +1,7 @@
 # Mods
 
-DKB Recomp reads mods from the `mods` folder next to `galaxy.exe`, which the game creates at its first start and RecompLauncher's Open Mods Folder button opens (`DKB_ROMFS_MODS`, or `romfs_mods` in `galaxy.ini`, names
-another folder; `DKB_ROMFS_MODS=0` turns mods off). A mod replaces files of the game's RomFS or adds new ones. Nothing
+DKB Recomp reads mods from the `mods` folder next to `galaxy.exe`, which the game creates at its first start and RecompLauncher's Open Mods Folder button opens (`GALAXY_ROMFS_MODS`, or `romfs_mods` in `galaxy.ini`, names
+another folder; `GALAXY_ROMFS_MODS=0` turns mods off). A mod replaces files of the game's RomFS or adds new ones. Nothing
 from a mod goes in the repository: mods are yours, the game is yours, and the repository holds neither.
 
 ## Folders
@@ -92,8 +92,8 @@ How setup applies them:
 - A patch cannot grow the module: the size is fixed.
 - A patch inside an `sdk` function the runtime replaces with its own (`runtime/hostfn.c`, `HOST_OVERRIDE`) does nothing:
   the call never reaches the game's code.
-- `mods_order` and `mods_disabled` are read as the game reads them: the environment (`DKB_MODS_ORDER`,
-  `DKB_MODS_DISABLED`) first, then `galaxy.ini`, where the last line of a key wins.
+- `mods_order` and `mods_disabled` are read as the game reads them: the environment (`GALAXY_MODS_ORDER`,
+  `GALAXY_MODS_DISABLED`) first, then `galaxy.ini`, where the last line of a key wins.
 - A zip with patches is unpacked first (see below), so its patches count in the same run.
 
 ## Zip files

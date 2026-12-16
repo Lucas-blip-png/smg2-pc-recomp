@@ -48,7 +48,7 @@ enum {
     PAD_COUNT
 };
 
-// Gamepad layouts (DKB_PAD_LAYOUT): which face button is Switch A. Nintendo: by position, east A, south B, west Y,
+// Gamepad layouts (GALAXY_PAD_LAYOUT): which face button is Switch A. Nintendo: by position, east A, south B, west Y,
 // north X. Xbox: south A, east B, west X, north Y, as an Xbox pad labels them (cross A, circle B on a PlayStation pad).
 enum { PAD_LAYOUT_NINTENDO, PAD_LAYOUT_XBOX, PAD_LAYOUT_COUNT };
 
@@ -84,11 +84,11 @@ const char *input_pad_name(int pad);
 // layout; pad:default keeps each layout's own button. Stick directions take keys only. Invalid entries are logged and
 // skipped; when none is valid the action keeps its bindings. 1 when applied.
 int input_map_bind(const char *button, const char *list);
-// Applies the DKB_BIND_<action> settings (cfg_get) over the defaults: at start, and again when one of them changes. It also
-// builds the tables for the 3D map screen: the same, with each DKB_BIND_MAP_<action> line rebound (same syntax). An action
+// Applies the GALAXY_BIND_<action> settings (cfg_get) over the defaults: at start, and again when one of them changes. It also
+// builds the tables for the 3D map screen: the same, with each GALAXY_BIND_MAP_<action> line rebound (same syntax). An action
 // without one keeps its normal binding there, except for a key or pad a map line gave to another action.
 void input_map_configure(void);
-// The key the map screen adds to the action's play binding when it has no DKB_BIND_MAP_ line, or KEY_NONE.
+// The key the map screen adds to the action's play binding when it has no GALAXY_BIND_MAP_ line, or KEY_NONE.
 int input_map_map_default(int action);
 // Marks a map screen open (nonzero) or closed (0): the three mapping functions below then read the map tables. Nothing in
 // Galaxy calls it yet (the Controls tab rework decides whether the map set stays). Any thread. Returns the previous state.
@@ -96,7 +96,7 @@ int input_map_screen_set(int open);
 // *m = the tables the map screen reads (the normal ones when no map line is set). The menu's map rows (ui/binds_page.cpp).
 void input_map_copy_map(InputMap *m);
 
-// The layout for a DKB_PAD_LAYOUT value: "nintendo" or "xbox" (any case). Anything else
+// The layout for a GALAXY_PAD_LAYOUT value: "nintendo" or "xbox" (any case). Anything else
 // ("auto", NULL) picks Nintendo when the pad's east button is labelled A (a Switch Pro Controller, a GuliKit) and Xbox
 // otherwise.
 int input_pad_layout_pick(const char *setting, int east_labelled_a);

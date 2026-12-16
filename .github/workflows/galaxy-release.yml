@@ -126,7 +126,7 @@ jobs:
           python tools/make_release_linux.py --game dkb --stub             --out build/release/Galaxy-Setup-linux             --appimage "build/release/Galaxy-Setup-$(cat VERSION)+$(git rev-parse --short HEAD)-x86_64.AppImage"             --ci-container
       - name: Smoke-test the AppImage
         env:
-          DKB_SETUP_HOME: ${{ runner.temp }}/dkb-setup
+          GALAXY_SETUP_HOME: ${{ runner.temp }}/dkb-setup
         run: xvfb-run -a ./build/release/Galaxy-Setup-*-x86_64.AppImage --appimage-extract-and-run --selftest
       - uses: actions/upload-artifact@v4
         with:

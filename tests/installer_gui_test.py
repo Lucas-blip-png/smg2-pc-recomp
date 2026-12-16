@@ -480,9 +480,9 @@ class PrecompileTest(unittest.TestCase):
         from types import SimpleNamespace
         from installer.guilogic import play_env
         env = play_env(SimpleNamespace(release='0.5.4'))
-        self.assertEqual(env['DKB_TOOLS_VERSION'], '0.5.4')
+        self.assertEqual(env['GALAXY_TOOLS_VERSION'], '0.5.4')
         self.assertEqual(env['PATH'], os.environ['PATH'])
-        self.assertNotIn('DKB_TOOLS_VERSION', play_env(None))
+        self.assertNotIn('GALAXY_TOOLS_VERSION', play_env(None))
 
 
 if __name__ == '__main__':

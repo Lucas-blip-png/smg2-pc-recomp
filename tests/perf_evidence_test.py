@@ -15,7 +15,7 @@ class IniDiagnosticsTests(unittest.TestCase):
         self.assertEqual(perf_evidence.ini_diagnostics('[display]\nfullscreen = 0\nwindow_size = 1920x1080\n'), [])
 
     def test_switches_that_are_on(self):
-        text = '[diagnostics]\nflight = 1\nDKB_TRACE = on\nprofile = "1"\nvk_validation = 1\n'
+        text = '[diagnostics]\nflight = 1\nGALAXY_TRACE = on\nprofile = "1"\nvk_validation = 1\n'
         self.assertEqual(sorted(perf_evidence.ini_diagnostics(text)), ['FLIGHT', 'PROFILE', 'TRACE', 'VK_VALIDATION'])
 
     def test_later_line_wins_like_cfg_c(self):
@@ -28,8 +28,8 @@ class IniDiagnosticsTests(unittest.TestCase):
         self.assertEqual(perf_evidence.ini_diagnostics('flight = 1\nflight =\n'), ['FLIGHT'])
 
     def test_dkb_prefix_is_a_file_key(self):
-        # cfg.c norm_key strips an optional DKB_, so DKB_FLIGHT in the file is the flight setting.
-        self.assertEqual(perf_evidence.ini_diagnostics('DKB_FLIGHT = 1\n'), ['FLIGHT'])
+        # cfg.c norm_key strips an optional GALAXY_, so GALAXY_FLIGHT in the file is the flight setting.
+        self.assertEqual(perf_evidence.ini_diagnostics('GALAXY_FLIGHT = 1\n'), ['FLIGHT'])
 
     def test_off_values_and_empty_do_not_count(self):
         text = 'flight = 0\ntrace = off\nprofile =\nvk_validation = false\ncpu_branch_evidence = no\n'

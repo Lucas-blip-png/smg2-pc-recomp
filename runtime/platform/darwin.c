@@ -830,7 +830,7 @@ int plat_mem_reserve(uint64_t addr, uint64_t n, int watch) {
         if (watch && !ww_warned) {
             ww_warned = 1;
             fprintf(stderr, "platform: macOS has no write watch (no userfaultfd): written memory is not tracked, so "
-                            "textures are checked by a content hash (vk_texture.c, DKB_TEX_HASH)\n");
+                            "textures are checked by a content hash (vk_texture.c, GALAXY_TEX_HASH)\n");
         }
         mach_vm_address_t a = addr;
         kern_return_t kr = mach_vm_allocate(mach_task_self(), &a, n, VM_FLAGS_FIXED);
@@ -879,7 +879,7 @@ static int find_hole(uint64_t lo, uint64_t hi, uint64_t size, uint64_t align, ui
 
 // Says how the window above the modules is actually laid out when a reservation finds no room there: the size asked
 // for and the largest hole that is left. Runs without vm_lock (a diagnostic: the list moving under it is harmless),
-// and only for DKB_MEM_HOLES, since memory.c steps down through several sizes on a normal boot.
+// and only for GALAXY_MEM_HOLES, since memory.c steps down through several sizes on a normal boot.
 static void hole_report(uint64_t lo, uint64_t hi, uint64_t size) {
     uint64_t best = 0, best_at = 0, a = lo;
     while (a < hi) {
@@ -898,7 +898,7 @@ static void hole_report(uint64_t lo, uint64_t hi, uint64_t size) {
         a = q + sz;
     }
     if (hi > a && hi - a > best) best = hi - a, best_at = a;
-    if (!getenv("DKB_MEM_HOLES")) return;
+    if (!getenv("GALAXY_MEM_HOLES")) return;
     fprintf(stderr, "platform: no %llu MiB hole above %#llx up to %#llx (the largest left is %llu MiB at %#llx)\n",
             (unsigned long long)(size >> 20), (unsigned long long)lo, (unsigned long long)hi,
             (unsigned long long)(best >> 20), (unsigned long long)best_at);

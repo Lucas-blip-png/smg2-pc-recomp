@@ -13,7 +13,7 @@
 //   - the swapchain is virtual: the game gets images of the size it asks for (1920x1080 docked), which a Win32
 //     surface cannot give unless the window has that size, and each present blits the presented image into the real
 //     swapchain of the window, letterboxed (gfx_fit_rect). The overlay and the F1 menu will draw at that point.
-// DKB_VK_VALIDATION=1 adds the Khronos validation layer; its errors are logged and counted in gfx_stats.
+// GALAXY_VK_VALIDATION=1 adds the Khronos validation layer; its errors are logged and counted in gfx_stats.
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -879,7 +879,7 @@ static void ov_queue_present(Cpu *c) {
     if (n == 1 || n % 3600 == 0) rt_log("vk guest: %llu presents", (unsigned long long)n);
     perf_present(n);   // frame times, the perf overlay and the stall watchdog
     uint64_t now = plat_now_ns();
-    frame_step_present(now, now, 1);   // the game clock of DKB_INPUT_SCRIPT and the world clock: one 60 Hz tick per present
+    frame_step_present(now, now, 1);   // the game clock of GALAXY_INPUT_SCRIPT and the world clock: one 60 Hz tick per present
     rt_frame_presented(n);             // --seconds S ends the run here
     ret_x(c, VK_SUCCESS);
 }
@@ -1004,7 +1004,7 @@ static void ov_pipeline_barrier(Cpu *c) {
 }
 HOST_OVERRIDE("vkCmdPipelineBarrier", ov_pipeline_barrier);
 
-// ---- validation (DKB_VK_VALIDATION)
+// ---- validation (GALAXY_VK_VALIDATION)
 static VKAPI_ATTR VkBool32 VKAPI_CALL validation_cb(VkDebugUtilsMessageSeverityFlagBitsEXT sev,
                                                     VkDebugUtilsMessageTypeFlagsEXT type,
                                                     const VkDebugUtilsMessengerCallbackDataEXT *d, void *user) {
@@ -1048,9 +1048,9 @@ static void ov_create_instance(Cpu *c) {
     for (int i = 0; i < nw; i++)
         if (!has(ext, n, win[i])) ext[n++] = win[i];
     if (!has(ext, n, VK_KHR_SURFACE_EXTENSION_NAME)) ext[n++] = VK_KHR_SURFACE_EXTENSION_NAME;
-    int validate = cfg_bool("DKB_VK_VALIDATION");
+    int validate = cfg_bool("GALAXY_VK_VALIDATION");
     if (validate && !layer_installed(layers[0])) {
-        rt_log("vk guest: DKB_VK_VALIDATION set but %s is not installed; continuing without", layers[0]);
+        rt_log("vk guest: GALAXY_VK_VALIDATION set but %s is not installed; continuing without", layers[0]);
         validate = 0;
     }
     if (validate && !has(ext, n, VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) ext[n++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;

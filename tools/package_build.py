@@ -3,7 +3,7 @@
 The folder holds the exe, its DLLs, the RomFS index and patches, the
 extracted ExeFS (the game code the exe loads), the shared fonts and the pipeline files. There is
 no config file: galaxy.exe finds the exefs, romfs, profile and shared-fonts folders next to itself. Without --with-romfs
-the 16 GB RomFS image stays out; copy build/extracted/<version>/romfs/romfs.bin to <folder>/romfs/ or set DKB_ROMFS
+the 16 GB RomFS image stays out; copy build/extracted/<version>/romfs/romfs.bin to <folder>/romfs/ or set GALAXY_ROMFS
 (a path, relative ones to the exe's folder).
 
 The folder contains game code and data derived from the game: for your own machines only, never publish or share it.
@@ -92,7 +92,7 @@ def main():
         print('package_build: copying romfs.bin (16 GB) ...')
         shutil.copyfile(romfs, out / 'romfs' / 'romfs.bin')
     print(f'package_build: {out}: {n} files in folders, {size_of(out) / 2**30:.2f} GiB'
-          + ('' if a.with_romfs else f'; no RomFS: put romfs.bin into romfs{os.sep} or set DKB_ROMFS'))
+          + ('' if a.with_romfs else f'; no RomFS: put romfs.bin into romfs{os.sep} or set GALAXY_ROMFS'))
 
 
 if __name__ == '__main__':

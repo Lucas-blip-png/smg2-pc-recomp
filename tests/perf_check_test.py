@@ -1,4 +1,4 @@
-"""tools/perf_check.py on synthetic DKB_TRACE=perf logs in runtime/perf.c's line format; no game files.
+"""tools/perf_check.py on synthetic GALAXY_TRACE=perf logs in runtime/perf.c's line format; no game files.
 Run: python tests/perf_check_test.py
 """
 import importlib.util
@@ -59,7 +59,7 @@ class PerfCheck(unittest.TestCase):
         self.assertAlmostEqual(r['fps'], 1000 / 16.7, places=3)
 
     def test_the_instrumentation_lines_do_not_change_the_verdict(self):
-        # lines added by DKB_TRACE=perf for slow-window diagnosis (runtime/perf.c, vk_memory.c): the submit lock, the process, GetWriteWatch timing
+        # lines added by GALAXY_TRACE=perf for slow-window diagnosis (runtime/perf.c, vk_memory.c): the submit lock, the process, GetWriteWatch timing
         extra = ('[host] perf: frame 60: submit lock: 3.00 submits per frame, wait 4.100 ms per frame (max 30.00 ms), held 11.000 ms per frame (max 50.00 ms)\n'
                  '[host] perf: frame 60: process: page faults +123456 (2057 per frame), working set 4054 MiB (peak 4100), private 11516 MiB; system: '
                  'available 11000 of 32000 MiB, commit 20000 of 60000 MiB\n'
@@ -144,9 +144,9 @@ class PerfCheck(unittest.TestCase):
     def test_summary_only_log_reports_settings_and_fps(self):
         path = self.write('summary.log', (
             '[host] Bananza resolution: virtual display 2880x1620, camera aspect 1.777778, ultrawide off\n'
-            '[host] gfx: present mode mailbox (DKB_VK_PRESENT=mailbox)\n'
-            '[host] gfx: present mode mailbox (DKB_VK_PRESENT=mailbox)\n'
-            '[host] gfx: present mode fifo (DKB_VK_PRESENT=fifo)\n'
+            '[host] gfx: present mode mailbox (GALAXY_VK_PRESENT=mailbox)\n'
+            '[host] gfx: present mode mailbox (GALAXY_VK_PRESENT=mailbox)\n'
+            '[host] gfx: present mode fifo (GALAXY_VK_PRESENT=fifo)\n'
             '[host] frametime: exit: 1920 frames in 33.8 s, mean 56.7 fps, 1% low 20.0 fps\n'
         ))
         out = io.StringIO()
@@ -156,7 +156,7 @@ class PerfCheck(unittest.TestCase):
         self.assertIn('virtual display 2880x1620', text)
         self.assertIn('present modes mailbox -> fifo', text)
         self.assertIn('56.7 fps mean, 20.0 fps 1% low', text)
-        self.assertIn('DKB_TRACE=perf', text)
+        self.assertIn('GALAXY_TRACE=perf', text)
 
     def test_host_call_refusals_per_frame(self):
         text = log(STEADY, STEADY) + ('[host] kernel: frame 60: asynchronous preemption: 1 interrupted, 1 cores given '
@@ -180,7 +180,7 @@ class PerfCheck(unittest.TestCase):
         self.assertEqual(code, 0)
         text = out.getvalue()
         self.assertIn('render-cpu', text)
-        self.assertIn('DKB_PROFILE_RENDER=1', text)   # the hint for the cause
+        self.assertIn('GALAXY_PROFILE_RENDER=1', text)   # the hint for the cause
         self.assertTrue((self.dir / 'r.json').is_file())
 
 

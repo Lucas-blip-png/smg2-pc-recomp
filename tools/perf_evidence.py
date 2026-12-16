@@ -248,7 +248,7 @@ OFF_VALUES = ('', '0', 'off', 'false', 'no')
 def ini_diagnostics(text):
     """The diagnostic switches a copied galaxy.ini would turn on, as runtime/cfg.c reads it: "key = value"
     lines, a line starting with '#' or ';' is a comment and '[...]' only groups, the key is the variable name in capitals
-    with an optional DKB_ prefix, the value is the rest of the line,
+    with an optional GALAXY_ prefix, the value is the rest of the line,
     trimmed, optionally in double quotes. An empty value leaves an earlier line standing; otherwise the later line wins."""
     values = {}
     for line in (text or '').splitlines():
@@ -257,8 +257,8 @@ def ini_diagnostics(text):
             continue
         key, value = (part.strip() for part in line.split('=', 1))
         key = key.upper()
-        if key.startswith('DKB_'):
-            key = key[len('DKB_'):]
+        if key.startswith('GALAXY_'):
+            key = key[len('GALAXY_'):]
         if len(value) >= 2 and value[0] == value[-1] == '"':
             value = value[1:-1]
         if value:
@@ -308,7 +308,7 @@ def build(bundle, warm_after):
         v.append(verdict('run', 'NOT-MEASURED', f"run status is {run.get('status')!r} (stop: {run.get('stop')}); thresholds below use what exists"))
     v.append(verdict('10 first- and repeat-visit coverage checked separately', 'NOT-MEASURED',
                      f"visit={run.get('visit')}: this bundle is one visit; coverage of content is not computed by this tool"))
-    want = settings.get('DKB_WINDOW_SIZE', '')
+    want = settings.get('GALAXY_WINDOW_SIZE', '')
     if log['size_line']:
         got = log['size_line'][1]
         v.append(verdict('11 fixed 1080p', 'PASS' if got == want == '1920x1080' else 'FAIL',
@@ -363,19 +363,19 @@ def build(bundle, warm_after):
     else:
         v.append(verdict('12 no multi-second compile freeze entering content', 'NOT-MEASURED', 'no frame records'))
 
-    on = [k for k in ('DKB_FLIGHT', 'DKB_TRACE', 'DKB_PROFILE', 'DKB_PROFILE_SLOW', 'DKB_PROFILE_RENDER',
-                      'DKB_PROFILE_CHAINS', 'DKB_VK_VALIDATION') if settings.get(k) not in (None, '', '0')]
-    # The run's environment is cleared of DKB_ variables, but the settings file copied next to the exe is still
+    on = [k for k in ('GALAXY_FLIGHT', 'GALAXY_TRACE', 'GALAXY_PROFILE', 'GALAXY_PROFILE_SLOW', 'GALAXY_PROFILE_RENDER',
+                      'GALAXY_PROFILE_CHAINS', 'GALAXY_VK_VALIDATION') if settings.get(k) not in (None, '', '0')]
+    # The run's environment is cleared of GALAXY_ variables, but the settings file copied next to the exe is still
     # read by the game: a switch it turns on counts unless the run's own settings override it.
     ini = run.get('settings_ini') or {}
     for key in ini_diagnostics(ini.get('text', '') if ini.get('present') else ''):
-        if f'DKB_{key}' not in settings:
+        if f'GALAXY_{key}' not in settings:
             on.append(f'{key} (in the copied settings file)')
     v.append(verdict('14 controlled settings, detailed diagnostic logging off',
                      'FAIL' if on else 'PASS',
                      (f"diagnostics on: {', '.join(on)} (cfg.c files these under 'diagnostics'); an acceptance-style run "
                       f"uses -Measure summary and no profiler" if on else
-                      'diagnostics off: DKB_TRACE, DKB_PROFILE, validation, telemetry and overlay unset; frametime summaries only')))
+                      'diagnostics off: GALAXY_TRACE, GALAXY_PROFILE, validation, telemetry and overlay unset; frametime summaries only')))
     res['verdicts'] = v
     return res
 
@@ -390,7 +390,7 @@ def render(res):
     add(f"machine: {m.get('cpu')}; {m.get('ram_gb')} GB; gpu {m.get('gpu')}; power plan {m.get('power_plan')}; "
         f"line at start {m.get('power_line_at_start')}")
     add(f"exe sha256 {res['exe_sha256']}")
-    add('settings: ' + ' '.join(f'{k}={v}' for k, v in res['settings'].items() if not k.endswith('DIR') and k != 'DKB_FLIGHT_AT'))
+    add('settings: ' + ' '.join(f'{k}={v}' for k, v in res['settings'].items() if not k.endswith('DIR') and k != 'GALAXY_FLIGHT_AT'))
     add(f"warmed = frames at least {res['warm_after_s']} s after the first present")
     for label, s in (('whole run', res['frames_flight']), (f"warmed (>= {res['warm_after_s']} s)", res['frames_flight_warm'])):
         if not s:
@@ -404,7 +404,7 @@ def render(res):
             f"longest {s['longest_ms']} ms at frame {s['longest_frame']} (t {s['longest_t_s']} s)")
     if res['frames_flight'] is None:
         add('FRAMES: ' + ('summary mode: no per-frame rows, see the frametime lines below' if res['measure'] == 'summary'
-                          else 'no flight rows were read (check flight/ and the DKB_FLIGHT settings)'))
+                          else 'no flight rows were read (check flight/ and the GALAXY_FLIGHT settings)'))
     add(f"COVERAGE flight rows / game frames: {res['coverage_flight_rows_over_game_frames']} "
         f"({len(res['flight_dumps'])} dumps, {res['flight_rows_skipped']} malformed rows skipped; game frames from its "
         f"frametime lines: {res['frames_in_game_log']})")

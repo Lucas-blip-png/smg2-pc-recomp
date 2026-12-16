@@ -26,10 +26,10 @@ int main(void) {
     for (int i = 0; i < 3; i++) T(4, msi, "Claw", msi, claw[i]);
     T(0, msi, "Claw", msi, "MS-7E06");
     T(0, "", "", "", "");
-    // The profile named by DKB_DEVICE_PROFILE supplies its table through cfg_get (the profile is read once per process).
+    // The profile named by GALAXY_DEVICE_PROFILE supplies its table through cfg_get (the profile is read once per process).
     const char *name = getenv("PROFILE_CHECK");
     if (name) {
-        const char *k[] = {"DKB_OUTPUT_RES", "DKB_FPS_LIMIT", "DKB_WINDOW_SIZE"};
+        const char *k[] = {"GALAXY_OUTPUT_RES", "GALAXY_FPS_LIMIT", "GALAXY_WINDOW_SIZE"};
         printf("%s:", cfg_device_profile());
         for (int i = 0; i < 3; i++) printf(" %s=%s", k[i], cfg_get(k[i]));
         puts("");

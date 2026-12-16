@@ -939,7 +939,7 @@ int plat_mem_state(uint64_t addr, uint64_t limit, uint64_t *end) {
     return v == PS_FREE ? PLAT_MEM_FREE : v == PS_RESERVED ? PLAT_MEM_RESERVED : v - PS_NONE;
 }
 
-// PLAT_WW_FAST in how (DKB_WW_FAST, memory.c): the filter is PAGE_IS_WRITTEN alone, which the kernel answers on a
+// PLAT_WW_FAST in how (GALAXY_WW_FAST, memory.c): the filter is PAGE_IS_WRITTEN alone, which the kernel answers on a
 // fast path (fs/proc/task_mmu.c pagemap_scan_pmd_entry: only the uffd bit of each PTE) instead of classifying every
 // PTE (pagemap_page_category). On a Ryzen 7 5700X3D with Linux 7.3 that took 0.6-1.0 us per scanned MiB against
 // 3.2-4.0 with the filter below. That filter also leaves out the pages that were never populated or were zapped

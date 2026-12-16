@@ -1,9 +1,9 @@
-// Settings: the DKB_* environment variables, with galaxy.ini next to galaxy.exe behind them.
+// Settings: the GALAXY_* environment variables, with galaxy.ini next to galaxy.exe behind them.
 #pragma once
 
-// getenv for a setting: the environment variable when set, else the galaxy.ini key (the name without "DKB_", any
+// getenv for a setting: the environment variable when set, else the galaxy.ini key (the name without "GALAXY_", any
 // case), else the device profile's default (cfg.c: the Steam Deck), else NULL. Same string semantics as getenv; the pointer stays valid for the process (a value cfg_set replaces
-// is kept). A name without the DKB_ prefix goes to getenv unchanged. Safe from any thread once cfg_init has returned.
+// is kept). A name without the GALAXY_ prefix goes to getenv unchanged. Safe from any thread once cfg_init has returned.
 const char *cfg_get(const char *name);
 
 // Reads galaxy.ini once, from mem_init after the address space is claimed and before any setting is read. Logs the file, its key count, unknown keys and environment overrides.
@@ -13,10 +13,10 @@ void cfg_init(void);
 // Not thread-safe: nothing else may call cfg_get meanwhile.
 int cfg_load(const char *path);
 
-// Live settings (the in-game menu). cfg_set stores value as the galaxy.ini value of name (DKB_ prefixed), marks it for
+// Live settings (the in-game menu). cfg_set stores value as the galaxy.ini value of name (GALAXY_ prefixed), marks it for
 // cfg_save and bumps cfg_version. cfg_get returns it unless the environment sets name. Any thread.
 void cfg_set(const char *name, const char *value);
-// The command line's --set KEY=VALUE (#402): a known key as in galaxy.ini, or a full DKB_ variable name, takes
+// The command line's --set KEY=VALUE (#402): a known key as in galaxy.ini, or a full GALAXY_ variable name, takes
 // VALUE for this run only, as its environment variable would; the settings file is not written. 1 on success.
 int cfg_set_arg(const char *arg);
 // Bumped by every cfg_set. A consumer that keeps a parsed value compares this with the number it last saw (one atomic
@@ -26,7 +26,7 @@ unsigned cfg_version(void);
 int cfg_from_env(const char *name);
 // 1 when the player set name (the environment or galaxy.ini), 0 when cfg_get gives a device profile's default or NULL.
 int cfg_is_set(const char *name);
-// The device profile in use: "desktop", "deck", "ally", "legiongo" or "claw" (DKB_DEVICE_PROFILE, else what the machine is).
+// The device profile in use: "desktop", "deck", "ally", "legiongo" or "claw" (GALAXY_DEVICE_PROFILE, else what the machine is).
 // Any name but "desktop" is a handheld profile.
 const char *cfg_device_profile(void);
 // The handheld profile (1 deck, 2 ally, 3 legiongo, 4 claw; 0 none) that firmware strings name: system vendor and product,
@@ -40,17 +40,17 @@ int cfg_profile_match(const char *sys_vendor, const char *product, const char *b
 int cfg_save(void);
 int cfg_save_to(const char *path);
 
-// Reset (the menu's "Reset all settings to defaults"). Removes the active line of each key (names without DKB_, any
+// Reset (the menu's "Reset all settings to defaults"). Removes the active line of each key (names without GALAXY_, any
 // case) from galaxy.ini at the next cfg_save and its value from memory, so the consumer's own default applies again; the
 // commented example lines stay. Keys the environment sets are skipped. Bumps cfg_version. Returns how many it reset.
 int cfg_reset(const char *const *keys, int n);
 // 0 when the last cfg_save / cfg_save_to failed to write (the values stay set in memory, the next save tries again).
 int cfg_last_save_ok(void);
 // Every setting with a value, for a bug report ("Copy system info"): the galaxy.ini and cfg_set keys (name without
-// DKB_, upper case; from_env 0), then the known DKB_ variables the environment sets (from_env 1).
+// GALAXY_, upper case; from_env 0), then the known GALAXY_ variables the environment sets (from_env 1).
 void cfg_each_active(void (*cb)(const char *key, const char *value, int from_env, void *ctx), void *ctx);
 
-// What the menu knows about a setting. key: without DKB_, upper case. def: what the consumer uses when the key is
+// What the menu knows about a setting. key: without GALAXY_, upper case. def: what the consumer uses when the key is
 // unset ("" = no fixed default, the consumer picks per machine). values: "0|1", "mailbox|fifo|immediate", a range
 // "0..300", or NULL for free text. live: applies at once; the others are read at start.
 typedef struct { const char *key, *def, *values; int live; } CfgMeta;
@@ -59,7 +59,7 @@ const CfgMeta *cfg_meta(const char *key);
 // The i-th row (0-based, table order); NULL past the last.
 const CfgMeta *cfg_meta_at(int i);
 
-// The setting's value for consumers: the environment or galaxy.ini value, else the CfgMeta default. name has the DKB_
+// The setting's value for consumers: the environment or galaxy.ini value, else the CfgMeta default. name has the GALAXY_
 // prefix, like cfg_get; a name without a row is a bug (rt_fatal). A row with an empty default has no fixed value: its
 // consumer reads cfg_get and keeps its own "unset" branch. An empty value counts as unset.
 const char *cfg_value(const char *name);

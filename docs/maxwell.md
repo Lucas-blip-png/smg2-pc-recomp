@@ -33,7 +33,7 @@ Source shorthands:
 
 | # | Maxwell / NVN | Vulkan / AMD | Emulators / ports | Source |
 |---|---|---|---|---|
-| 1.1 | **Colour target the fragment shader does not write keeps its old texel**, even with blending enabled. | Undefined value written/blended. | NXN: zero write mask and no blend for unwritten outputs (`reflection colors`). Already fixed here. Per component too: `vk_pipeline.c` `target_wmask_with` also masks the components the fragment module never stores (`spirv_out_components.c`, #524: RADV wrote register leftovers there). What the console writes to such a component is not measured; a write mask keeps the old texel, as for a whole unwritten target. Eden has no per-component mask (`vk_graphics_pipeline.cpp` uses only `stores_frag_color`), so this departs from the reference on purpose; `DKB_OUT_COMPONENTS=0` turns it off. The Metal back end does the same in `mtl_pipeline.m`. | NXN; MNG `games/totk/tests/metal_semantics/probe.m:5` |
+| 1.1 | **Colour target the fragment shader does not write keeps its old texel**, even with blending enabled. | Undefined value written/blended. | NXN: zero write mask and no blend for unwritten outputs (`reflection colors`). Already fixed here. Per component too: `vk_pipeline.c` `target_wmask_with` also masks the components the fragment module never stores (`spirv_out_components.c`, #524: RADV wrote register leftovers there). What the console writes to such a component is not measured; a write mask keeps the old texel, as for a whole unwritten target. Eden has no per-component mask (`vk_graphics_pipeline.cpp` uses only `stores_frag_color`), so this departs from the reference on purpose; `GALAXY_OUT_COMPONENTS=0` turns it off. The Metal back end does the same in `mtl_pipeline.m`. | NXN; MNG `games/totk/tests/metal_semantics/probe.m:5` |
 | 1.2 | **Unwritten vertex outputs read as (0, 0, 0, 1)** in the next stage, including the unwritten components of a partly written output (VS writes xyz, FS divides by w). | FS input with no VS output: interface mismatch, value undefined; an unwritten component of a written output is undefined (AMD: whatever the register holds, often 0). | Ryujinx initialises exactly the components the next stage reads, but only when stages are linked (`Translation/Translator.cs:212-227`, `NextInputAttributesComponents`); position starts (0,0,0,1) (`:259`). NXN Link's Awakening: sun shadow lookups divided by w = 0, scene dim, no shadows. Ours: missing outputs padded with (0, 0, 0, 1), unlinked outputs initialised by translator patch 0006 (section 7, check 2). | NXN |
 | 1.3 | **Clears honour the scissor and the clear's own channel / stencil write mask**, and may come between draws inside a pass. `SET_CLEAR_SURFACE_CONTROL` (0x10f8) has `RESPECT_STENCIL_MASK`, `USE_CLEAR_RECT`, `USE_SCISSOR0`, `USE_VIEWPORT_CLIP0`. | `vkCmdClearAttachments` takes a rect but **ignores the colour write mask**; load-op clears are whole-attachment. | NXN/MNG draw a triangle with the clear's mask (`clear_color_tri`, `clear_ds_tri`); TotK uses mid-pass, partial-mask and partial-scissor clears (NXN). yuzu: "red dot" was clears hitting the wrong RT index (YZ-2305, PR 10243). Hardware recipe (DK3D): `CLEAR_BUFFERS` (`0x674` = 0x19d0) carries the colour channel mask (bits 2-5), depth (0), stencil (1), target id (6-9) and layer (10-20) in one word; `ClearBufferFlags` (`0x43E` = 0x10f8) is set once to `StencilMask | Scissor` (`maxwell/gpu_3d_base.cpp:69`), so every clear is cut by scissor 0 and its stencil bits by the stencil front write mask register, and DK3D's colour clear does not program `ColorWriteMask` (`0x680`). A stencil clear writes `StencilFrontMask` (`0x4E7`) and `ClearStencil` (`0x368`) just before the clear and restores the shadowed state after (`gpu_3d_base.cpp:497-510`). Multisample raster is switched off around a colour clear (`:459, :465`). Arrays: an MME macro repeats the clear for every layer (`maxwell/clear_buffers.mme:5-22`). No pass concept: clears sit between draws. Ours: masked colour and stencil clears are **skipped** (check 3). | OGD 0x10f8; NXN; DK3D `maxwell/gpu_3d_base.cpp:444-512`, `engine_3d.def:305, 644` |
 | 1.4 | **Conditional rendering** (`SET_RENDER_ENABLE_A..C` 0x1550-0x1558, NVN `SetRenderEnableConditional`) compares two 64-bit counters at `addr` and `addr+16` on the GPU, in command order. TotK wraps nearly every clear in it. A `TIMESTAMP` report writes 0 to the counter field. | `VK_EXT_conditional_rendering` tests one 32-bit word against zero. | NXN: honouring it fixed the black 3D scene (light-volume depth never cleared). deko3d has no conditional rendering at all (no `SET_RENDER_ENABLE` in `engine_3d.def`), so it cannot settle the compare rule. Ours: evaluated on the CPU at record time; a report from an unfinished submission counts as 0 (check 5). | OGD; NXN |
@@ -66,10 +66,10 @@ Source shorthands:
 | 2.7 | **Swizzles** per texture and per view (`TextureBuilderSetSwizzle`, `TextureViewSetSwizzle`); BotW layout captures rebuild a texture on the same storage with (1, 1, 1, R) or alpha 1. Default per-format mapping R8 → (R, 0, 0, 1). | `VkComponentMapping` on the view. | NXN: font atlas white boxes, HUD dark boxes without it. Ours: mapped (`vk_exec_draw.c` `get_view`). | NXN |
 | 2.8 | **Sample dimension comes from the instruction**: a non-array sample of an array texture reads layer 0; 1,512 BotW shaders sample a cube as a cube array. | View type must match the declared type. | NXN: 2D array bound as 2D gave one pale colour (washed-out scene); cubes created as 6-layer arrays with cube / cube-array views. Ours: views per resource type (`get_view`). | NXN |
 | 2.9 | **LOD**: TSC min/max LOD clamp, LOD bias, `TWO_D_NO_MIPMAP` texture type, a min filter without mips stays on the base level; TIC carries its own max anisotropy and aniso quality fields. | `minLod`/`maxLod`, `mipLodBias` limited by `maxSamplerLodBias`. | yuzu: anisotropy heuristics for mods forcing trilinear (YZ-2306, PR 10744). Ours: non-mip filter → `maxLod = minLod + 0.25`, bias clamped (`vk_texture.c` `make_sampler`). | G80TEX |
-| 2.10 | **Texture gather rounding**: Maxwell sub-texel precision differs from AMD/Intel; edge texels picked by TLD4 differ by one. | Implementation-defined `subTexelPrecisionBits`. | yuzu adds a sub-pixel offset to gathers on non-NVIDIA hosts: fixed BotW shadow artifacts at object edges ("shader_recompiler: Add subpixel offset for correct rounding at ImageGather", <https://git.openpunk.com/OpenPunk/yuzu/src/commit/780240e6979b198e7bd10feaad5399b8b4b63762>, title only). Ours: the translator biases gather coordinates by the host's `subTexelPrecisionBits` on every non-NVIDIA GPU (`vk_caps.c` → job `gather_bias` → Ryujinx `TexturePass.InsertCoordGatherBias`); TotK on RADV drew dashed dark lines along wall and floor edges in the prologue caves without it. `DKB_GATHER_BIAS=0` turns it off. | — |
+| 2.10 | **Texture gather rounding**: Maxwell sub-texel precision differs from AMD/Intel; edge texels picked by TLD4 differ by one. | Implementation-defined `subTexelPrecisionBits`. | yuzu adds a sub-pixel offset to gathers on non-NVIDIA hosts: fixed BotW shadow artifacts at object edges ("shader_recompiler: Add subpixel offset for correct rounding at ImageGather", <https://git.openpunk.com/OpenPunk/yuzu/src/commit/780240e6979b198e7bd10feaad5399b8b4b63762>, title only). Ours: the translator biases gather coordinates by the host's `subTexelPrecisionBits` on every non-NVIDIA GPU (`vk_caps.c` → job `gather_bias` → Ryujinx `TexturePass.InsertCoordGatherBias`); TotK on RADV drew dashed dark lines along wall and floor edges in the prologue caves without it. `GALAXY_GATHER_BIAS=0` turns it off. | — |
 | 2.11 | **Gather offsets**: `TLD4.PTP` takes four per-texel offsets, possibly from registers. | `ConstOffsets` must be constant. | Ours: `QueryHostSupportsNonConstantTextureOffset() => false` makes Ryujinx emulate register offsets (`tools/xlate/Program.cs`). | RYU-SH `Translation/Optimizations` (TexturePass) |
 | 2.12 | **Depth compare** (`TSC` depth compare + `TIC_4_DEPTH_TEXTURE`), min/max reduction filtering. | `compareEnable`; reduction mode needs `samplerFilterMinmax` and is not allowed with compare. | Ours: reduction dropped when compare is on (`vk_texture.c` `make_sampler`). | G80TEX |
-| 2.13 | **ASTC / BC**: native ASTC; zero ASTC block = error colour on hosts. | AMD and NVIDIA desktop GPUs lack ASTC: decode to RGBA8. yuzu offered ASTC recompression to BC1/BC3 for low VRAM (YZ-2305, PR 10398). | Ours: native upload where the device samples ASTC, else a compute-shader decode (`vk_astc.c`, `DKB_ASTC`), CPU decode (`tex_astc.c`) as the fallback. | `runtime/vk_astc.c` |
+| 2.13 | **ASTC / BC**: native ASTC; zero ASTC block = error colour on hosts. | AMD and NVIDIA desktop GPUs lack ASTC: decode to RGBA8. yuzu offered ASTC recompression to BC1/BC3 for low VRAM (YZ-2305, PR 10398). | Ours: native upload where the device samples ASTC, else a compute-shader decode (`vk_astc.c`, `GALAXY_ASTC`), CPU decode (`tex_astc.c`) as the fallback. | `runtime/vk_astc.c` |
 | 2.14 | **Linear CPU-written textures** (`FLAGS_LINEAR`, small ramps, glyph caches): CPU writes visible to the GPU directly. | Must re-upload or use linear images over host memory. | NXN Mario: sky black without its 64×1 RGBA16F ramps. | NXN |
 
 ## 3. Shader math
@@ -104,7 +104,7 @@ Source shorthands:
 | # | Maxwell / NVN | Vulkan / AMD | Emulators / ports | Source |
 |---|---|---|---|---|
 | 5.1 | **Provoking vertex: last** (GL convention, NVN default; `SET_PROVOKING_VERTEX` 0x1684, NVN 55 `SetProvokingVertexMode`). Flat-interpolated outputs (instance/particle ids, material indices, flat normals) come from the last vertex. | **First vertex** unless `VK_EXT_provoking_vertex` with `provokingVertexMode = LAST_VERTEX`. | Ours: last-vertex mode where `provokingVertexLast` is available (`vk_pipeline.c` `create_graphics`; check 1). DK3D: `ProvokingVertexLast` (`0x5A1`) is set to 1 at queue setup and per rasterizer state from `DkProvokingVertex` (`maxwell/gpu_3d_base.cpp:76`, `gpu_3d_state.cpp:67`); `DkRasterizerState` defaults to Last (`include/deko3d.h:823`). Confirms last as the hardware-side default. | OGD 0x1684; `runtime/nvn_ext.c`; DK3D `include/deko3d.h:794-823` |
-| 5.2 | **Primitive restart**: any index value, compared against the raw index for any index size; can apply to lists (`SET_DA_PRIMITIVE_RESTART_TOPOLOGY_CHANGE`) and to non-indexed draws (`..._VERTEX_ARRAY` 0x0de8). | Restart only at all-ones of the index type; lists need `primitiveTopologyListRestart`. | Ryujinx enables it for draw-arrays only on GL (RYU-SU comment). NXN: TotK terrain strips use 0xffff. Ours: non-all-ones restart not replayed, logged; on lists with `VK_EXT_primitive_topology_list_restart` (as Eglantine, `vk_rasterizer.cpp` `IsPrimitiveRestartSupported`), else logged once and the restart index is fetched as a vertex (long sheets on Bananza's map); `DKB_LIST_RESTART=0` turns lists off. DK3D: `PrimitiveRestartEnable` (`0x591` = 0x1644) + `PrimitiveRestartIndex` (`0x592` = 0x1648), index written only when enabled; any value; `PrimitiveRestartWithDrawArrays` (`0x37A` = 0x0de8) is forced 0 at setup (`maxwell/gpu_3d_ibo.cpp:21-30`, `gpu_3d_base.cpp:73`). Nothing on lists vs strips beyond that. | OGD 0x1644, 0x1648; DK3D `maxwell/gpu_3d_ibo.cpp:21-30` |
+| 5.2 | **Primitive restart**: any index value, compared against the raw index for any index size; can apply to lists (`SET_DA_PRIMITIVE_RESTART_TOPOLOGY_CHANGE`) and to non-indexed draws (`..._VERTEX_ARRAY` 0x0de8). | Restart only at all-ones of the index type; lists need `primitiveTopologyListRestart`. | Ryujinx enables it for draw-arrays only on GL (RYU-SU comment). NXN: TotK terrain strips use 0xffff. Ours: non-all-ones restart not replayed, logged; on lists with `VK_EXT_primitive_topology_list_restart` (as Eglantine, `vk_rasterizer.cpp` `IsPrimitiveRestartSupported`), else logged once and the restart index is fetched as a vertex (long sheets on Bananza's map); `GALAXY_LIST_RESTART=0` turns lists off. DK3D: `PrimitiveRestartEnable` (`0x591` = 0x1644) + `PrimitiveRestartIndex` (`0x592` = 0x1648), index written only when enabled; any value; `PrimitiveRestartWithDrawArrays` (`0x37A` = 0x0de8) is forced 0 at setup (`maxwell/gpu_3d_ibo.cpp:21-30`, `gpu_3d_base.cpp:73`). Nothing on lists vs strips beyond that. | OGD 0x1644, 0x1648; DK3D `maxwell/gpu_3d_ibo.cpp:21-30` |
 | 5.3 | **Point size**: `SET_POINT_SIZE` (0x1518) when the shader does not write it; GLSLC clamps a written size to a driver constant. | Point size must be written by the shader. | Ryujinx writes the `PointSize` from graphics state at VS start (`Translation/EmitterContext.cs:84-88`); ours reads the `SetPointSize` state from the support buffer (translator patch 0008). | NXN |
 | 5.4 | **Line width**, smooth lines (`SET_LINE_WIDTH_FLOAT` 0x13b0, `SET_ANTI_ALIASED_LINE`). | `wideLines`, `VK_EXT_line_rasterization`. | Ours: 1 px, logged. | OGD |
 | 5.5 | **Polygon offset units** are twice the API value in the register; NVN API takes GL units. | `depthBiasConstantFactor` in format-dependent r. | Ryujinx `units / 2f` from the register (RYU-SU). Ours takes NVN API units (right) but D32F instead of D24 (1.7). DK3D `constantFactor * 2.0f` (1.7). | OGD 0x15bc, 0x187c; DK3D `maxwell/gpu_3d_state.cpp:154` |
@@ -185,7 +185,7 @@ Grep-level look on 2026-10-22, statuses updated 2026-10-26; "saw" is what the gr
 6. **Subgroup size.** The translator assumes 32; RDNA4 may run fragment shaders in wave64. `vk_caps.c` and
    `vk_pipeline.c` `pin_subgroup32` pin stages to 32 lanes with `VkPipelineShaderStageRequiredSubgroupSizeCreateInfo`
    where `subgroupSizeControl` allows it, and otherwise tell the translator the GPU's own size
-   (`DKB_VK_SUBGROUP_PIN=0` forces that). **Fixed.**
+   (`GALAXY_VK_SUBGROUP_PIN=0` forces that). **Fixed.**
 7. **Images aliased onto GPU-only pool memory.** `vk_texture.c` `bind_pool_memory` binds each `VkImage` into its pool
    allocation; textures are keyed by address plus descriptor, and each new image starts `UNDEFINED` (`init_image`). Two descriptors over the
    same storage, or bytes written through a buffer, do not see each other's data on AMD. Check: count distinct keys per
@@ -202,7 +202,7 @@ Grep-level look on 2026-10-22, statuses updated 2026-10-26; "saw" is what the gr
     ground, and the sage spirit next to Link was not drawn. `vk_exec_draw.c` (feedback loops) now detects such a draw:
     with `VK_EXT_attachment_feedback_loop_layout` and `dynamicRenderingLocalRead` the target moves to the feedback
     layout and a by-region barrier precedes the draw; without them the pass restarts behind a full barrier
-    (`DKB_FEEDBACK`). **Fixed.**
+    (`GALAXY_FEEDBACK`). **Fixed.**
 11. **Border colours.** `vk_texture.c` `make_sampler`: custom colour only with `customBorderColorWithoutFormat`, else transparent
     black; integer formats use the float path. Confirm the RX 9070 reports the feature (grass map needs 0.5).
     **OK if supported.**
@@ -247,7 +247,7 @@ the vec4 outputs the geometry stage reads to a host buffer; (2) a barrier; (3) t
 EndPrimitive removed, each EmitVertex storing gl_Position to the triangle's slots of the buffer, its resources bound
 as the geometry stage's; (4) a triangle list of those positions (`spirv_gs_depth_vs`) with the draw's own depth,
 stencil and cull state and no fragment stage. Limits: triangle lists only, indices read on the CPU (host-visible index
-buffers), inputs other than gl_Position and vec4 Locations make the draw skip as before. Off with `DKB_GS_FALLBACK=0`;
+buffers), inputs other than gl_Position and vec4 Locations make the draw skip as before. Off with `GALAXY_GS_FALLBACK=0`;
 devices with the stage never take this path. **Handled on macOS.**
 
 Step (4) matters because the terrain's geometry draw is also a depth prepass. Its colour writes are off, depth test and
@@ -255,7 +255,7 @@ write on (LESS), and its geometry stage emits each surviving triangle at its own
 (2, 2, 2, 1), off screen. The indirect draws that colour the surviving triangles test depth EQUAL against that depth.
 Without step (4) nothing wrote the prepass and the terrain drew nothing: an occlusion count per draw found 53 of the 57
 terrain colour draws passing 0 samples with depth on, and the same draws passing 4.0 million with depth and stencil
-off. `DKB_GS_DEPTH=0` drops the emits. Only a triangle strip of at most three vertices is captured; another output
+off. `GALAXY_GS_DEPTH=0` drops the emits. Only a triangle strip of at most three vertices is captured; another output
 shape keeps the old behaviour.
 
 Steps (1) and (4) are draws inside the game's render pass, and steps (2) and (3) need it ended. Ending and beginning it
@@ -264,7 +264,7 @@ consecutive geometry draws with the same viewport, scissor, depth bias, blend co
 instead: each draw's step (1) is recorded at once, its dispatch is kept with the descriptors it binds, and at the run's
 end the pass ends once, all the dispatches run, the pass begins again and every step (4) is drawn (`vk_exec_draw.c`
 gs_flush). Any other op of the walk and any end of the pass end the run first. That gave 58.2 fps with 8.0 ms of GPU a
-frame. `DKB_GS_BATCH=0` ends the pass for every draw.
+frame. `GALAXY_GS_BATCH=0` ends the pass for every draw.
 
 A vertex stage can feed geometry stages that read different Locations: the terrain's vertex stage 2d42aa31aab90a76
 feeds fe20eddf's culling stage and a second one that reads Locations 0 and 19 (`00080001`). The capture copy's record
@@ -282,7 +282,7 @@ binding at index 29 for spvBufferSizeConstants[0]" (about 100 000 times in a 14-
 which drops every guarded read and write, or the sizes an earlier ordinary set left on the encoder, which can be
 larger than the bound range. Same code in MoltenVK 1.4.2 and upstream head. `tests/vk_push_sizes_test.py` shows 0
 against 64 and 16 for a push set and the right values for an ordinary one. The runtime keeps a set holding a storage
-buffer out of push sets on MoltenVK (`vk_pipeline.c` push_fits; `DKB_PUSH_SSBO=1` restores pushing). **Worked around
+buffer out of push sets on MoltenVK (`vk_pipeline.c` push_fits; `GALAXY_PUSH_SSBO=1` restores pushing). **Worked around
 on macOS.**
 
 That moved the storage buffers of every lowered shader into ordinary sets, which MoltenVK 1.4.2 encodes as Metal
@@ -296,7 +296,7 @@ size, so no Metal cache answers). `MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0` is n
 discrete, and the G-buffer fragment shaders with more than 16 samplers then fail ("'sampler' attribute parameter is
 out of bounds"). A compute stage has few samplers, so its set is pushed again, and the stage reads its storage buffer
 lengths from a push constant block the runtime fills with the bound ranges at each dispatch (`spirv_ssbo_len.c`,
-`vk_pipeline.c` push_fits, `vk_exec_draw.c` bind_resources; `DKB_CS_SSBO_LEN=0` keeps the ordinary sets).
+`vk_pipeline.c` push_fits, `vk_exec_draw.c` bind_resources; `GALAXY_CS_SSBO_LEN=0` keeps the ordinary sets).
 `tests/vk_push_sizes_test.py` checks the lengths it reads: 64 and 16, where a plain push set reads 0.
 
 ## Compute shader build time (MoltenVK)
@@ -311,7 +311,7 @@ frame 888 (346 s to more than 1000 s). Four causes, measured one at a time on an
   `fma(l, r, 0)`, `spvFAdd` = `fma(1, l, r)`), and Apple's compiler handles those calls slowly. Compute stage
   97b80484e9527d5e (316 `spvFMul`, 114 `spvFAdd`) built in 44.5 s with them and in 16.3 s with the same `fma` calls
   inline. On MoltenVK `gfx_spirv_final` writes the operations as GLSL.std.450 `Fma(a, b, -0.0)` and `Fma(1.0, a, b)`
-  (`spirv_precise_fma.c`; `DKB_PRECISE_FMA=0` keeps the helpers). Both forms are exact, and a test kernel kept the
+  (`spirv_precise_fma.c`; `GALAXY_PRECISE_FMA=0` keeps the helpers). Both forms are exact, and a test kernel kept the
   separate rounding for 65 536 inputs where the fused result differs. 19 minutes of play with the rewrite ran at 58.1
   fps mean with no lost frames and no visible change. Stages with few multiplies are not helped.
 - **Two compile tasks per process.** By default a Metal device builds at most two shaders at a time

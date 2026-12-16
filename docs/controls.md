@@ -2,10 +2,10 @@
 
 > [!NOTE]
 > This page comes from TotK Recomp. DKB Recomp uses the same input code, so it applies to Bananza too; setting and file
-> names are written below with the TotK Recomp names. In the Bananza build read `DKB_*` as `DKB_*` (both work, `DKB_`
+> names are written below with the TotK Recomp names. In the Bananza build read `GALAXY_*` as `GALAXY_*` (both work, `GALAXY_`
 > wins) and `galaxy.ini` (a `totk.ini` of an older build is copied to it on the first run).
 
-Input comes from the selected SDL3 gamepad, the keyboard and the mouse, merged into one Switch controller (`runtime/input.c`). Buttons are ORed; each stick takes the source with the larger deflection. Keys and mouse buttons count only while the game window is in the foreground. `DKB_INPUT=none` disables both (automated runs). `DKB_*` settings can also be set in `galaxy.ini` next to `galaxy.exe` (`input = none`, `motion = 0`, `rumble = 0`); the environment overrides the file. `DKB_RUMBLE_STRENGTH` is the rumble strength in percent (0 to 300, default 130; 0 is the same as `rumble = 0`). `DKB_RUMBLE_CURVE` is the exponent applied to the amplitude before the strength (0.2 to 1.5, default 0.6; lower makes weak pulses stronger, 1 is linear). `DKB_RUMBLE_TRIGGERS=1` also drives the impulse triggers of an Xbox pad. `DKB_RUMBLE_HD` (`auto` or `off`, default `off` since three third-party Switch Pro pads broke with it: stuck vibration, slow or held buttons, or a dropped link, #363, #383): with `auto`, on a Switch Pro Controller or Joy-Con the game's amplitude and frequency pairs go to the pad as an HD rumble packet (SDL's `SDL_SendGamepadEffect`, strength and curve applied to the amplitudes) instead of the two-motor `SDL_RumbleGamepad` path; `off` keeps that path. A pad that disconnects after HD packets falls back to the two-motor path for the rest of the session, because some Switch-mode clone pads drop the link at their first HD packets (#363). Other pads are unchanged.
+Input comes from the selected SDL3 gamepad, the keyboard and the mouse, merged into one Switch controller (`runtime/input.c`). Buttons are ORed; each stick takes the source with the larger deflection. Keys and mouse buttons count only while the game window is in the foreground. `GALAXY_INPUT=none` disables both (automated runs). `GALAXY_*` settings can also be set in `galaxy.ini` next to `galaxy.exe` (`input = none`, `motion = 0`, `rumble = 0`); the environment overrides the file. `GALAXY_RUMBLE_STRENGTH` is the rumble strength in percent (0 to 300, default 130; 0 is the same as `rumble = 0`). `GALAXY_RUMBLE_CURVE` is the exponent applied to the amplitude before the strength (0.2 to 1.5, default 0.6; lower makes weak pulses stronger, 1 is linear). `GALAXY_RUMBLE_TRIGGERS=1` also drives the impulse triggers of an Xbox pad. `GALAXY_RUMBLE_HD` (`auto` or `off`, default `off` since three third-party Switch Pro pads broke with it: stuck vibration, slow or held buttons, or a dropped link, #363, #383): with `auto`, on a Switch Pro Controller or Joy-Con the game's amplitude and frequency pairs go to the pad as an HD rumble packet (SDL's `SDL_SendGamepadEffect`, strength and curve applied to the amplitudes) instead of the two-motor `SDL_RumbleGamepad` path; `off` keeps that path. A pad that disconnects after HD packets falls back to the two-motor path for the rest of the session, because some Switch-mode clone pads drop the link at their first HD packets (#363). Other pads are unchanged.
 
 ## Controller device
 
@@ -26,14 +26,14 @@ controllers. Failed opens are also remembered until that device disconnects; rec
 A new/reconnected device can still cause a brief initialization hitch.
 
 The selection is saved as `pad_device` in `galaxy.ini`. Set it to `auto` to reset it, or use
-`DKB_PAD_DEVICE` to override it. The other values are opaque device keys written by the menu.
+`GALAXY_PAD_DEVICE` to override it. The other values are opaque device keys written by the menu.
 Devices with serial numbers can be identified across sessions; otherwise identical devices use fallback ordinals,
 which can become ambiguous if their connection order changes. Duplicate names have numbered menu labels.
 
 Motion and vibration use the selected controller's existing capabilities. Switching devices keeps the existing
 button mappings and button-layout setting.
 
-`DKB_PAD_LAYOUT` (`pad_layout`, the *Button Layout* row on the Controls tab, live) picks which physical buttons send the Switch face-button actions:
+`GALAXY_PAD_LAYOUT` (`pad_layout`, the *Button Layout* row on the Controls tab, live) picks which physical buttons send the Switch face-button actions:
 
 - `nintendo`: by position, as on a Switch (the table below).
 - `xbox`: south A, east B, west X, north Y, as an Xbox pad labels them; on a PlayStation pad cross is A, circle B, square X, triangle Y.
@@ -65,7 +65,7 @@ Esc is unbound in the game; it opens the settings menu and releases the mouse cu
 
 By default the gamepads keep playing while another window is in front, so the game can be played with a pad while a
 browser or a chat window has the focus. **Controller input in background** in F1 > Controls > Controller
-(`pad_background = 0`, or `DKB_PAD_BACKGROUND`) turns that off: the game then ignores both
+(`pad_background = 0`, or `GALAXY_PAD_BACKGROUND`) turns that off: the game then ignores both
 players' gamepads, including the guide button and the gyro, until its window is in front again, as it always does with
 the keyboard and the mouse (#502). A button still held when the window comes back, such as the one that closed an
 overlay, counts only once every button is released. The setting takes effect at once. It decides what the game reads,
@@ -88,7 +88,7 @@ game reads it too). Her motion comes from her own gamepad into its own fusion (`
 `runtime/motion_fusion.c`), so her aim never follows player 1's controller; her gyro is not calibrated and no bias is
 saved for it. Under Steam Input her motion comes from the real controller behind Steam's virtual pad, as for player 1.
 If Steam keeps that controller from SDL entirely (the log has no `player 2 motion from` line) and her motion does
-nothing, turn Steam Input off for that controller. `coop = 0` (`DKB_COOP=0`) keeps one controller. Without a gamepad on player 1 (keyboard only) there is no
+nothing, turn Steam Input off for that controller. `coop = 0` (`GALAXY_COOP=0`) keeps one controller. Without a gamepad on player 1 (keyboard only) there is no
 player 2. GameShare is not supported.
 
 ## Window keys
@@ -100,17 +100,17 @@ player 2. GameShare is not supported.
 | F11 | Hold Start + Back for 0.5 seconds (opt-in) | windowed, or back to the last full-screen mode (`window_mode`), saved to `galaxy.ini` |
 
 A hint with the settings shortcuts shows at the top left for 15 seconds after the game starts, until the menu is
-opened once; turn it off with **Start-up hint** in F1 > Menu (`menu_hint = 0`, or `DKB_MENU_HINT`).
+opened once; turn it off with **Start-up hint** in F1 > Menu (`menu_hint = 0`, or `GALAXY_MENU_HINT`).
 
 The menu's size follows the window's height. `menu_scale` in `galaxy.ini` (percent, 50 to 200) makes it larger or
 smaller; the handheld profiles set 120, as their screens are small.
 
 By default, the original immediate Minus + Plus settings shortcut remains available and follows the current bindings.
 Enable **Fullscreen hold shortcut** in F1 > Controls > Controller (`pad_fullscreen_hold = 1`, or
-`DKB_PAD_FULLSCREEN_HOLD`) to replace that combination with fullscreen.
+`GALAXY_PAD_FULLSCREEN_HOLD`) to replace that combination with fullscreen.
 The setting defaults to off and takes effect immediately. Guide / Home and keyboard F1 work in either mode.
 
-Turn off **Controller shortcuts** in the same page (`pad_shortcuts = 0`, or `DKB_PAD_SHORTCUTS`) to remove every controller
+Turn off **Controller shortcuts** in the same page (`pad_shortcuts = 0`, or `GALAXY_PAD_SHORTCUTS`) to remove every controller
 shortcut (settings, performance overlay, fullscreen hold): all buttons go to the game and only keyboard F1 opens settings.
 Useful on Steam Deck, whose own menu shortcuts use these buttons. The default is on.
 In Steam Deck Game Mode, enabling the fullscreen hold leaves only keyboard F1 to open settings when Steam intercepts Guide / Home.
@@ -132,7 +132,7 @@ The tab writes `galaxy.ini` lines, one per Switch button or stick direction: `bi
 - `key:default` and `pad:default` keep that part's defaults (`pad:default` is each layout's own button).
 - `none` leaves the button unbound.
 
-A line replaces every default of that button, pad and keyboard, so list the keys you still want or use `key:default`. Pad names are physical positions, so a line means the same in both layouts and replaces the layout's own button for that Switch button. Stick directions take keys only: the controller's sticks and the mouse camera always work. Buttons without a line keep the table above. Names are case-insensitive. An invalid entry logs one `input: bind ...` line and is skipped; a line without a valid entry changes nothing. The `DKB_BIND_<button>` environment variables work like any other setting. A changed line applies at once (`runtime/input_win.c` builds the tables again at its next poll).
+A line replaces every default of that button, pad and keyboard, so list the keys you still want or use `key:default`. Pad names are physical positions, so a line means the same in both layouts and replaces the layout's own button for that Switch button. Stick directions take keys only: the controller's sticks and the mouse camera always work. Buttons without a line keep the table above. Names are case-insensitive. An invalid entry logs one `input: bind ...` line and is skipped; a line without a valid entry changes nothing. The `GALAXY_BIND_<button>` environment variables work like any other setting. A changed line applies at once (`runtime/input_win.c` builds the tables again at its next poll).
 
 A pad that reports its face buttons swapped (A/B and X/Y, as some GuliKit models do) is fixed with:
 
@@ -145,11 +145,11 @@ bind_Y = pad:north, key:mouse_l
 
 ### Bindings for the map screen
 
-`bind_map_<button>` lines take the same entries as `bind_<button>` and apply only while the 3D map screen is open (`DKB_BIND_MAP_<button>` in the environment). A button with no `bind_map_` line keeps its normal binding there, so a line is only needed for what should differ. Four buttons also get a built-in map key on top of the normal binding (keyboard, pad and any `bind_` line stay): A adds the left mouse button (it places markers; Y gives the key up on the map), ZL the wheel down, ZR the wheel up (zoom) and X the middle mouse button. A `bind_map_` line for one of them, even one equal to the normal binding, replaces the built-in key, and a key another button's `bind_map_` line takes is not added (`bind_map_ZL = key:mouse_m` leaves X without the middle mouse button). The D-pad has no built-in key: the arrow keys are the camera in play; the lines below can still give them to the D-pad. The log has one `input: map screen defaults:` line listing what was applied. A line replaces every normal key and pad button of its button, as `bind_` does, and a key or pad button it gives to a map line is taken from the other buttons on that screen (`bind_map_A = key:mouse_l` makes the left mouse button A and no longer Y). Outside the map nothing changes. Pad entries work too and apply to every connected pad.
+`bind_map_<button>` lines take the same entries as `bind_<button>` and apply only while the 3D map screen is open (`GALAXY_BIND_MAP_<button>` in the environment). A button with no `bind_map_` line keeps its normal binding there, so a line is only needed for what should differ. Four buttons also get a built-in map key on top of the normal binding (keyboard, pad and any `bind_` line stay): A adds the left mouse button (it places markers; Y gives the key up on the map), ZL the wheel down, ZR the wheel up (zoom) and X the middle mouse button. A `bind_map_` line for one of them, even one equal to the normal binding, replaces the built-in key, and a key another button's `bind_map_` line takes is not added (`bind_map_ZL = key:mouse_m` leaves X without the middle mouse button). The D-pad has no built-in key: the arrow keys are the camera in play; the lines below can still give them to the D-pad. The log has one `input: map screen defaults:` line listing what was applied. A line replaces every normal key and pad button of its button, as `bind_` does, and a key or pad button it gives to a map line is taken from the other buttons on that screen (`bind_map_A = key:mouse_l` makes the left mouse button A and no longer Y). Outside the map nothing changes. Pad entries work too and apply to every connected pad.
 
 The lines can be set in F1 > Controls, on both the Controller and the Mouse & Keyboard page: the first row under **Buttons**, *Bindings for*, switches the page between **Play** (the normal bindings) and **Map**. A map row without a line shows the normal binding with the note *Same as play* (the rows with a built-in map key show the binding with that key added, without the note); capturing a key or pad button on it writes its `bind_map_<button>` line (the mouse wheel can be captured too, as `wheel_up` and `wheel_down`). Delete, Backspace or X on a map row removes its line, so the row follows the play binding again. *Reset all bindings* clears both sets.
 
-"Map open" is the game's own map state, from the moment its enter handler runs until its exit handler runs (Bananza's patch set `mapstate`, whose tables are gone with the Bananza targets; `DKB_MAP_STATE=0` turns the detection off). The log has one `input: map opened` or `input: map closed` line per change. The pause menu is not the map. Opening any `StageData/*.alsarc*` file (a stage loading) also counts as closed, so a missed exit cannot leave the map bindings on. Teleporting from the map's Places list closes it through the exit handler, like B.
+"Map open" is the game's own map state, from the moment its enter handler runs until its exit handler runs (Bananza's patch set `mapstate`, whose tables are gone with the Bananza targets; `GALAXY_MAP_STATE=0` turns the detection off). The log has one `input: map opened` or `input: map closed` line per change. The pause menu is not the map. Opening any `StageData/*.alsarc*` file (a stage loading) also counts as closed, so a missed exit cannot leave the map bindings on. Teleporting from the map's Places list closes it through the exit handler, like B.
 
 The inputs the binding syntax has: every key above, the five mouse buttons (`mouse_l mouse_r mouse_m mouse_x1 mouse_x2`) and the wheel (`wheel_up wheel_down`). It has no Esc (Esc stays the menu key, see Remapping). So of the map wishes A = left mouse, B = Esc, X = middle mouse, Y = C, ZL = wheel down, ZR = wheel up, D-pad = arrow keys, Minus = Tab, everything but B = Esc can be written now:
 
@@ -172,15 +172,15 @@ Outside the map the arrow keys are the camera stick (`bind_RSTICK_...`) and C is
 
 ## Mouse camera
 
-Enable **Direct mouse camera** in F1 > Controls to use raw mouse distance for rotation in Bananza 1.0.0's normal ground-follow camera: each count turns `0.064 * DKB_MOUSE_SENS` degrees. It is off by default. The toggle and sensitivity apply live. This bypasses the stick's dead zone, acceleration and smoothing, so small movements register and fast turns are not capped at full-stick speed. The game's camera inversion settings and vertical limits still apply, and the native camera handles its orbit and collision. Vertical mouse movement can interrupt the native pitch-adjustment waiting states, just as stick input does. Controller and arrow-key input retain the game's normal behavior when the mouse is idle.
+Enable **Direct mouse camera** in F1 > Controls to use raw mouse distance for rotation in Bananza 1.0.0's normal ground-follow camera: each count turns `0.064 * GALAXY_MOUSE_SENS` degrees. It is off by default. The toggle and sensitivity apply live. This bypasses the stick's dead zone, acceleration and smoothing, so small movements register and fast turns are not capped at full-stick speed. The game's camera inversion settings and vertical limits still apply, and the native camera handles its orbit and collision. Vertical mouse movement can interrupt the native pitch-adjustment waiting states, just as stick input does. Controller and arrow-key input retain the game's normal behavior when the mouse is idle.
 
-Other camera modes use the existing mouse-to-stick fallback. Each presented frame converts raw counts into `counts per second * DKB_MOUSE_SENS / 3000` of full stick deflection, held for that frame. In that path the game's stick curve and dead zone still apply, and the larger deflection wins between mouse, controller and arrow keys. Aiming and special transformations still need gameplay validation. The setting is stored as `mouse_camera` in `galaxy.ini`; `DKB_MOUSE_CAMERA=0|1` overrides it. Direct rotation requires regenerating the game code with `recomp/patches-dkb100.txt`.
+Other camera modes use the existing mouse-to-stick fallback. Each presented frame converts raw counts into `counts per second * GALAXY_MOUSE_SENS / 3000` of full stick deflection, held for that frame. In that path the game's stick curve and dead zone still apply, and the larger deflection wins between mouse, controller and arrow keys. Aiming and special transformations still need gameplay validation. The setting is stored as `mouse_camera` in `galaxy.ini`; `GALAXY_MOUSE_CAMERA=0|1` overrides it. Direct rotation requires regenerating the game code with `recomp/patches-dkb100.txt`.
 
-`DKB_MOUSE_SENS` (0 to 10, default 1; higher turns faster, 0 turns the mouse camera and the cursor capture off). While the window is the foreground window the cursor is hidden and confined to the client area. It is released on focus loss, on minimise, while F11 changes the window, during a size or move loop and while a text entry is open. Esc releases it by hand: the cursor shows, the mouse camera and mouse buttons stop, and the window can be moved, minimised or closed. A mouse click inside the client area captures it again; that click does not reach the game. Activating the window by a click on its title bar or border does not capture, so it can be dragged or closed right away; Alt+Tab or a click in the client area captures as before. `DKB_INPUT=none` disables the capture too.
+`GALAXY_MOUSE_SENS` (0 to 10, default 1; higher turns faster, 0 turns the mouse camera and the cursor capture off). While the window is the foreground window the cursor is hidden and confined to the client area. It is released on focus loss, on minimise, while F11 changes the window, during a size or move loop and while a text entry is open. Esc releases it by hand: the cursor shows, the mouse camera and mouse buttons stop, and the window can be moved, minimised or closed. A mouse click inside the client area captures it again; that click does not reach the game. Activating the window by a click on its title bar or border does not capture, so it can be dragged or closed right away; Alt+Tab or a click in the client area captures as before. `GALAXY_INPUT=none` disables the capture too.
 
-`DKB_STICK_DEADZONE` (0 to 50, default 8) is the gamepad stick dead zone in percent of full deflection, the same for both sticks. It is round: a stick inside the circle reads centred, and the rest of its travel is scaled to start at 0 at the edge, so full deflection still reaches full. Raise it for a stick that drifts. The game's own dead zone applies after it.
+`GALAXY_STICK_DEADZONE` (0 to 50, default 8) is the gamepad stick dead zone in percent of full deflection, the same for both sticks. It is round: a stick inside the circle reads centred, and the rest of its travel is scaled to start at 0 at the edge, so full deflection still reaches full. Raise it for a stick that drifts. The game's own dead zone applies after it.
 
-`DKB_TRIGGER_THRESHOLD` (5 to 95, default 50) is how far ZL and ZR must be pressed, in percent of their travel, to count as the Switch's digital ZL and ZR buttons. Lower it for triggers that feel late.
+`GALAXY_TRIGGER_THRESHOLD` (5 to 95, default 50) is how far ZL and ZR must be pressed, in percent of their travel, to count as the Switch's digital ZL and ZR buttons. Lower it for triggers that feel late.
 
 The stick direction bits (`StickLLeft` to `StickRDown`) are derived from the sticks at 50% deflection. A gamepad plugged in later is picked up within one second; with none connected the log says `input: no gamepad`.
 
@@ -224,7 +224,7 @@ WinUSB, Replace Driver; never Interface 0). A developer build with MSYS2's SDL3 
 Windows SDL3 release); it needs an SDL3 built with `-DSDL_HIDAPI_LIBUSB=ON -DSDL_HIDAPI_LIBUSB_SHARED=ON` and
 `libusb-1.0.dll` beside `galaxy.exe`, such as the release's `bin/`. Because `libusb_get_device_list` on Windows can hang
 certain USB XInput controllers (such as the 8BitDo Pro 2 in XInput mode, #627), `pad_libusb = auto` (the default;
-F1 > Controls > Controller > "Switch 2 controllers (USB / libusb)", `DKB_PAD_LIBUSB`) enables SDL's libusb backend on
+F1 > Controls > Controller > "Switch 2 controllers (USB / libusb)", `GALAXY_PAD_LIBUSB`) enables SDL's libusb backend on
 Windows only when a Switch 2 controller or Nintendo GameCube adapter is already connected over USB at startup. Plug the
 controller in before starting the game, or set `pad_libusb = on` to keep libusb enabled for hot-plugging (`off` never
 loads `libusb-1.0.dll`; changes apply at the next start). With libusb on, such an XInput controller connected at the
@@ -245,9 +245,9 @@ Apache-2.0, with its license files) next to the game: `renhdrum.dll` on Windows,
 game's HD vibration plays on a DualSense (USB or Bluetooth), a Switch Pro Controller and an Xbox pad instead of the
 two-motor rumble. It is off by
 default, since it also drives third-party Switch Pro pads, some of which drop with HD packets: `renhdrum = auto`
-(F1 > Controls > Detailed haptics, `DKB_RENHDRUM`) uses it, `off` (the default) never loads it; either change applies at
+(F1 > Controls > Detailed haptics, `GALAXY_RENHDRUM`) uses it, `off` (the default) never loads it; either change applies at
 the next start. A failed download is only a warning in the setup, and the game then keeps the normal rumble. When
-enabled, `renhdrum_speaker` (`DKB_RENHDRUM_SPEAKER`, F1 > Controls > Controller > Controller speaker volume
+enabled, `renhdrum_speaker` (`GALAXY_RENHDRUM_SPEAKER`, F1 > Controls > Controller > Controller speaker volume
 (DualSense), `0..100`, default `60`, live) controls the DualSense controller speaker volume; `0` mutes the speaker
 while keeping haptic vibration and adaptive triggers. Details and the
 log lines are in [dkb-testing.md](dkb-testing.md#detailed-haptics-with-renhdrum-optional).
@@ -304,7 +304,7 @@ This follows TotK Recomp's Steam Input motion support (patch by St5sz2Jk, upstre
 
 ## Scripted input
 
-`DKB_INPUT_SCRIPT=<file>` replays presses. It is ORed with real input and still applies under `DKB_INPUT=none`. One event per line, `#` starts a comment:
+`GALAXY_INPUT_SCRIPT=<file>` replays presses. It is ORed with real input and still applies under `GALAXY_INPUT=none`. One event per line, `#` starts a comment:
 
 ```
 <frame> <button> [hold_frames]            # A B X Y L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN LCLICK RCLICK; hold defaults to 4
@@ -312,17 +312,17 @@ This follows TotK Recomp's Steam Input motion support (patch by St5sz2Jk, upstre
 @<ms> <button> [hold_ms]                  # timed on the world clock
 @<ms> LSTICK|RSTICK <x> <y> [hold_ms]
 [@<ms>|<frame>] wait world|file <name> [timeout_ms]   # hold the lines after it until the game gets there
-[@<ms>|<frame>] MARK <label>              # logs "input: mark <label> at frame N"; starts a DKB_FNPROF window (docs/dkb-testing.md)
+[@<ms>|<frame>] MARK <label>              # logs "input: mark <label> at frame N"; starts a GALAXY_FNPROF window (docs/dkb-testing.md)
 ```
 
 `<frame>` counts 60 Hz ticks of game time since the first frame (presented frames at 60 fps), so the title menus get the presses at the same game time at any frame limit. `@<ms>` counts milliseconds of the world clock: game time stepped since the end of the first save load (TotK: the player leaves the title screen's origin; Bananza: the first frame), so a timed event lands at the same game time at any frame rate and load length. Both clocks add the game time each frame stepped (the real-time step, or whole vsyncs of the game's present interval without it), never the display time, so a load or a shader-compile stall does not move the events that follow. A later load, such as fast travel, still shifts what follows when the game presents a different number of frames during it. In a script with timed lines the untimed ones stop when the world clock starts, as the load ends at another tick in each run. Each event logs once with the time it asked for (`input: script frame N tick T (asked A): X`, `input: script frame N at T ms (asked A): X`), so two replays compare line by line; once no event can land any more a summary follows (`input: script done at frame N: L of M events landed, latest K ticks and D ms after the time asked`): fewer events than M, or a large lateness, mark a run whose input did not land as written. If the run ends first (the game quits, `--seconds` runs out), the exit path logs `input: script ended at frame N: L of M events landed, P pending` instead, so an early end shows how much of the script never ran. `tools/input/load_save.txt` loads the first save from the title screen.
 
 Game time alone does not cover a load that runs in the background while the game keeps presenting frames, as the level load after the save-select screen does: on a slower machine it takes more game time, and a press timed for the end of it lands on the loading screen. A wait line holds every line after it until the game reaches a state the host can see, then shifts the clocks of those lines so they read the wait's time at that moment: the lines keep their spacing from the condition, earlier or later than in the recorded run. The conditions:
 
-- `wait file <name>`: the game opens a file (RomFS or save) whose path contains `<name>`. Opens before the wait is reached do not count. A stream the game starts when a screen appears (the title music, the music of a level) marks that screen; `DKB_TRACE=fs` logs each open with the world clock (`fs <s> @<ms> rom <path>`), which gives both the name and the time to write (a recording writes these lines itself, see below).
+- `wait file <name>`: the game opens a file (RomFS or save) whose path contains `<name>`. Opens before the wait is reached do not count. A stream the game starts when a screen appears (the title music, the music of a level) marks that screen; `GALAXY_TRACE=fs` logs each open with the world clock (`fs <s> @<ms> rom <path>`), which gives both the name and the time to write (a recording writes these lines itself, see below).
 - `wait world`: the world clock has started (TotK: the first save load ended; Bananza: the first frame).
 
-A wait is reached once the wait before it held (or at the start); the lines before it are not held back. Its time is optional (a bare `wait` is tick 0, so the lines after it count from the moment it held, and its timeout runs from the moment it was reached) and names the moment the condition held in the recorded run. A timed wait that holds before the world clock starts logs `held before the world clock` and does not shift the lines after it. If it has not held when its clock reaches its time plus `timeout_ms` (60000 by default, also for 0; always milliseconds of game time, and for a timed wait not counted before the world clock starts) it falls through as if it had held then. Each wait logs once: `input: script frame N: wait file X held at T ms (asked A): the lines after it move by +D ms` (or `timed out`); T, and the times logged for the lines after it, are on the script's clock, the world clock less the shifts of the earlier waits. The summary adds `input: script waits: W, K of them timed out`. For example, before the first press on the title screen and before the first press in the level (the times from the `DKB_TRACE=fs` log of the recorded run):
+A wait is reached once the wait before it held (or at the start); the lines before it are not held back. Its time is optional (a bare `wait` is tick 0, so the lines after it count from the moment it held, and its timeout runs from the moment it was reached) and names the moment the condition held in the recorded run. A timed wait that holds before the world clock starts logs `held before the world clock` and does not shift the lines after it. If it has not held when its clock reaches its time plus `timeout_ms` (60000 by default, also for 0; always milliseconds of game time, and for a timed wait not counted before the world clock starts) it falls through as if it had held then. Each wait logs once: `input: script frame N: wait file X held at T ms (asked A): the lines after it move by +D ms` (or `timed out`); T, and the times logged for the lines after it, are on the script's clock, the world clock less the shifts of the earlier waits. The summary adds `input: script waits: W, K of them timed out`. For example, before the first press on the title screen and before the first press in the level (the times from the `GALAXY_TRACE=fs` log of the recorded run):
 
 ```
 @14567.0 wait file <title music stream>
@@ -332,16 +332,16 @@ A wait is reached once the wait before it held (or at the start); the lines befo
 @30171.8 PLUS 866.7
 ```
 
-For A/B and image tests, `DKB_FIXED_STEP=1`with the real-time step on (`DKB_REALTIME=1`) steps the game 1/60 s per presented frame whatever the frame took, so game time is frames / 60 in every run: the game runs slower than real time when frames take longer than 1/60 s. Without the real-time step the game already steps whole vsyncs of its own present interval, which its controller can raise when a frame runs late.
+For A/B and image tests, `GALAXY_FIXED_STEP=1`with the real-time step on (`GALAXY_REALTIME=1`) steps the game 1/60 s per presented frame whatever the frame took, so game time is frames / 60 in every run: the game runs slower than real time when frames take longer than 1/60 s. Without the real-time step the game already steps whole vsyncs of its own present interval, which its controller can raise when a frame runs late.
 
-`DKB_INPUT_RECORD=<file>` (`input_record` in `galaxy.ini`, or Input recording in the menu) writes the merged input in the same format, one line per button press and per stick segment: events before the world clock starts by tick, the rest timed; a button or stick held when the world clock starts is cut there and goes on as a timed event. The file replays as a script, which makes it the repro to attach to a bug report. The recording also writes `wait file` lines at the screen changes, from the game's RomFS opens (no `DKB_TRACE=fs` needed): an open of a music or ambience stream, `Sound/Resource/Stream/<name>.bwav`, other than the interface sounds (`Ui_`) and player voices (`Pv_`), which play on any screen, becomes `@<ms> wait file <name>` at the world clock of that open (`<tick> wait file <name>` before the clock starts), at most one per file per second. A wait is written once no button or stick is held, after the lines of the presses that began before it, so a press that straddles a screen change is not held by it. Add other waits by hand where a press must follow a screen the streams do not mark. When the recording ends (the game exits), the game also writes `scenarios/<date>-<time>/` beside `galaxy.exe`: `input.txt` (the recording), a copy of the save folder the game used, taken when the recording started (`account.uid` and `save/` of the profile; the profile itself is not touched), `scenario.toml` in the `tests/scenarios/` format (`seconds` is the length of the play plus 5, with the default checks) and a `README.txt`. `python tools/scenario.py path/to/scenarios/<date>-<time>` replays it as a run of the repro without anyone playing. The folder holds the player's own save and no game files, so it can be attached to an issue zipped.
+`GALAXY_INPUT_RECORD=<file>` (`input_record` in `galaxy.ini`, or Input recording in the menu) writes the merged input in the same format, one line per button press and per stick segment: events before the world clock starts by tick, the rest timed; a button or stick held when the world clock starts is cut there and goes on as a timed event. The file replays as a script, which makes it the repro to attach to a bug report. The recording also writes `wait file` lines at the screen changes, from the game's RomFS opens (no `GALAXY_TRACE=fs` needed): an open of a music or ambience stream, `Sound/Resource/Stream/<name>.bwav`, other than the interface sounds (`Ui_`) and player voices (`Pv_`), which play on any screen, becomes `@<ms> wait file <name>` at the world clock of that open (`<tick> wait file <name>` before the clock starts), at most one per file per second. A wait is written once no button or stick is held, after the lines of the presses that began before it, so a press that straddles a screen change is not held by it. Add other waits by hand where a press must follow a screen the streams do not mark. When the recording ends (the game exits), the game also writes `scenarios/<date>-<time>/` beside `galaxy.exe`: `input.txt` (the recording), a copy of the save folder the game used, taken when the recording started (`account.uid` and `save/` of the profile; the profile itself is not touched), `scenario.toml` in the `tests/scenarios/` format (`seconds` is the length of the play plus 5, with the default checks) and a `README.txt`. `python tools/scenario.py path/to/scenarios/<date>-<time>` replays it as a run of the repro without anyone playing. The folder holds the player's own save and no game files, so it can be attached to an issue zipped.
 
-`DKB_LIVE_INPUT=<file>` drives player 1 from the first line of a file the harness rewrites while the game runs
-(button names as above, `LSTICK:x:y`, `RSTICK:x:y`); `DKB_LIVE_INPUT2=<file>` does the same for player 2, which counts
+`GALAXY_LIVE_INPUT=<file>` drives player 1 from the first line of a file the harness rewrites while the game runs
+(button names as above, `LSTICK:x:y`, `RSTICK:x:y`); `GALAXY_LIVE_INPUT2=<file>` does the same for player 2, which counts
 as connected while it is set (with `coop = 1`), so the two-player mode can be tested with one gamepad or none.
 
-`DKB_TEST_PAD=<lx>,<ly>,<rx>,<ry>` attaches an SDL virtual gamepad at start whose sticks rest at these raw SDL axis values (-32768 to 32767, down is +y), so a drifting or held stick can be tested without a controller: the values go through the gamepad mapping and `DKB_STICK_DEADZONE` like a real pad's, and `DKB_INPUT_RECORD` shows what reached the game.
+`GALAXY_TEST_PAD=<lx>,<ly>,<rx>,<ry>` attaches an SDL virtual gamepad at start whose sticks rest at these raw SDL axis values (-32768 to 32767, down is +y), so a drifting or held stick can be tested without a controller: the values go through the gamepad mapping and `GALAXY_STICK_DEADZONE` like a real pad's, and `GALAXY_INPUT_RECORD` shows what reached the game.
 
 ## RenderDoc capture (blocked)
 
-`DKB_RDOC=<frame>[,...]` (`runtime/rdoc_win.c`; `DKB_RDOC_DIR`, `DKB_RDOC_DLL`) loads RenderDoc before `vkCreateInstance`. RenderDoc hides `VK_EXT_external_memory_host`, which the back end requires for guest pool imports (`runtime/vk_memory.c`), so device creation fails under it. A capture needs a copy-based pool fallback first.
+`GALAXY_RDOC=<frame>[,...]` (`runtime/rdoc_win.c`; `GALAXY_RDOC_DIR`, `GALAXY_RDOC_DLL`) loads RenderDoc before `vkCreateInstance`. RenderDoc hides `VK_EXT_external_memory_host`, which the back end requires for guest pool imports (`runtime/vk_memory.c`), so device creation fails under it. A capture needs a copy-based pool fallback first.

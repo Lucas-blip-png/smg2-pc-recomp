@@ -129,7 +129,7 @@ The Bananza steps are:
    player's resolution and HUD settings.
 8. Write the selected language while preserving existing settings, run the installed executable's `--selftest`, and
    remove only owned staging/build directories. Logs remain in the temporary folder. The setup itself does not start
-   the game; the window's finish screen has a Play button that does, once the folder checks out as finished. Play and `--play` pass `DKB_TOOLS_VERSION` (the setup tools' release) to the game, which logs and shows a start-up notice when it was built by a different version (a setup run that stopped before the compile step leaves the old game in place).
+   the game; the window's finish screen has a Play button that does, once the folder checks out as finished. Play and `--play` pass `GALAXY_TOOLS_VERSION` (the setup tools' release) to the game, which logs and shows a start-up notice when it was built by a different version (a setup run that stopped before the compile step leaves the old game in place).
 
 The portable output contains `galaxy.exe`, its runtime DLLs, `dkb_xlate.exe` and `.id`, `exefs/`, packed `romfs/`,
 `romfs-index.bin`, `galaxy.ini`, `galaxy-install.json`, the `shader-cache/` folder of step 6, and twelve
@@ -137,7 +137,7 @@ The portable output contains `galaxy.exe`, its runtime DLLs, `dkb_xlate.exe` and
 Saves and further shader caches are created beside the executable when it runs. Source dumps stay untouched.
 
 Setup owns those twelve preset overlay folders and overwrites matching hand-made overlays when generation succeeds.
-Keep custom overlays in a separate folder and select it with `DKB_ROMFS_PATCHES` to avoid that overwrite.
+Keep custom overlays in a separate folder and select it with `GALAXY_ROMFS_PATCHES` to avoid that overwrite.
 
 Only an empty destination or a Bananza install with matching ownership metadata is accepted. Temporary work has its
 own ownership marker; an unrelated nonempty temporary directory is refused. OS-held locks prevent simultaneous
@@ -235,7 +235,7 @@ offered, unless the window was started with `--allow-downgrade`); or GitHub coul
 works). A release made before the launcher (no `galaxy-release.txt`) is offered with its page only. Versions compare by
 their numbers (0.10.0 is newer than 0.9.9, the commit after `+` does not count); pre-releases and drafts are never
 offered. The tick box under it turns the check at start off (`launcher.json` `"check_updates": false`); Check now still
-asks once. `--no-update-check` and `DKB_NO_UPDATE_CHECK=1` turn it off as well.
+asks once. `--no-update-check` and `GALAXY_NO_UPDATE_CHECK=1` turn it off as well.
 
 **The update**, on one click:
 
@@ -305,17 +305,17 @@ which neither the launcher nor the window ever offers. Only that publish job may
 jobs only read it. Older releases have no manifest: the launcher's first start then says so and points to the release
 page.
 
-**Testing without a release.** A launcher built with `-DDKB_LAUNCHER_TEST` (never a release: the release build has no
-such variables) reads `DKB_LAUNCHER_BASE` in place of the `Galaxy-Recomp` folder, `DKB_LAUNCHER_MANIFEST` and
-`DKB_LAUNCHER_DOWNLOAD` in place of the manifest link and the download prefix (http is accepted only for 127.0.0.1),
-and with `DKB_LAUNCHER_LOG` set it shows no window: its messages go to that file and its questions are answered yes.
+**Testing without a release.** A launcher built with `-DGALAXY_LAUNCHER_TEST` (never a release: the release build has no
+such variables) reads `GALAXY_LAUNCHER_BASE` in place of the `Galaxy-Recomp` folder, `GALAXY_LAUNCHER_MANIFEST` and
+`GALAXY_LAUNCHER_DOWNLOAD` in place of the manifest link and the download prefix (http is accepted only for 127.0.0.1),
+and with `GALAXY_LAUNCHER_LOG` set it shows no window: its messages go to that file and its questions are answered yes.
 `tests/installer_update_test.py` covers the manifest (good, tampered, truncated), the check (newer, same,
 older, downgrade, offline, API fallback, mismatching digests), the download (good, tampered, truncated, interrupted,
 too long, cancelled), the unpack (good, members leaving the folder, wrong version, damaged zip), the switch of versions
 (confirmed, failed, slow start), the launcher's replacement and the window's settings, all with an injected opener and
 no network. `python -m installer.gui --selftest --shots DIR` draws the home and update screens in every language.
 `tests/launcher_e2e.py` (`launcher-e2e` in `tools/test.py`, tier 1: Windows, MSYS2 clang, under a minute) runs
-against a fake release server on 127.0.0.1. It does the first install of a release A with a `-DDKB_LAUNCHER_TEST`
+against a fake release server on 127.0.0.1. It does the first install of a release A with a `-DGALAXY_LAUNCHER_TEST`
 launcher for real, with a stub in place of Python and a junk `winhttp.dll` and `bcrypt.dll` beside the launcher,
 then the update to a release B in A's window: an `installer.gui.App` on a hidden Tk root whose check, Update and Go
 back run as a click runs them, its requests going through `update.http_open`, and B's start code

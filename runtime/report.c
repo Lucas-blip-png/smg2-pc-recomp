@@ -177,7 +177,7 @@ int report_save(char *out_path, size_t cap) {
     }
     snprintf(paths[n], sizeof paths[n], "%s/galaxy.ini", exe);
     if (plat_file_exists(paths[n])) { items[n] = (ReportItem){"galaxy.ini", paths[n], NULL}; n++; }
-    const char *rec = cfg_get("DKB_INPUT_RECORD");
+    const char *rec = cfg_get("GALAXY_INPUT_RECORD");
     if (rec && *rec && plat_file_exists(rec)) {
         snprintf(entry[n], sizeof entry[n], "%s", base_name(rec));
         items[n] = (ReportItem){entry[n], rec, NULL};

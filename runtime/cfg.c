@@ -1,6 +1,6 @@
-// galaxy.ini: file-backed defaults for the DKB_* environment variables (docs/controls.md, galaxy.ini.example).
+// galaxy.ini: file-backed defaults for the GALAXY_* environment variables (docs/controls.md, galaxy.ini.example).
 // Format: "key = value" lines, '#' or ';' at the start of a line begins a comment, [sections] only group. A key is a
-// variable name without "DKB_" (an optional DKB_ prefix is accepted), case-insensitive. A value is the rest of the
+// variable name without "GALAXY_" (an optional GALAXY_ prefix is accepted), case-insensitive. A value is the rest of the
 // line, trimmed, optionally in double quotes; an empty value counts as unset. The environment wins over the file.
 //
 // Live settings: cfg_set changes a value in memory (readers see the new pointer; the old string is kept, so a pointer
@@ -22,8 +22,8 @@ extern char **environ;
 #define ENV_LIST environ
 #endif
 
-#define PREFIX "DKB_"
-#define PREFIX_LEN 4
+#define PREFIX "GALAXY_"
+#define PREFIX_LEN 7
 #define CFG_MAX_KEYS 512
 
 typedef struct { char *key, *value; int dirty, removed; } CfgEntry;   // key upper-case, without the prefix; value NULL after cfg_reset
@@ -184,7 +184,7 @@ static char *trim(char *s) {
     return s;
 }
 
-// The upper-case key without the prefix (an optional DKB_ as in the environment), in place.
+// The upper-case key without the prefix (an optional GALAXY_ as in the environment), in place.
 static char *norm_key(char *key) {
     for (char *p = key; *p; p++) *p = (char)toupper((unsigned char)*p);
     return !strncmp(key, PREFIX, PREFIX_LEN) ? key + PREFIX_LEN : key;
@@ -256,7 +256,7 @@ int cfg_load(const char *path) {
 }
 
 // ---- device profiles: defaults for a known handheld, below the environment and galaxy.ini and above the table, so any
-// key the player sets wins and resetting a key in the menu returns to the profile's value. DKB_DEVICE_PROFILE = auto
+// key the player sets wins and resetting a key in the menu returns to the profile's value. GALAXY_DEVICE_PROFILE = auto
 // (default: the machine the firmware names), desktop (none), deck, ally, legiongo or claw.
 //
 // Detection: the four DMI strings (Linux /sys/class/dmi/id, Windows the BIOS key; plat_firmware_ids), matched against
@@ -320,7 +320,7 @@ static int profile_of(void) {
         p = 0;
         for (int i = 1; i < N_PROFILES; i++)
             if (!strcmp(set, PROFILES[i].name)) p = i;
-        rt_log("cfg: device profile %s (DKB_DEVICE_PROFILE=%s)", PROFILES[p].name, set);
+        rt_log("cfg: device profile %s (GALAXY_DEVICE_PROFILE=%s)", PROFILES[p].name, set);
     } else {
         const char *env = getenv("SteamDeck");
         char id[4][64] = {{0}};
@@ -378,7 +378,7 @@ int cfg_set_arg(const char *arg) {
     buf[eq - arg] = 0;
     const char *key = norm_key(buf);
     if (!*key) return 0;
-    // A full variable name (DKB_FIX_LIST_CAP: the patch sets are read from their own variable) is set as given.
+    // A full variable name (GALAXY_FIX_LIST_CAP: the patch sets are read from their own variable) is set as given.
     if (key != buf) return plat_setenv(buf, eq + 1);
     if (!is_known(key)) return 0;
     snprintf(var, sizeof var, "%s%s", PREFIX, key);
@@ -773,13 +773,13 @@ static void log_legacy_env(void) {
         size_t len = eq ? (size_t)(eq - *e) : strlen(*e), have = strlen(names);
         if (n++ < 8 && have + len + 3 < sizeof names) snprintf(names + have, sizeof names - have, "%s%.*s", have ? ", " : "", (int)len, *e);
     }
-    if (n) rt_log("cfg: %d TOTK_ environment variable(s) ignored since the rename, use DKB_ instead: %s%s", n, names, n > 8 ? ", ..." : "");
+    if (n) rt_log("cfg: %d TOTK_ environment variable(s) ignored since the rename, use GALAXY_ instead: %s%s", n, names, n > 8 ? ", ..." : "");
 }
 
 void cfg_init(void) {
     log_legacy_env();
     load_ini();
     if (profile_of())
-        rt_log("cfg: the %s profile supplies defaults for the keys the settings file does not set (DKB_DEVICE_PROFILE=desktop "
+        rt_log("cfg: the %s profile supplies defaults for the keys the settings file does not set (GALAXY_DEVICE_PROFILE=desktop "
                "turns it off)", cfg_device_profile());
 }

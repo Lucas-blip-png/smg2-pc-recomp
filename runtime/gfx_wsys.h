@@ -14,13 +14,13 @@ VkSurfaceKHR wsys_surface(VkInstance inst);   // a new Vulkan surface of the win
 void wsys_client_size(int *w, int *h);     // the drawable area in pixels
 int wsys_minimized(void);                  // nothing to present into
 void wsys_resize(int w, int h);            // gfx_window_resize: the drawable area becomes w x h
-void gfx_window_apply_settings(void);      // DKB_FULLSCREEN or DKB_WINDOW_SIZE changed: the window follows (ui/menu.h)
+void gfx_window_apply_settings(void);      // GALAXY_FULLSCREEN or GALAXY_WINDOW_SIZE changed: the window follows (ui/menu.h)
 
 // ---- what the back end's window side provides the window system
 void gfx_window_mark_dirty(void);          // the window changed size: the next present rebuilds the swapchain
 void gfx_window_focus_changed(int in);     // the window gained (1) or lost (0) the focus
 void gfx_window_closed(void);              // the player closed the window: saves, then ends the process
 void gfx_window_set_refresh(double hz);    // the refresh rate of the window's monitor, 0 unknown
-int gfx_cfg_window_mode(void);             // DKB_WINDOW_MODE: 0 windowed, 1 borderless, 2 fullscreen
+int gfx_cfg_window_mode(void);             // GALAXY_WINDOW_MODE: 0 windowed, 1 borderless, 2 fullscreen
 int gfx_cfg_fullscreen(void);              // the window covers the monitor: mode 1 or 2
-void gfx_cfg_window_size(int *w, int *h);  // DKB_WINDOW_SIZE, the default when unparsable or out of range
+void gfx_cfg_window_size(int *w, int *h);  // GALAXY_WINDOW_SIZE, the default when unparsable or out of range

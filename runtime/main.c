@@ -7,7 +7,7 @@
 //     --probe-dpi       the process DPI awareness (per-monitor v2) and the primary monitor's size; no game files
 //     --probe-commit-later   memory.c's background commits of staged pools against a heap shrink (Windows, about
 //                       5 s); no game files
-//     --probe-aoc       mount the add-on content next to the exe and read it back; DKB_AOC_SOURCE=<romfs folder> also
+//     --probe-aoc       mount the add-on content next to the exe and read it back; GALAXY_AOC_SOURCE=<romfs folder> also
 //                       compares the bytes with the folder the pack was made from
 //     --boot            run the game with --seconds' start-up checkpoints
 //     --seconds S       run the game (implies --boot's start-up) until the world clock (game time since the loaded
@@ -39,7 +39,7 @@ unsigned rt_trace;
 // Log file. A game run whose stderr is not a file already (started from Explorer, a shortcut or a console) also
 // writes its log to logs\galaxy.log next to galaxy.exe, so a player has one to attach to a report; run_game.py and
 // `2> file` keep their own file. Each start moves the earlier logs to galaxy.1.log .. galaxy.4.log. A file stops at 64 MiB
-// (DKB_TRACE can write that much). Lines from before log_open wait in a static buffer: mem_init runs first so that
+// (GALAXY_TRACE can write that much). Lines from before log_open wait in a static buffer: mem_init runs first so that
 // nothing else lands in the guest address space, and an earlier open would put the CRT's heap there.
 #define LOG_KEEP 5
 #define LOG_CAP (64ull << 20)
@@ -104,11 +104,11 @@ static int same_release(const char *a, const char *b) {
     return na == nb && !strncmp(a, b, na);
 }
 
-// DKB_TOOLS_VERSION is set by the setup tools that start the game (installer/guilogic.py play_env). A setup run that
+// GALAXY_TOOLS_VERSION is set by the setup tools that start the game (installer/guilogic.py play_env). A setup run that
 // stopped before its compile step leaves the old galaxy.exe in place, so the two versions can differ. The menu shows the
 // same fact on screen (ui/menu.cpp hint_alpha).
 const char *rt_stale_tools(void) {
-    const char *tools = cfg_get("DKB_TOOLS_VERSION");
+    const char *tools = cfg_get("GALAXY_TOOLS_VERSION");
     return tools && *tools && !same_release(tools, rt_port_version) ? tools : NULL;
 }
 
@@ -149,7 +149,7 @@ static void log_open(int game) {
 }
 
 static void parse_trace(void) {
-    const char *e = cfg_get("DKB_TRACE");   // no default: nothing is traced when unset
+    const char *e = cfg_get("GALAXY_TRACE");   // no default: nothing is traced when unset
     if (!e) return;
     static const struct { const char *name; unsigned bit; } names[] = {
         {"svc", RT_TRACE_SVC}, {"host", RT_TRACE_HOSTCALL}, {"ipc", RT_TRACE_IPC}, {"fs", RT_TRACE_FS},
@@ -160,7 +160,7 @@ static void parse_trace(void) {
         int known = 0;
         for (unsigned i = 0; i < sizeof names / sizeof *names; i++)
             if (strlen(names[i].name) == n && !strncmp(p, names[i].name, n)) rt_trace |= names[i].bit, known = 1;
-        if (!known && n) rt_log("DKB_TRACE: unknown item '%.*s' (svc, host, ipc, fs, gfx, perf, sched, audio, present, all)", (int)n, p);
+        if (!known && n) rt_log("GALAXY_TRACE: unknown item '%.*s' (svc, host, ipc, fs, gfx, perf, sched, audio, present, all)", (int)n, p);
         p += n + (p[n] == ',');
     }
 }
@@ -172,7 +172,7 @@ static RtConfig cfg;
 const RtConfig *rt_config(void) { return &cfg; }
 
 // ---- runtime services the generated code calls (cpu.h)
-// DKB_FNPROF=1: counts how often each lifted function is entered (FN_ENTER in cpu.h), for finding the functions that run
+// GALAXY_FNPROF=1: counts how often each lifted function is entered (FN_ENTER in cpu.h), for finding the functions that run
 // only in one game state (tools/fnprof_diff.py, docs/dkb-testing.md). One open-addressing table of address -> count,
 // shared by every guest thread: an empty slot has key 0 (no function sits at 0), a slot is claimed by CAS on the key and
 // counted with relaxed atomic adds. A probe that finds no slot in FNPROF_PROBE steps adds to a dropped total instead of
@@ -209,7 +209,7 @@ void fnprof_hit(uint64_t addr, uint64_t lr, uint64_t x0) {
 static void fnprof_dump(const char *label) {
     if (!g_fnprof) return;
     if (!fn_out) {
-        const char *p = cfg_get("DKB_FNPROF_OUT");
+        const char *p = cfg_get("GALAXY_FNPROF_OUT");
         char def[600];
         if (!p || !*p) {
             char dir[500];
@@ -547,7 +547,7 @@ static void check_memory(void) {
 }
 
 #ifdef _WIN32
-// memory.c mem_commit_later against a heap shrink (DKB_HEAP_LAZY, Windows only). The background thread commits a
+// memory.c mem_commit_later against a heap shrink (GALAXY_HEAP_LAZY, Windows only). The background thread commits a
 // staged pool's untouched pages about 2 s after the request, so the heap may shrink in between, or while it commits the
 // range slice by slice. Neither may leave a committed page beyond the new heap end, nor mark one in the commit map: a
 // later grow and mem_touch of the range must find every page reserved and commit it. Only plat_mem_state looks at the
@@ -572,8 +572,8 @@ static int all_state(uint64_t a, uint64_t e, int committed) {   // every page of
 }
 
 static int probe_commit_later(void) {
-    if (!cfg_bool("DKB_HEAP_LAZY")) {
-        printf("commit-later: skipped (DKB_HEAP_LAZY=0)\n");
+    if (!cfg_bool("GALAXY_HEAP_LAZY")) {
+        printf("commit-later: skipped (GALAXY_HEAP_LAZY=0)\n");
         return 0;
     }
     int before = failures;
@@ -666,7 +666,7 @@ static int usage(const char *argv0) {
     return 2;
 }
 
-// Paths for a copied folder (tools/package_build.py). Per path: DKB_EXEFS, DKB_ROMFS, DKB_PROFILE_DIR, else the
+// Paths for a copied folder (tools/package_build.py). Per path: GALAXY_EXEFS, GALAXY_ROMFS, GALAXY_PROFILE_DIR, else the
 // folder next to galaxy.exe (exefs with main.npdm, romfs with romfs.bin, any profile folder) if it is there, else the
 // path baked in at build time. A relative value is relative to galaxy.exe's folder.
 static char pp_exefs[PLAT_PATH_MAX * 2], pp_romfs[PLAT_PATH_MAX * 2], pp_profile[PLAT_PATH_MAX * 2];
@@ -693,9 +693,9 @@ static void portable_paths(RtConfig *c) {
     char *cut = n && n < sizeof exe ? plat_last_sep(exe) : NULL;
     if (!cut) return;
     *cut = 0;
-    c->exefs = portable_path(exe, "DKB_EXEFS", "exefs", "main.npdm", pp_exefs, sizeof pp_exefs, c->exefs);
-    c->romfs = portable_path(exe, "DKB_ROMFS", "romfs", "romfs.bin", pp_romfs, sizeof pp_romfs, c->romfs);
-    c->profile = portable_path(exe, "DKB_PROFILE_DIR", "profile", NULL, pp_profile, sizeof pp_profile, c->profile);
+    c->exefs = portable_path(exe, "GALAXY_EXEFS", "exefs", "main.npdm", pp_exefs, sizeof pp_exefs, c->exefs);
+    c->romfs = portable_path(exe, "GALAXY_ROMFS", "romfs", "romfs.bin", pp_romfs, sizeof pp_romfs, c->romfs);
+    c->profile = portable_path(exe, "GALAXY_PROFILE_DIR", "profile", NULL, pp_profile, sizeof pp_profile, c->profile);
 }
 
 // The lifted code is built for the x86-64 level tools/build_game.py chose; on a CPU below it the first AVX2 or FMA
@@ -738,8 +738,8 @@ int main(int argc, char **argv) {
     parse_trace();
     prof_start();
     // Timed guest waits (kernel.c block_inner) sleep in whole milliseconds; at the default 15.6 ms tick a 1 ms wait
-    // costs a full tick. DKB_TIMER_1MS=0 keeps the default for comparison.
-    if (cfg_bool("DKB_TIMER_1MS")) plat_timer_1ms();
+    // costs a full tick. GALAXY_TIMER_1MS=0 keeps the default for comparison.
+    if (cfg_bool("GALAXY_TIMER_1MS")) plat_timer_1ms();
     cfg = (RtConfig){.exefs = rt_default_exefs, .romfs = rt_default_romfs, .profile = rt_default_profile};
     portable_paths(&cfg);   // command-line paths below still win
     const char *mode = NULL;
@@ -767,7 +767,7 @@ int main(int argc, char **argv) {
                    "is not changed\n"
                    "  --version        the port version and the game it was built for\n"
                    "  --seconds S      play for S seconds and exit\n"
-                   "Settings: galaxy.ini next to the exe, or the environment (DKB_ and the key in capitals).\n",
+                   "Settings: galaxy.ini next to the exe, or the environment (GALAXY_ and the key in capitals).\n",
                    argv[0]);
             return 0;
         } else if (!strcmp(argv[i], "--set")) {
@@ -781,7 +781,7 @@ int main(int argc, char **argv) {
     }
     if (cfg.seconds && mode) return usage(argv[0]);
     log_open(!mode);
-    const char *fp = cfg_get("DKB_FNPROF");
+    const char *fp = cfg_get("GALAXY_FNPROF");
     if (fp && !strcmp(fp, "1")) fnprof_start();   // after log_open: it logs, and the dump goes next to the log
     // Outside log_open, so the line also reaches a frontend that captures stderr into its own file (log_open then keeps
     // no logs/galaxy.log).
@@ -791,7 +791,7 @@ int main(int argc, char **argv) {
                rt_port_version, stale);
     if (!mode) {
         // console = 0: a frontend that starts the game gets no console window in front of the game's (#238).
-        if (!cfg_bool("DKB_CONSOLE")) {
+        if (!cfg_bool("GALAXY_CONSOLE")) {
             const char *why = plat_console_hide();
             if (why) rt_log("console: left as is: %s", why);   // tells #364-style reports which case they hit
         }

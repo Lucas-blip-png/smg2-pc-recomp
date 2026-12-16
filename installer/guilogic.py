@@ -312,11 +312,11 @@ def play_command(dest):
 
 
 def play_env(layout):
-    """The environment the game starts with: ours plus DKB_TOOLS_VERSION, the setup tools' release, so the game can warn
+    """The environment the game starts with: ours plus GALAXY_TOOLS_VERSION, the setup tools' release, so the game can warn
     when it was built by a different version (runtime/main.c rt_stale_tools). No layout: unchanged."""
     env = dict(os.environ)
     if layout is not None:
-        env['DKB_TOOLS_VERSION'] = layout.release
+        env['GALAXY_TOOLS_VERSION'] = layout.release
     return env
 
 

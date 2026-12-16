@@ -3,25 +3,25 @@
 // Read-only game RomFS backed by the player's extracted image.
 //
 // Input: <romfs>/romfs.bin (rt_config()->romfs), whose six IVFC levels and SHA-256 tools/extract.py verified, and
-// romfs-index.bin next to galaxy.exe (DKB_ROMFS_INDEX overrides), which tools/romfs_index.py wrote together with
+// romfs-index.bin next to galaxy.exe (GALAXY_ROMFS_INDEX overrides), which tools/romfs_index.py wrote together with
 // romfs_config.h. fs_init checks the index's SHA-256 and layout and the image size. The full 17 GB hash runs only with
-// DKB_ROMFS_VERIFY=full; a proof file (.romfs-verified-v1 next to the index, or in DKB_ROMFS_PROOF_DIR) keyed by
-// the file's volume, file id, size and times skips it on later starts, DKB_ROMFS_VERIFY=force ignores the proof.
+// GALAXY_ROMFS_VERIFY=full; a proof file (.romfs-verified-v1 next to the index, or in GALAXY_ROMFS_PROOF_DIR) keyed by
+// the file's volume, file id, size and times skips it on later starts, GALAXY_ROMFS_VERIFY=force ignores the proof.
 //
 // Reads are positional (platform.h plat_file_pread), so threads read the image in parallel without a file-pointer
-// lock. DKB_ROMFS_MMAP=1 maps the image instead.
+// lock. GALAXY_ROMFS_MMAP=1 maps the image instead.
 //
 // Overlays: files listed in a directory's manifest.tsv are served in place of the originals. Each line names a RomFS
 // path, the overlay's size and SHA-256 and the original's SHA-256 ("-" adds a file the RomFS lacks; it is numbered
-// after the RomFS's own files, file_count + k in path order). The directories, in this order: DKB_ROMFS_PATCHES and
-// DKB_ROMFS_MODS; "0" = none. A missing path, a size or hash mismatch or a changed original stops the start.
+// after the RomFS's own files, file_count + k in path order). The directories, in this order: GALAXY_ROMFS_PATCHES and
+// GALAXY_ROMFS_MODS; "0" = none. A missing path, a size or hash mismatch or a changed original stops the start.
 // A folder without manifest.tsv is read as loose files (mods_scan.h): each file's path below the folder is its RomFS
-// path, a known one replaces the original and an unknown one is added; nothing is hashed. DKB_ROMFS_MODS unset =
+// path, a known one replaces the original and an unknown one is added; nothing is hashed. GALAXY_ROMFS_MODS unset =
 // the "mods" folder next to the executable.
 // An overlay file is opened when the game opens it; its identity (volume, file id, size, last write) is kept from the
 // start check, and an open that finds another file there stops the game.
 //
-// Loose mode (DKB_ROMFS_DIR, ini key romfs_dir, which the setup's "use the RomFS where it is" option writes): no
+// Loose mode (GALAXY_ROMFS_DIR, ini key romfs_dir, which the setup's "use the RomFS where it is" option writes): no
 // romfs.bin; each index row is the file <romfs_dir>/<path>, opened when the game opens it. The index still decides
 // what exists, so no folder is listed at start. A missing file, or one whose size differs from the index, stops the
 // game with its path.
@@ -58,7 +58,7 @@ static uint64_t file_count, strings_offset;
 static PlatFile *image;
 static const uint8_t *image_map;
 static char image_file[2048];
-static char loose_dir[2048];         // DKB_ROMFS_DIR: the extracted RomFS folder read in place of romfs.bin; "" = image
+static char loose_dir[2048];         // GALAXY_ROMFS_DIR: the extracted RomFS folder read in place of romfs.bin; "" = image
 static char index_dir[2048];         // the directory of romfs-index.bin: the proof file's default place
 static char mount_name[32];
 static PlatMutex lock = PLAT_MUTEX_INIT;
@@ -168,9 +168,9 @@ static void sha_original(uint64_t i, char hex[65]) {
 typedef struct { char magic[16], sha256[65]; uint8_t pad[7]; Identity id; } RomfsProof;
 
 static void verify_image(const char *dir) {
-    const char *mode = cfg_get("DKB_ROMFS_VERIFY");
+    const char *mode = cfg_get("GALAXY_ROMFS_VERIFY");
     if (!mode || (strcmp(mode, "full") && strcmp(mode, "force"))) return;
-    const char *pdir = cfg_get("DKB_ROMFS_PROOF_DIR");
+    const char *pdir = cfg_get("GALAXY_ROMFS_PROOF_DIR");
     if (pdir && *pdir) dir = pdir;
     RomfsProof want = {0}, saved;
     memcpy(want.magic, "TOTKRFS-PROOF-1", 16);
@@ -303,12 +303,12 @@ static int loose_file(const char *name, const char *file, uint64_t size, void *c
     return 1;
 }
 
-// The mods root (DKB_ROMFS_MODS, else "mods" beside the executable); NULL when switched off ("0") or unknown.
+// The mods root (GALAXY_ROMFS_MODS, else "mods" beside the executable); NULL when switched off ("0") or unknown.
 static const char *mods_root;
 
 static const char *mods_dir(void) {
     static char def[PLAT_PATH_MAX + 8];
-    const char *dir = cfg_get("DKB_ROMFS_MODS"), *cut;
+    const char *dir = cfg_get("GALAXY_ROMFS_MODS"), *cut;
     if (!dir || !*dir) {   // unset: the mods folder next to the executable
         int len = plat_exe_path(def, PLAT_PATH_MAX);
         if (len <= 0 || len >= PLAT_PATH_MAX || !(cut = plat_last_sep(def))) return NULL;
@@ -339,7 +339,7 @@ int romfs_mods_scan(ModList *out, int log) {
     const char *dir = mods_dir();
     memset(out, 0, sizeof *out);
     if (!dir || !index_bytes) return 0;
-    return mods_scan(dir, cfg_get("DKB_MODS_ORDER"), cfg_get("DKB_MODS_DISABLED"), &hooks, log, out);
+    return mods_scan(dir, cfg_get("GALAXY_MODS_ORDER"), cfg_get("GALAXY_MODS_DISABLED"), &hooks, log, out);
 }
 
 int romfs_mods_dir(char *out, size_t cap) {
@@ -468,9 +468,9 @@ static void added_init(void) {
 }
 
 static void overlay_init(void) {
-    // DKB_ROMFS_PATCHES unset: romfs-patches next to romfs-index.bin if it has a manifest.
+    // GALAXY_ROMFS_PATCHES unset: romfs-patches next to romfs-index.bin if it has a manifest.
     char def[2100];
-    const char *patches = cfg_get("DKB_ROMFS_PATCHES");
+    const char *patches = cfg_get("GALAXY_ROMFS_PATCHES");
     if (!patches && snprintf(def, sizeof def, "%s/romfs-patches/manifest.tsv", index_dir) < (int)sizeof def &&
         plat_file_exists(def)) {
         def[strlen(def) - strlen("/manifest.tsv")] = 0;
@@ -500,9 +500,9 @@ static void overlay_init(void) {
 }
 
 // ---- start
-// romfs-index.bin next to galaxy.exe, or DKB_ROMFS_INDEX.
+// romfs-index.bin next to galaxy.exe, or GALAXY_ROMFS_INDEX.
 static void index_path(char *out, size_t cap) {
-    const char *e = cfg_get("DKB_ROMFS_INDEX");
+    const char *e = cfg_get("GALAXY_ROMFS_INDEX");
     if (e && *e) {
         need(snprintf(out, cap, "%s", e) < (int)cap, "index path");
         return;
@@ -559,7 +559,7 @@ static void init_once(void *param) {
 #else
     double t0 = now_s();
     load_index();
-    const char *ld = cfg_get("DKB_ROMFS_DIR");
+    const char *ld = cfg_get("GALAXY_ROMFS_DIR");
     if (ld && *ld) {
         need(snprintf(loose_dir, sizeof loose_dir, "%s", ld) < (int)sizeof loose_dir, "romfs_dir path");
         snprintf(image_file, sizeof image_file, "%s", loose_dir);
@@ -576,7 +576,7 @@ static void init_once(void *param) {
     const char *dir = rt_config()->romfs;
     need(snprintf(image_file, sizeof image_file, "%s/romfs.bin", dir) < (int)sizeof image_file, "image path");
     image = open_read(image_file);
-    if (!image) rt_fatal("RomFS image %s missing; put romfs.bin into the romfs folder next to dkb or set DKB_ROMFS",
+    if (!image) rt_fatal("RomFS image %s missing; put romfs.bin into the romfs folder next to dkb or set GALAXY_ROMFS",
                          image_file);
     PlatFileId sz;
     need(plat_file_id(image, &sz), "image size");
@@ -585,7 +585,7 @@ static void init_once(void *param) {
                  (unsigned long long)sz.size, (unsigned long long)ROMFS_IMAGE_SIZE);
     rt_log("RomFS image %s: size ok (%llu bytes)", image_file, (unsigned long long)ROMFS_IMAGE_SIZE);
     verify_image(index_dir);
-    const char *mm = cfg_get("DKB_ROMFS_MMAP");
+    const char *mm = cfg_get("GALAXY_ROMFS_MMAP");
     if (mm && strcmp(mm, "0")) {
         const void *v = plat_file_map(image);
         if (v) {

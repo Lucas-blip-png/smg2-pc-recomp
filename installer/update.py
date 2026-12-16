@@ -26,7 +26,7 @@ The base folder (launcher.c makes it: Galaxy-Recomp beside Galaxy-Launcher.exe):
 
 The only network requests: the GitHub API's latest release (or, when the API does not answer, the manifest from the
 release's download link), then the manifest and, after the player clicks Update, the zip. No personal data, a
-generic User-Agent. Off with --no-update-check, DKB_NO_UPDATE_CHECK=1 or launcher.json "check_updates": false.
+generic User-Agent. Off with --no-update-check, GALAXY_NO_UPDATE_CHECK=1 or launcher.json "check_updates": false.
 """
 import hashlib
 import json
@@ -73,9 +73,9 @@ class UpdateError(Exception):
 
 
 def disabled(flag=False):
-    """No release check: --no-update-check, DKB_NO_UPDATE_CHECK=1, or started by RecompLauncher (RECOMPLAUNCHER=1),
+    """No release check: --no-update-check, GALAXY_NO_UPDATE_CHECK=1, or started by RecompLauncher (RECOMPLAUNCHER=1),
     which installs and updates the release itself, so the window offers no newer release there."""
-    return (flag or os.environ.get('DKB_NO_UPDATE_CHECK') == '1' or os.environ.get('RECOMPLAUNCHER') == '1')
+    return (flag or os.environ.get('GALAXY_NO_UPDATE_CHECK') == '1' or os.environ.get('RECOMPLAUNCHER') == '1')
 
 
 # ---- versions ----------------------------------------------------------------------------------------------------

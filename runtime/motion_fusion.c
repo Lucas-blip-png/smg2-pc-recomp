@@ -194,7 +194,7 @@ int motion_auto_bias_enabled(void) {
     unsigned v = cfg_version();
     if (on < 0 || v != seen) {
         seen = v;
-        on = cfg_bool("DKB_GYRO_AUTO_BIAS");
+        on = cfg_bool("GALAXY_GYRO_AUTO_BIAS");
     }
     return on;
 }
@@ -265,12 +265,12 @@ static int drift_track(MotionFusion *m, const double acc[3], const double gyro[3
 static void save_bias(const double bias[3], const char *pad, double spread) {
     char buf[32];
     snprintf(buf, sizeof buf, "%.6f", bias[0]);
-    cfg_set("DKB_GYRO_BIAS_X", buf);
+    cfg_set("GALAXY_GYRO_BIAS_X", buf);
     snprintf(buf, sizeof buf, "%.6f", bias[1]);
-    cfg_set("DKB_GYRO_BIAS_Y", buf);
+    cfg_set("GALAXY_GYRO_BIAS_Y", buf);
     snprintf(buf, sizeof buf, "%.6f", bias[2]);
-    cfg_set("DKB_GYRO_BIAS_Z", buf);
-    cfg_set("DKB_GYRO_BIAS_PAD", pad);
+    cfg_set("GALAXY_GYRO_BIAS_Z", buf);
+    cfg_set("GALAXY_GYRO_BIAS_PAD", pad);
     // Saved now rather than at the menu's save tick, which may not run if the menu is closed first.
     if (cfg_save())
         rt_log("motion: gyro bias calibrated from %d samples: %.5f %.5f %.5f rad/s (spread %.4f rad/s)", CALIB_SAMPLES,
@@ -302,7 +302,7 @@ int motion_calibration_enabled(void) {
     unsigned v = cfg_version();
     if (on < 0 || v != seen) {
         seen = v;
-        on = cfg_bool("DKB_GYRO_CALIBRATION");
+        on = cfg_bool("GALAXY_GYRO_CALIBRATION");
     }
     return on;
 }
@@ -493,7 +493,7 @@ static double bias_value(const char *key) {
 }
 
 void motion_bias_load(MotionFusion *m) {
-    double bias[3] = {bias_value("DKB_GYRO_BIAS_X"), bias_value("DKB_GYRO_BIAS_Y"), bias_value("DKB_GYRO_BIAS_Z")};
+    double bias[3] = {bias_value("GALAXY_GYRO_BIAS_X"), bias_value("GALAXY_GYRO_BIAS_Y"), bias_value("GALAXY_GYRO_BIAS_Z")};
     plat_mutex_lock(&m->lock);
     memcpy(m->gyro_bias, bias, sizeof bias);
     m->bias_valid = 1;

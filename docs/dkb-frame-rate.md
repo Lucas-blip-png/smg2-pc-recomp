@@ -2,7 +2,7 @@
 
 Bananza 1.0.0 can adjust game timing to measured frame duration. This is
 experimental and off by default. In **Display → Frame rate**, enable **Allow higher frame rates**
-and restart once. The same setting is `DKB_REALTIME=1`
+and restart once. The same setting is `GALAXY_REALTIME=1`
 in the environment, or `realtime = 1` in `galaxy.ini`.
 With it enabled, the frame rate limit, including **Monitor refresh**,
 applies cap changes without restarting. The default cap remains 60 FPS. TotK
@@ -35,7 +35,7 @@ long stalls can still slow simulation. No rendering interpolation or frame
 generation is added. CPU and GPU performance determine the achievable rate.
 
 With the real-time step the pacer holds Bananza to a ceiling whatever the limit
-(`DKB_REALTIME_MAX_FPS`, default 120; 30 to 240 sets it, `0` or anything above
+(`GALAXY_REALTIME_MAX_FPS`, default 120; 30 to 240 sets it, `0` or anything above
 240 means 240). The ceiling cannot be lifted: issue #411's reporter played the
 3.2.0 Emerald Rush challenge through at ceilings of 144, 180, 200, 220 and 240
 FPS, and crashed in the draw-record merge job (`main+0xa68f80`) only with no

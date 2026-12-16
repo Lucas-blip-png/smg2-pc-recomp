@@ -33,7 +33,7 @@ void rt_log(const char *fmt, ...) {
     (void)fmt;
 }
 
-// memory.c written_pages reads DKB_WW_FAST through rt_knob; the stubs answer the default (on, never an A/B block).
+// memory.c written_pages reads GALAXY_WW_FAST through rt_knob; the stubs answer the default (on, never an A/B block).
 int rt_ab(void) { return 0; }
 int rt_knob(const char *name, const char *def) { (void)name; return def && def[0] == '1'; }
 
@@ -49,7 +49,7 @@ void rt_fatal(const char *fmt, ...) {
 // ---- minimal host stubs
 void cfg_init(void) {}
 const char *cfg_get(const char *name) { (void)name; return NULL; }
-int cfg_bool(const char *name) { return !strcmp(name, "DKB_HEAP_LAZY"); }
+int cfg_bool(const char *name) { return !strcmp(name, "GALAXY_HEAP_LAZY"); }
 uint64_t res_heap_extra_bytes(void) { return 0; }
 int ldr_count(void) { return 0; }
 const RtLoaded *ldr_module(int i) { (void)i; return NULL; }

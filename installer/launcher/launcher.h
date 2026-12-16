@@ -1,7 +1,7 @@
 /* What launcher.c shares with fetch.c: the catalog strings and small helpers, defined in launcher.c. MIT
    (LICENSE-MIT), as launcher.c. */
-#ifndef DKB_LAUNCHER_H
-#define DKB_LAUNCHER_H
+#ifndef GALAXY_LAUNCHER_H
+#define GALAXY_LAUNCHER_H
 #include <windows.h>
 
 #include "launcher_text.h"
@@ -16,10 +16,10 @@ extern int chinese;
 
 /* tmpl with each {name} replaced by its value (pairs: name, value, ..., NULL); other text is copied as it is */
 void fill(wchar_t *out, size_t cap, const wchar_t *tmpl, const wchar_t *const *pairs);
-/* MessageBoxW with the launcher's title; a test build with DKB_LAUNCHER_LOG set writes text there and answers IDOK */
+/* MessageBoxW with the launcher's title; a test build with GALAXY_LAUNCHER_LOG set writes text there and answers IDOK */
 int ask(HWND owner, const wchar_t *text, UINT flags);
 void say_with(HWND owner, const wchar_t *tmpl, const wchar_t *name, const wchar_t *value);
-/* Whether a test build runs with DKB_LAUNCHER_LOG set (no window shows) */
+/* Whether a test build runs with GALAXY_LAUNCHER_LOG set (no window shows) */
 int headless(void);
 int is_file(const wchar_t *path);
 int is_dir(const wchar_t *path);

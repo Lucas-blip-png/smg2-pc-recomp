@@ -7,7 +7,7 @@
 // ---- moved from ov.h
 enum { OE_MSG_FOCUS_STATE_CHANGED = 15, OE_MSG_OPERATION_MODE_CHANGED = 30, OE_MSG_PERFORMANCE_MODE_CHANGED = 31 };
 void oe_push_message(uint32_t message);                   // ov_system.c
-void oe_set_focus(int in_focus);                          // ov_system.c: GetCurrentFocusState; DKB_ASSUME_FOCUS pins 1
+void oe_set_focus(int in_focus);                          // ov_system.c: GetCurrentFocusState; GALAXY_ASSUME_FOCUS pins 1
 typedef struct { uint64_t alloc, free, realloc, user; } OvNvAllocator;
 typedef struct { OvNvAllocator graphics, devtools; uint64_t memory, memory_size; int initialized; } OvNvState;
 const OvNvState *ov_nv_state(void);                        // ov_gfx.c
@@ -23,7 +23,7 @@ int gfx_window_closing(void);                              // the exit has start
 int gfx_window_dirty(void);                                // the window changed size since the last take; leaves the mark
 int gfx_window_take_dirty(void);                           // the window changed size since the last call; clears the mark
 void gfx_window_settings_live(void (*backend)(int first)); // the present path: apply a settings change (gfx_window.c)
-// The rectangle {x, y, w, h} a cw x ch picture is presented in inside a dw x dh image (DKB_ASPECT); the rest is black.
+// The rectangle {x, y, w, h} a cw x ch picture is presented in inside a dw x dh image (GALAXY_ASPECT); the rest is black.
 void gfx_fit_rect(int cw, int ch, int dw, int dh, int out[4]);
 #ifdef __APPLE__
 // macOS runs SDL's video calls (and AppKit's) on the process's main thread, so that thread runs the window's event

@@ -5,7 +5,7 @@
    python\pythonw.exe -m installer.gui with this exe's folder as the working directory and passes its own arguments on.
    That is all the TotK build does.
 
-   Built with -DDKB_LAUNCHER (Bananza, tools/make_release.py build_launcher), anywhere else it is the launcher, the one
+   Built with -DGALAXY_LAUNCHER (Bananza, tools/make_release.py build_launcher), anywhere else it is the launcher, the one
    file a player downloads (Galaxy-Launcher.exe on the release page). It keeps everything in Galaxy-Recomp beside itself
    (installer/update.py describes each file) and starts versions\<current.txt>\python\pythonw.exe -m installer.gui
    --launcher <this exe> --base <Galaxy-Recomp> and its own arguments; when that folder lacks its Python (an antivirus
@@ -17,12 +17,12 @@
 
    Strings come from the catalog (installer/text/<lang>.json, ids launcher.* and dkb.launcher.*), with {name} holes that
    fill() fills; tools/make_release.py writes them into launcher_text.h, with LAUNCHER_REPO.
-   A test build (-DDKB_LAUNCHER_TEST, never a release) reads DKB_LAUNCHER_BASE in place of the Galaxy-Recomp folder,
-   DKB_LAUNCHER_MANIFEST and DKB_LAUNCHER_DOWNLOAD in place of the two GitHub links (http only to 127.0.0.1), and with
-   DKB_LAUNCHER_LOG set shows no window: every message goes to that file and every question is answered yes.
+   A test build (-DGALAXY_LAUNCHER_TEST, never a release) reads GALAXY_LAUNCHER_BASE in place of the Galaxy-Recomp folder,
+   GALAXY_LAUNCHER_MANIFEST and GALAXY_LAUNCHER_DOWNLOAD in place of the two GitHub links (http only to 127.0.0.1), and with
+   GALAXY_LAUNCHER_LOG set shows no window: every message goes to that file and every question is answered yes.
    Build (tools/make_release.py build_launcher): llvm/bin/llvm-windres -I runtime -O coff launcher.rc -o launcher_rc.o,
    then llvm/bin/clang -O2 -mwindows -municode -Wl,--dependent-load-flag=0x800 launcher.c launcher_rc.o -o
-   TotK-Setup.exe, and for Bananza clang ... -DDKB_LAUNCHER launcher.c manifest.c fetch.c launcher_rc.o -lwinhttp
+   TotK-Setup.exe, and for Bananza clang ... -DGALAXY_LAUNCHER launcher.c manifest.c fetch.c launcher_rc.o -lwinhttp
    -lbcrypt -lcomctl32 -o Galaxy-Setup.exe. The flag (LOAD_LIBRARY_SEARCH_SYSTEM32) makes Windows load winhttp.dll and
    bcrypt.dll, which are not KnownDLLs, from System32 only, never from the folder the exe was downloaded to. */
 #ifndef UNICODE
@@ -38,7 +38,7 @@
 #include <wchar.h>
 
 #include "launcher.h"
-#ifdef DKB_LAUNCHER
+#ifdef GALAXY_LAUNCHER
 #include "fetch.h"
 #include "manifest.h"
 #endif
@@ -70,17 +70,17 @@ void fill(wchar_t *out, size_t cap, const wchar_t *tmpl, const wchar_t *const *p
     out[n] = 0;
 }
 
-#ifdef DKB_LAUNCHER_TEST
+#ifdef GALAXY_LAUNCHER_TEST
 static int test_log(wchar_t *path)
 {
-    DWORD n = GetEnvironmentVariableW(L"DKB_LAUNCHER_LOG", path, PATH_CHARS);
+    DWORD n = GetEnvironmentVariableW(L"GALAXY_LAUNCHER_LOG", path, PATH_CHARS);
     return n && n < PATH_CHARS;
 }
 #endif
 
 int headless(void)
 {
-#ifdef DKB_LAUNCHER_TEST
+#ifdef GALAXY_LAUNCHER_TEST
     wchar_t path[PATH_CHARS];
     return test_log(path);
 #else
@@ -90,7 +90,7 @@ int headless(void)
 
 int ask(HWND owner, const wchar_t *text, UINT flags)
 {
-#ifdef DKB_LAUNCHER_TEST
+#ifdef GALAXY_LAUNCHER_TEST
     wchar_t path[PATH_CHARS];
     if (test_log(path)) {   /* one UTF-8 line per message, newlines as \n */
         char line[TEXT_CHARS * 3 + 2];
@@ -178,7 +178,7 @@ static int start_python(const wchar_t *folder, const wchar_t *head, const wchar_
     return 1;
 }
 
-#ifdef DKB_LAUNCHER
+#ifdef GALAXY_LAUNCHER
 /* The version named by base\versions\<pointer>.txt */
 static int start_installed(const wchar_t *base, const wchar_t *pointer, const wchar_t *head, const wchar_t *args)
 {
@@ -210,15 +210,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE previous, LPWSTR args, int show)
     /* the setup: an unpacked release folder */
     DWORD code = 0;
     if (start_python(folder, L"", args, frontend_run(args) ? &code : NULL)) return (int)code;
-#ifndef DKB_LAUNCHER
+#ifndef GALAXY_LAUNCHER
     ask(NULL, T(PYTHON_MISSING), MB_OK | MB_ICONERROR);
     return 1;
 #else
     /* the launcher */
     wchar_t base[PATH_CHARS], head[CMD_CHARS], old[PATH_CHARS], versions[PATH_CHARS];
     DWORD b = 0;
-#ifdef DKB_LAUNCHER_TEST
-    b = GetEnvironmentVariableW(L"DKB_LAUNCHER_BASE", base, PATH_CHARS);
+#ifdef GALAXY_LAUNCHER_TEST
+    b = GetEnvironmentVariableW(L"GALAXY_LAUNCHER_BASE", base, PATH_CHARS);
 #endif
     if (!b || b >= PATH_CHARS) swprintf(base, PATH_CHARS, L"%ls\\Galaxy-Recomp", folder);
     for (size_t len = wcslen(base); len > 3 && base[len - 1] == L'\\'; len--) base[len - 1] = 0;   /* "x\" would end the quote */

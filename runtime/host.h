@@ -26,19 +26,19 @@ const char *rt_log_path(void);                  // the log file, NULL when this 
 enum { RT_TRACE_SVC = 1, RT_TRACE_HOSTCALL = 2, RT_TRACE_IPC = 4, RT_TRACE_FS = 8, RT_TRACE_GFX = 16, RT_TRACE_PERF = 32,
        RT_TRACE_SCHED = 64, RT_TRACE_AUDIO = 128, RT_TRACE_PRESENT = 256,
        RT_TRACE_DIRTY = 1024 };   // dirty: vk_memory.c's dirty census, apart from perf for its cost (#3)
-extern unsigned rt_trace;                       // from DKB_TRACE=svc,host,ipc,fs,gfx,perf,sched,audio,present (or all)
-// prof_win.c: DKB_PROFILE=<path> sampling profiler; DKB_TRACE=perf frame timing (waits of the render thread)
+extern unsigned rt_trace;                       // from GALAXY_TRACE=svc,host,ipc,fs,gfx,perf,sched,audio,present (or all)
+// prof_win.c: GALAXY_PROFILE=<path> sampling profiler; GALAXY_TRACE=perf frame timing (waits of the render thread)
 // PERF_TEX: texture uploads on the render thread (deswizzle, decode, staging), PERF_ASTC included
 enum { PERF_PACE, PERF_FENCE, PERF_DRAIN, PERF_PIPE, PERF_XLATE, PERF_TEX, PERF_ASTC, PERF_N };
 void prof_start(void);
-// DKB_FNPROF function-entry counts (main.c): a window ends and one named label starts; the last dump at exit.
+// GALAXY_FNPROF function-entry counts (main.c): a window ends and one named label starts; the last dump at exit.
 void fnprof_mark(const char *label);
 void fnprof_write(void);
 void prof_write(void);                          // idempotent; boot.c calls it before _exit
 uint64_t perf_begin(void);                      // start time of a wait; pair with perf_end
 void perf_end(int kind, uint64_t t0);           // counts render-thread time only
 void perf_replay(uint64_t t0);                  // replay (NVN -> Vulkan recording) time on any thread, waits inside it included
-// DKB_TRACE=perf: the replay of a slow frame by part (perf.c, "replay by part"). submit_record (vk_sync.c) brackets its
+// GALAXY_TRACE=perf: the replay of a slow frame by part (perf.c, "replay by part"). submit_record (vk_sync.c) brackets its
 // recording with perf_ph_replay_begin/end; inside, each part named here is timed on the recording thread, every
 // perf_begin/perf_end pair among them (the PERF_ kinds above keep their numbers), and each part's time is its own, the
 // named parts inside it taken out. The rest of the replay is printed as such. perf_ph_begin returns 0 on a thread that is
@@ -59,10 +59,10 @@ void perf_ph_end(int part, uint64_t t0);
 // with the parts inside it, for the same line.
 void perf_ph_unsliced(uint64_t ns, uint32_t draws);
 // Running totals after a replay: draws and dispatches recorded, descriptor pools taken and created (the per-draw cost
-// and pool line of DKB_TRACE=perf).
+// and pool line of GALAXY_TRACE=perf).
 void perf_replay_totals(uint64_t draws, uint64_t pools_taken, uint64_t pools_created);
 void perf_replay_thread(void);                  // the calling thread replays for the render thread: perf_end counts its waits
-void perf_main_thread(void);                    // the calling thread is the guest main thread (DKB_PROFILE_MAIN)
+void perf_main_thread(void);                    // the calling thread is the guest main thread (GALAXY_PROFILE_MAIN)
 // Events per 60-frame window: graphics pipelines finished by the background workers, draws skipped while pending,
 // first texture uploads and re-uploads after CPU writes, draws skipped while a shader translates in the background,
 // draws that waited for their pending pipeline and got it, draws into a target the previous frame did not render that
@@ -78,7 +78,7 @@ void perf_count(int kind);
 // overlay's counting started (the tab turns it on); pipeline jobs queued or running; stalls the watchdog reported.
 void perf_debug_totals(uint64_t *draws, int64_t *pipes_built);
 uint32_t kern_stall_count(void);       // kernel.c
-// DKB_TRACE=perf: a contended acquire of one of the replay's shared locks waited ns (callers time only after a failed
+// GALAXY_TRACE=perf: a contended acquire of one of the replay's shared locks waited ns (callers time only after a failed
 // try). The perf line counts the waits over 100 us per lock and the longest: slices of parallel passes stalled for
 // milliseconds now and then, and a lock held by another thread is one cause.
 enum { PERF_LOCK_TEXTURE, PERF_LOCK_POOL, PERF_LOCK_MIRROR, PERF_LOCK_GEN, PERF_LOCK_N };
@@ -96,9 +96,9 @@ typedef struct {
 } PerfGpu;
 extern void (*perf_gpu_stats)(PerfGpu *out);
 // The performance overlay (perfmon.c): mode 0 off, 1 fps, 2 full. While it is on, perf_present hands every frame to
-// perfmon_frame; full also takes the event counts (perf_count) and the GPU timestamps as DKB_TRACE=perf does.
+// perfmon_frame; full also takes the event counts (perf_count) and the GPU timestamps as GALAXY_TRACE=perf does.
 void perf_set_overlay(int mode);
-int perf_gpu_timing(void);                      // GPU timestamps wanted: DKB_TRACE=perf or the full overlay
+int perf_gpu_timing(void);                      // GPU timestamps wanted: GALAXY_TRACE=perf or the full overlay
 void perf_gpu_busy(uint64_t ns);                // GPU busy time of a timed submission part (vk_sync.c, any thread)
 void perf_present_gpu(uint64_t ns);             // GPU time of one present submission (vk_present.c), for the perf line
 uint64_t perf_gpu_busy_total(void);             // its running total (the overlay's GPU time per frame)
@@ -159,7 +159,7 @@ const char *hostfn_name(uint64_t addr);                    // name registered at
 uint64_t hostfn_address(const char *name);                // synthetic address registered for name, 0 if none
 void hostfn_seal(void);                                    // build the dispatch table (rt_dispatch_init over every
                                                            // linked module); idempotent; registration ends here
-void hostfn_ab_sync(int ab_side);                          // DKB_HOSTFN_FAST=ab: switch fast dispatch on A/B flips
+void hostfn_ab_sync(int ab_side);                          // GALAXY_HOSTFN_FAST=ab: switch fast dispatch on A/B flips
 uint64_t hostfn_calls(void);                               // host-function calls so far, all threads
 void hostfn_report(void);                                  // call count per host function to stderr, busiest first
 int hostfn_table_size(int observers);                      // linked HOST_OVERRIDE (0) / HOST_OBSERVER (1) entries
@@ -179,7 +179,7 @@ typedef struct { uint64_t base, size; } RtRange;
 typedef struct { RtRange aslr, stack, heap, alias, kernel, hostfn; uint64_t pool; } RtGuestLayout;
 typedef struct { uint64_t base, size; uint32_t state, attr, perm, ipc, device, pad; } RtMemoryInfo;   // Horizon layout
 void mem_init(void);                                       // reserve every region; on a collision re-run the process
-                                                           // (up to 20 times, DKB_REEXEC), then fatal
+                                                           // (up to 20 times, GALAXY_REEXEC), then fatal
 const RtGuestLayout *mem_layout(void);
 uint32_t mem_set_heap_size(uint64_t size, uint64_t *addr);                      // 0x01
 uint32_t mem_set_permission(uint64_t a, uint64_t n, uint32_t perm);             // 0x02
@@ -221,10 +221,10 @@ int mem_guest_readable(uint64_t a, uint64_t n);            // 1 a read of [a, a+
                                                            // not, -1 not guest heap or alias memory; from memory.c's
                                                            // own map, no system call
 void mem_touch_stats(uint64_t out[4]);                     // mem_touch totals: calls, 64 KiB chunks the commit map
-                                                           // answered, chunks queried, map errors (DKB_TOUCH_MAP=verify)
-void mem_touch(uint64_t a, uint64_t n);                    // commits the lazy guest heap (DKB_HEAP_LAZY) over [a, a+n)
+                                                           // answered, chunks queried, map errors (GALAXY_TOUCH_MAP=verify)
+void mem_touch(uint64_t a, uint64_t n);                    // commits the lazy guest heap (GALAXY_HEAP_LAZY) over [a, a+n)
                                                            // before a kernel or driver access; no-op otherwise
-// Read probe (memory.c, DKB_STAGED_READ_PROBE, Windows only): mem_probe_on reads the switch once; mem_probe_protect
+// Read probe (memory.c, GALAXY_STAGED_READ_PROBE, Windows only): mem_probe_on reads the switch once; mem_probe_protect
 // makes the pages of a range PAGE_NOACCESS until their first access, which is counted; mem_probe_release lifts it
 // uncounted; mem_probe_copy copies guest memory without lifting it; mem_probe_log logs the counts (final: the totals).
 int mem_probe_on(void);
@@ -233,7 +233,7 @@ void mem_probe_release(uint64_t a, uint64_t n);
 void mem_probe_copy(void *dst, uint64_t src, uint64_t n);
 void mem_probe_log(uint64_t frame, int final);
 extern volatile uint64_t mem_probe_frame;                  // the present being made (vk_mem_census)
-// GPU-owned pages (memory.c, vk_memory.c staged mirror with DKB_STAGED_WB=fault, Windows only): mem_guard_own makes a
+// GPU-owned pages (memory.c, vk_memory.c staged mirror with GALAXY_STAGED_WB=fault, Windows only): mem_guard_own makes a
 // page PAGE_NOACCESS (1 when it changed the protection); its first access, or a kernel-path release (mem_thaw,
 // mem_touch, plat_mem_read), calls the hook with the page read-write and claimed, and the hook fetches the GPU's bytes
 // and calls mem_guard_clear. mem_guard_tryclaim claims another owned page the same way (0: not owned or busy).
@@ -251,9 +251,9 @@ void mem_thaw_keep(uint64_t a, uint64_t n);
 void mem_touch_keep(uint64_t a, uint64_t n);               // mem_touch without settling guarded pages
 void mem_commit_later(uint64_t a, uint64_t n);             // mem_touch_keep over [a, a+n) on a thread of its own, about
                                                            // 2 s later (a staged pool, never imported); no-op without
-                                                           // DKB_HEAP_LAZY
+                                                           // GALAXY_HEAP_LAZY
 void mem_commit_later_stats(uint64_t out[4]);              // since the last call: ranges, bytes, ns, ranges dropped
-void mem_commit_report(const char *when);                  // logs where the process's commit goes (DKB_MEM_REPORT)
+void mem_commit_report(const char *when);                  // logs where the process's commit goes (GALAXY_MEM_REPORT)
 void mem_freeze_stats(uint64_t *frozen, uint64_t *freezes, uint64_t *fault_thaws, uint64_t *other_thaws);
                                                            // regions frozen now; freezes and thaws since the last call
 #define MEM_FRZ_NO_N 4
@@ -272,7 +272,7 @@ const RtLoaded *ldr_module(int i);                         // order: main, subsd
 uint64_t ldr_symbol(const char *name);                     // exported definition, 0 if none
 uint64_t ldr_plt_stub(const char *module, const char *name); // PLT stub whose GOT slot holds name, 0 if none
 const char *ldr_describe(uint64_t a, char *buf, int n);    // "main+0x1234 (symbol+0x10)", "host <name>", or the address
-// DKB_HDR_TRACE=1 (ov_gfx.c): hdr_trace_on is the setting. hdr_trace_hit counts a call of the named HDR/colour-space
+// GALAXY_HDR_TRACE=1 (ov_gfx.c): hdr_trace_on is the setting. hdr_trace_hit counts a call of the named HDR/colour-space
 // API and, for the first 20 and then every 600th, logs "hdr-trace: <name> #<count> from <caller>" and returns 1 so the
 // caller may log its arguments; 0 when off.
 int hdr_trace_on(void);
@@ -280,7 +280,7 @@ int hdr_trace_hit(const Cpu *c, const char *name);
 // Logs the first 64 bytes at p (a guest metadata struct) as hex, "null" or "not readable"; call after a hdr_trace_hit
 // that returned 1.
 void hdr_trace_dump(const char *name, const void *p);
-// DKB_HDR_NATIVE=1 in effect (ov_gfx.c): the setting, on game 3.2.0 with hdr = 1. Read once.
+// GALAXY_HDR_NATIVE=1 in effect (ov_gfx.c): the setting, on game 3.2.0 with hdr = 1. Read once.
 int hdr_native_on(void);
 // The peak in nits the game last said its HDR picture reaches (SetLayerNextHdrExtendedContentLuminanceRangeMetadata),
 // 0 before it said one (ov_gfx.c). Any thread.
@@ -317,26 +317,26 @@ void kern_run_on_guest_main(void (*fn)(Cpu *c));           // start the guest ma
 int kern_core_away(void);                                  // give the virtual core up around a blocking host wait
 void kern_core_back(int *away);
 void kern_checkpoint(void);                                // preemption point, at every SVC and indirect call
-// DKB_SCHED_HANDOFF (kernel.c, "directed core hand-off"): rt_svc calls kern_svc_return after each SVC while it is
+// GALAXY_SCHED_HANDOFF (kernel.c, "directed core hand-off"): rt_svc calls kern_svc_return after each SVC while it is
 // nonzero. Off unless set; with "ab" the present switches it with the A/B blocks.
 extern int kern_sched_handoff;
 void kern_svc_return(void);
 // A preempt request is pending for the thread (Cpu.thread): its RtThread starts with the flag (kernel.c).
 static inline int kern_preempt_pending(const void *thread) { return __atomic_load_n((const int *)thread, __ATOMIC_RELAXED); }
-// Set once before guest threads start (DKB_CORE_DIAG, DKB_ASYNC_PREEMPT): host calls (hostfn.c) and SVCs (svc.c) count their depth in
+// Set once before guest threads start (GALAXY_CORE_DIAG, GALAXY_ASYNC_PREEMPT): host calls (hostfn.c) and SVCs (svc.c) count their depth in
 // the thread's second int, so the kernel knows whether a core owner runs game code at the top level.
 extern int kern_host_track;
 static inline int *kern_host_depth(void *thread) { return (int *)thread + 1; }
 void kern_host_left(void *thread);                         // back at depth 0 with a preempt request pending
-int kern_core_diag_on(void);                               // DKB_CORE_DIAG
+int kern_core_diag_on(void);                               // GALAXY_CORE_DIAG
 void kern_core_diag_frame(uint64_t frame, uint64_t interval_ns);   // perf_present, every present (also logs the
                                                            // asynchronous preemption counters)
 // perf_present, every present: closes the frame's core wait counters (kernel.c); log bit 0 logs this frame, bit 1 the
 // window since the previous bit-1 call.
 void kern_core_waits_frame(uint64_t frame, uint64_t interval_ns, int log);
-void kern_core_waits_exit(void);                           // the run's core wait counters (DKB_TRACE=perf, at exit)
+void kern_core_waits_exit(void);                           // the run's core wait counters (GALAXY_TRACE=perf, at exit)
 void kern_ap_exit(void);                                   // asynchronous preemption counters at exit
-void kern_sched_report(uint64_t frame);                    // DKB_TRACE=sched: per-thread time split, on present
+void kern_sched_report(uint64_t frame);                    // GALAXY_TRACE=sched: per-thread time split, on present
 uint32_t kern_handle_new(int kind, void *obj);             // kind: KERN_SESSION or KERN_TMEM (ipc.c)
 void *kern_handle_get(uint32_t h, int kind);
 struct IpcSession;
@@ -385,15 +385,15 @@ uint64_t frame_step_cap_ns(void);                          // with the real-time
 double frame_step_limit_hz(void);                         // the frame rate the limit gives (overlay); 0 unknown
 double frame_step_match_hz(void);                         // the rate "match" gives on this monitor (menu)
 int64_t frame_step_world_us(void);                         // game time since the loaded save's first frame, -1 before
-                                                           // (DKB_FPS_LIMIT, live)
+                                                           // (GALAXY_FPS_LIMIT, live)
 uint64_t frame_step_ticks(void);                           // game time since the first present in 60 Hz ticks (input scripts)
-// In-launch A/B measurement: DKB_AB=<seconds> splits the world clock (frame_step_world_us) into blocks of that much
+// In-launch A/B measurement: GALAXY_AB=<seconds> splits the world clock (frame_step_world_us) into blocks of that much
 // game time in the order A B B A (repeated); rt_ab() is 1 in the B blocks, 0 in A blocks, before the world clock and
-// without DKB_AB. rt_knob(name, def) reads the switch
-// DKB_<name> once per call (def when unset): 0 off, 2 for "ab" (on in the B blocks only), 1 for anything else;
+// without GALAXY_AB. rt_knob(name, def) reads the switch
+// GALAXY_<name> once per call (def when unset): 0 off, 2 for "ab" (on in the B blocks only), 1 for anything else;
 // callers keep it and test it with RT_KNOB_ON. The perf line counts the B frames of its window (tools/ab_summary.py
-// compares the windows that are wholly A or wholly B). With DKB_AB set, the fps lines (frame_rate.c speed_report, every
-// 120 presents) are printed without DKB_TRACE=perf too, with their window's B frames and world clock, so an A/B can
+// compares the windows that are wholly A or wholly B). With GALAXY_AB set, the fps lines (frame_rate.c speed_report, every
+// 120 presents) are printed without GALAXY_TRACE=perf too, with their window's B frames and world clock, so an A/B can
 // run without the perf trace's own costs (its CPU-time reads around each write-watch query, for one).
 int rt_ab(void);
 int rt_knob(const char *name, const char *def);

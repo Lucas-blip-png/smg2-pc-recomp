@@ -1,6 +1,6 @@
 // --probe-aoc: mount the supplied add-on content next to the executable and read it back, so the reader is exercised on
 // the real pack without the game. Every sampled file's size is compared with the index and the whole file hashed; with
-// DKB_AOC_SOURCE=<romfs folder> (the folder tools/dkb_pack_romfs.py packed) the same bytes are read from the source and
+// GALAXY_AOC_SOURCE=<romfs folder> (the folder tools/dkb_pack_romfs.py packed) the same bytes are read from the source and
 // the two hashes compared, which is what says the pack holds the content rather than merely parsing.
 //
 // The index is parsed here rather than through aoc_romfs.c on purpose: the probe should not use the code it is checking
@@ -65,7 +65,7 @@ int probe_aoc(void) {
         return 1;
     }
 
-    const char *src = getenv("DKB_AOC_SOURCE");   // env, not cfg: this is probe-only, with no galaxy.ini row
+    const char *src = getenv("GALAXY_AOC_SOURCE");   // env, not cfg: this is probe-only, with no galaxy.ini row
     uint32_t rc = aoc_mount("probeaoc", index);
     if (rc) {
         printf("probe-aoc: FAIL: aoc_mount(%u) = %#x\n", index, rc);

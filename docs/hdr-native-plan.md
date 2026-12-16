@@ -93,12 +93,12 @@ What this means for the host:
 
 ## Step 3 and 4 results: go for route A
 
-Trace (`DKB_HDR_TRACE=1`, title screen, 3.2.0): the game polls `QueryDisplayHdrStatus` and `QueryDisplayHdrPaperWhite`
+Trace (`GALAXY_HDR_TRACE=1`, title screen, 3.2.0): the game polls `QueryDisplayHdrStatus` and `QueryDisplayHdrPaperWhite`
 several times a frame (callers `main+0x2037b8`, `main+0x2037d8`) and sends `SetLayerNextHdrContentGamutMetadata(layer,
 1)` and `SetLayerNextHdrToSdrToneMappingMetadata(layer, 0)` with them. So HDR is allowed (`+0x1ce` is set) without any
 further host answer. It calls no NVN colour-space or HDR metadata proc.
 
-Experiment (`DKB_HDR_NATIVE=1`: `enabled = 1`, peak = `hdr_peak_nits`, paper white = `hdr_game_nits`):
+Experiment (`GALAXY_HDR_NATIVE=1`: `enabled = 1`, peak = `hdr_peak_nits`, paper white = `hdr_game_nits`):
 
 - The window texture changes from RGBA8 sRGB to A2B10G10R10 (`present: window texture VkFormat 64`), at the window's
   size (3840x2160 on the test machine).
@@ -118,11 +118,11 @@ swapchain format without `BLIT_DST`) it goes back to its SDR picture instead of 
 `hdr_native` needs `hdr = 1` and game 3.2.0; on 1.0.0 it stays off, because 1.0.0's HDR mode has never been run.
 
 Fixed on the way: `HDR_TRACE` had no row in `cfg.c`'s settings table, so a run without the variable set stopped at
-start (`cfg: DKB_HDR_TRACE has no row in the settings table`), and later none in its section table.
+start (`cfg: GALAXY_HDR_TRACE has no row in the settings table`), and later none in its section table.
 
 ## Gameplay result: the game's HDR mode keeps its SDR tonemap
 
-Frame dumps from play (mining tunnel, 3.2.0, `DKB_HDR_NATIVE=1`, peak 1000, paper white 203):
+Frame dumps from play (mining tunnel, 3.2.0, `GALAXY_HDR_NATIVE=1`, peak 1000, paper white 203):
 
 - The lit scene is real HDR. The float targets of passes 37 to 65 (R11G11B10F) reach 30 to 60, with 0.1% of
   pixels above 2.
@@ -141,12 +141,12 @@ Frame dumps from play (mining tunnel, 3.2.0, `DKB_HDR_NATIVE=1`, peak 1000, pape
 So route A is done as far as it goes: it shows the console's HDR. More range needs route B at one place, the
 composite shader: keep its LUT grade for the SDR part and extend the curve above 1 towards `peak / paper white`
 (e.g. scale the graded colour by the ratio of an extended curve to `1 - exp(-x)` on luminance). The final pass needs
-no change. `DKB_SPV_OVERRIDE` (`vk_pipeline.c` `spv_override`) can carry a prototype before a proper rewrite in the
+no change. `GALAXY_SPV_OVERRIDE` (`vk_pipeline.c` `spv_override`) can carry a prototype before a proper rewrite in the
 runtime.
 
 ## Route B: why the game's curve stops at 1.36, and the prototype
 
-The composite's uniform block (`DKB_DUMP_UBO=1`) holds, in HDR mode, `c[4] = {4.92611, 0.65, 0.75, 0.5}`: the
+The composite's uniform block (`GALAXY_DUMP_UBO=1`) holds, in HDR mode, `c[4] = {4.92611, 0.65, 0.75, 0.5}`: the
 ceiling M is exactly peak / paper white (1000 / 203), the knee k 0.65, the shoulder power p 0.75 and a chroma
 exponent 0.5; `c[5].x` is 203. The SDR variant (another shader) has `c[4].x = 2.21675` (450 / 203).
 
@@ -156,13 +156,13 @@ from k at the knee to M at `Ys = 1`. But L comes from a per-channel logistic sta
 e0) n`, which never exceeds `(1 - e0) n = 2.54` with the dumped `c[1].z = 1`, `c[1].w = 0.5`. So Ys never exceeds
 `1 - exp(-2.54) = 0.921`, and the shoulder never exceeds 1.357, whatever M is. That is the 273-nit ceiling measured.
 
-Prototype (`DKB_SPV_OVERRIDE` of the final module `5ea7515d96755e19`, files under `build/hdr-proto/`, which stay
+Prototype (`GALAXY_SPV_OVERRIDE` of the final module `5ea7515d96755e19`, files under `build/hdr-proto/`, which stay
 there because they are derived from the game's shader): the same shoulder, run from k to that real maximum `top =
 1 - exp(-(1 - e0) n)` instead of to 1.0, and only the output luminance replaced; the chroma blend keeps the game's own
 luminance. Below the knee nothing changes. Predicted against the game: scene 1 -> 128 nits in both, 3 -> 340 (game 239),
 6 -> 811 (274), 10 and up -> about 1000 (276).
 
-Measured in play (mining tunnel, `DKB_HDR_NATIVE=1` with the override set, its log line present): maximum 975 nits (273 without
+Measured in play (mining tunnel, `GALAXY_HDR_NATIVE=1` with the override set, its log line present): maximum 975 nits (273 without
 it); median, p90 and p99.9 unchanged (3, 15 and 202 nits). Only 0.04% of that frame is above paper white, the
 highlights at the tunnel's end, so brighter scenes still need a look.
 
@@ -170,7 +170,7 @@ highlights at the tunnel's end, so brighter scenes still need a look.
 
 The edited shader cannot go into the repository (it is decompiled from the game), so `spirv_hdr_shoulder.c` makes the
 same change to the game's own SPIR-V when the module is created (`gfx_spirv.c` `hdr_shoulder`, before the NaN guard),
-whenever `hdr_native = 1`; the diagnostic `DKB_HDR_SHOULDER=0` keeps the game's curve (a user setting for that, `hdr_range = console`, was dropped: nobody would choose the 1.36x ceiling).
+whenever `hdr_native = 1`; the diagnostic `GALAXY_HDR_SHOULDER=0` keeps the game's curve (a user setting for that, `hdr_range = console`, was dropped: nobody would choose the 1.36x ceiling).
 
 - It finds the composite by structure: three colour output components stored as `FMin(FMax(0, FMul(x, Load Y)),
   U[m][4].x)` for one Function variable Y and one uniform block U, and `Load Ys >= U[m][4].y`. It computes `top` from
@@ -246,14 +246,14 @@ Every step keeps `hdr = 0` and today's `hdr = 1` unchanged. The new mode is its 
 |---|---|---|
 | 1 | Read how `refs/eglantine` answers the same `nn::vi` and NVN calls (`tools/fetch_refs.sh` recreates `refs/`). AGENTS.md makes it the default reference. Note where it only stubs. | A short note in this file: per call, what Eglantine does. |
 | 2 | Derive the enums and struct layouts from the `sdk` module: follow `nn::vi::QueryDisplayHdrStatus`, the four metadata setters, `nn::gs::sdk::SetNativeWindowColorSpace` and the `nvnWindow*Hdr*Metadata` procs in Ghidra or the `rea` tools. | A table of values and offsets here, each with the function it was read from. |
-| 3 | Log every HDR call with its arguments and return address, behind `DKB_TRACE` or an env variable: the `ov_gfx.c` overrides and the `nvn_api_nvn2.c` window procs. Run to gameplay with HDR still off. | The log shows which calls happen, when and how often. |
-| 4 | Experiment: behind an env variable, answer `QueryDisplayHdrStatus` with "on" and the format from step 2. Run with `DKB_DUMP=key` and `DKB_DUMP_SPV=1`. Read the dump: the window texture's format, the new passes, the arguments of the metadata calls. No presentation work yet; a wrong-looking picture is expected. | Go or no-go for route A, with the dump's pass list and the formats recorded here. On no-go, skip to step 10. |
+| 3 | Log every HDR call with its arguments and return address, behind `GALAXY_TRACE` or an env variable: the `ov_gfx.c` overrides and the `nvn_api_nvn2.c` window procs. Run to gameplay with HDR still off. | The log shows which calls happen, when and how often. |
+| 4 | Experiment: behind an env variable, answer `QueryDisplayHdrStatus` with "on" and the format from step 2. Run with `GALAXY_DUMP=key` and `GALAXY_DUMP_SPV=1`. Read the dump: the window texture's format, the new passes, the arguments of the metadata calls. No presentation work yet; a wrong-looking picture is expected. | Go or no-go for route A, with the dump's pass list and the formats recorded here. On no-go, skip to step 10. |
 | 5 | Fix what step 4 broke: HDR shader variants that fail to lower or translate, formats `vk_formats.c` lacks. One fix per bug, each with the translator's own checks (`tools/xlate_smoke.py`, `--probe-shader`). | The game runs in HDR mode without new log errors and the dumped passes look sane. |
 | 6 | Window state: keep the colour space and both metadata structs on the NVN window (`nvn_api_nvn2.c`, `nvn_obj.h`) and make the Get procs return them. Carry the colour space with the presented texture to `vk_present.c`. | `--probe-nvn-tex` and the selftest pass; a new probe case sets and reads the values back. |
 | 7 | Present variant in `vk_hdr.c` and `vk_present.c`: when the window texture is already HDR10, it must not go through the 8-bit `vk_hdr_mid` image. Decide where FSR, SMAA and `vk_color.c` grading run (they need a display-referred, roughly perceptual signal; PQ is close, linear is not) and write the shader that takes the result to the swapchain's PQ. The in-game menu keeps `hdr_ui.frag`. | With `hdr_native = 1` the swapchain shows the game's HDR frame; with FSR and SMAA on and off. |
 | 8 | Settings: map `hdr_game_nits` to the answer of `QueryDisplayHdrPaperWhite`, pass the display's peak to the game where step 2 found a place for it, send the game's content metadata to `vkSetHdrMetadataEXT`. Add the setting to `cfg.c`, the menu (`runtime/ui/menu.cpp`) and `galaxy.ini.example`. | Changing the nits in the menu changes the picture; the metadata in the log matches the game's. |
 | 9 | Checks without an HDR display: a script that reads a dumped PQ frame and reports the nits histogram, the peak and the share of pixels above paper white, for the same scene in SDR, inverse-tonemap and native mode. Then the fallbacks: no HDR10 surface format, Windows HDR switched off while running, `--shot` and the probes (`boot.c`, `vk_exec_probe.c` read 8-bit pixels), movies (`ov_movie.c`), 1.0.0 as well as 3.2.0, Linux. | The script's numbers show highlights above paper white in native mode only; every fallback ends in SDR with one log line. |
-| 10 | Route B, only after a no-go in step 4: find the tonemap pass with `DKB_DUMP`, match it by SPIR-V hash, redirect its input to a tonemapper of ours and compose the HUD apart. Write its own plan first. | A separate plan in this file. |
+| 10 | Route B, only after a no-go in step 4: find the tonemap pass with `GALAXY_DUMP`, match it by SPIR-V hash, redirect its input to a tonemapper of ours and compose the HUD apart. Write its own plan first. | A separate plan in this file. |
 | 11 | Docs: `docs/architecture.md` (the HDR entry), `galaxy.ini.example`, `docs/dkb-testing.md` and the devlog. Ask a tester with an HDR display for a photo and the `hdr:` log lines. | The docs describe both modes and which one is native. |
 
 Order and gates: 1, 2 and 3 are independent and can run in parallel. Step 4 is the decision point; do not start 6 to

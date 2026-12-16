@@ -3,9 +3,9 @@
 // arguments, on the guest main thread. Checks that each one matches a relocation of the loaded modules, then the
 // values: language, operation mode, notification messages, account, time round trips, controllers, codec state,
 // graphics records, the system events behind nfp and vi, the software keyboard with arguments built by the guest SDK
-// (answers from DKB_SWKBD_ANSWER, then the window pressed by DKB_SWKBD_TEST) and the shared fonts when
+// (answers from GALAXY_SWKBD_ANSWER, then the window pressed by GALAXY_SWKBD_TEST) and the shared fonts when
 // tools/extract_fonts.py has written them. The named fatal stubs, and the account UID of a second run, are checked in
-// child processes (this executable again, DKB_PROBE_SERVICES_CHILD=<case>).
+// child processes (this executable again, GALAXY_PROBE_SERVICES_CHILD=<case>).
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@
 #include "utf16.h"
 #include "ui_text.h"
 
-#define CHILD_ENV "DKB_PROBE_SERVICES_CHILD"
+#define CHILD_ENV "GALAXY_PROBE_SERVICES_CHILD"
 #define TRY_WAIT_SYSTEM_EVENT "_ZN2nn2os18TryWaitSystemEventEPNS0_15SystemEventTypeE"
 
 typedef struct { const char *key, *name; int fatal; uint64_t addr; int bound, calls; } Ov;
@@ -177,7 +177,7 @@ static const char *const observers[] = {"_ZN2nn2os21AllocateAddressRegionEPmm", 
 
 // Fatal stubs, each in its own child process: the case name, the override, what its FATAL line must say and an
 // environment variable the child runs with (the shared fonts: a font directory that does not exist).
-#define NO_FONTS "DKB_SHARED_FONTS=:probe-services:no-such-dir"
+#define NO_FONTS "GALAXY_SHARED_FONTS=:probe-services:no-such-dir"
 static const struct { const char *child, *key, *fatal, *env; } fatals[] = {
     {"opus", "codec.Decode", "FATAL: nn::codec::DecodeOpusInterleavedWithHardware"},
     {"font-address", "pl.GetSharedFontAddress", "FATAL: nn::pl::GetSharedFontAddress(0)", NO_FONTS},
@@ -250,8 +250,8 @@ static void set_live(const char *name, const char *value) {
 }
 
 static void probe_oe(void) {
-    char *keep_lang = cfg_get("DKB_LANG") ? strdup(cfg_get("DKB_LANG")) : NULL;
-    char *keep_locale = cfg_get("DKB_LOCALE") ? strdup(cfg_get("DKB_LOCALE")) : NULL;
+    char *keep_lang = cfg_get("GALAXY_LANG") ? strdup(cfg_get("GALAXY_LANG")) : NULL;
+    char *keep_locale = cfg_get("GALAXY_LOCALE") ? strdup(cfg_get("GALAXY_LOCALE")) : NULL;
     static const struct { const char *lang, *locale, *want; } cases[] = {
         {NULL, "en-US", "en-US"}, {NULL, "be-BY", "en-US"}, {NULL, "xx", "en-US"},     {NULL, "ja-JP", "ja"},
         {NULL, "fr-CA", "fr-CA"}, {NULL, "es-MX", "es-419"}, {NULL, "es_ES", "es"},     {NULL, "zh-Hant-TW", "zh-Hant"},
@@ -260,32 +260,32 @@ static void probe_oe(void) {
         {"zh-Hans", NULL, "zh-Hans"}, {"zh-Hant", NULL, "zh-Hant"}, {"xx-YY", "ja-JP", "ja"},
         {NULL, "th-TH", "th"}, {"th", NULL, "th"}, {"THth", NULL, "th"}};
     int bad = 0;
-    printf("oe: configured language (DKB_LANG=%s) is %s\n", keep_lang ? keep_lang : "", lang());
+    printf("oe: configured language (GALAXY_LANG=%s) is %s\n", keep_lang ? keep_lang : "", lang());
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
-        set_env("DKB_LANG", cases[i].lang);
-        set_env("DKB_LOCALE", cases[i].locale);
+        set_env("GALAXY_LANG", cases[i].lang);
+        set_env("GALAXY_LOCALE", cases[i].locale);
         const char *got = lang();
         const char *want = !strcmp(cases[i].want, "th") && strcmp(rt_game_target, "dkb458752") ? "en-US" : cases[i].want;
         if (strcmp(got, want)) {
             bad++;
-            printf("  FAIL: language for DKB_LANG=%s DKB_LOCALE=%s is %s, not %s\n", cases[i].lang ? cases[i].lang : "",
+            printf("  FAIL: language for GALAXY_LANG=%s GALAXY_LOCALE=%s is %s, not %s\n", cases[i].lang ? cases[i].lang : "",
                    cases[i].locale ? cases[i].locale : "", got, want);
         }
     }
-    set_env("DKB_LANG", NULL);
-    set_env("DKB_LOCALE", NULL);
+    set_env("GALAXY_LANG", NULL);
+    set_env("GALAXY_LOCALE", NULL);
     char sys[16];
     snprintf(sys, sizeof sys, "%s", lang());
-    set_env("DKB_LOCALE", "en-US");
+    set_env("GALAXY_LOCALE", "en-US");
     char def[16];
     snprintf(def, sizeof def, "%s", lang());
-    set_env("DKB_LANG", keep_lang);
-    set_env("DKB_LOCALE", keep_locale);
+    set_env("GALAXY_LANG", keep_lang);
+    set_env("GALAXY_LOCALE", keep_locale);
     free(keep_lang);
     free(keep_locale);
     checks++;
     failures += bad > 0;
-    printf("oe: language %s by default (en-US locale), %s for this user's locale; %d locale/DKB_LANG cases %s\n",
+    printf("oe: language %s by default (en-US locale), %s for this user's locale; %d locale/GALAXY_LANG cases %s\n",
            def, sys, (int)(sizeof cases / sizeof *cases), bad ? "FAILED" : "ok");
 
     CALL("oe.Initialize", 0);
@@ -363,7 +363,7 @@ static void probe_applet(void) {
     CHECK(CALL("prepo.RequestImmediateTransmission", 0) == 0, "RequestImmediateTransmission");
     CHECK(CALL("prepo.AddInternetConnectionStatus", U(report), U("a"), U("b"), U("c")) == 0,
           "AddInternetConnectionStatus");
-    cfg_set("DKB_AMIIBO", "");   // an amiibo set in galaxy.ini would give the reader a device (ov_nfp.c reader_on)
+    cfg_set("GALAXY_AMIIBO", "");   // an amiibo set in galaxy.ini would give the reader a device (ov_nfp.c reader_on)
     CHECK(CALL("nfp.Initialize", 0) == 0 && (uint32_t)CALL("nfp.GetState", 0) == 1, "nfp initialize");
     uint8_t handles[64];
     int32_t count = 7;
@@ -513,18 +513,18 @@ static void probe_feedback(uint32_t pid, uint32_t style) {
           "six-axis handle %#x", sh[0]);
     CHECK((int32_t)CALL("hid.GetVibrationDeviceHandles", U(dual), 2, U(&zero), 4) == 2 && dual[0] == 5 &&
           dual[1] == 0x10005, "Joy-Con pair vibration handles %#x %#x (SDK: 0x5 0x10005)", dual[0], dual[1]);
-    char *keep_r = cfg_get("DKB_RUMBLE") ? strdup(cfg_get("DKB_RUMBLE")) : NULL;
-    char *keep_m = cfg_get("DKB_MOTION") ? strdup(cfg_get("DKB_MOTION")) : NULL;
-    set_env("DKB_RUMBLE", "0");
-    set_env("DKB_MOTION", "0");
+    char *keep_r = cfg_get("GALAXY_RUMBLE") ? strdup(cfg_get("GALAXY_RUMBLE")) : NULL;
+    char *keep_m = cfg_get("GALAXY_MOTION") ? strdup(cfg_get("GALAXY_MOTION")) : NULL;
+    set_env("GALAXY_RUMBLE", "0");
+    set_env("GALAXY_MOTION", "0");
     uint32_t none[2] = {0xdead, 0xdead}, six_off[2] = {0};
     CHECK((int32_t)CALL("hid.GetVibrationDeviceHandles", U(none), 2, U(&pid), style) == 0 && none[0] == 0xdead,
-          "DKB_RUMBLE=0 still reports vibration handles");
-    // DKB_MOTION is live: the handle stays (the sensor reads at rest while it is 0)
+          "GALAXY_RUMBLE=0 still reports vibration handles");
+    // GALAXY_MOTION is live: the handle stays (the sensor reads at rest while it is 0)
     CHECK((int32_t)CALL("hid.GetSixAxisSensorHandles", U(six_off), 2, U(&pid), style) == 1 && six_off[0] == sh[0],
-          "DKB_MOTION=0 drops the six-axis handle %#x", six_off[0]);
-    set_env("DKB_RUMBLE", keep_r);
-    set_env("DKB_MOTION", keep_m);
+          "GALAXY_MOTION=0 drops the six-axis handle %#x", six_off[0]);
+    set_env("GALAXY_RUMBLE", keep_r);
+    set_env("GALAXY_MOTION", keep_m);
     free(keep_r);
     free(keep_m);
 
@@ -648,14 +648,14 @@ static void probe_feedback(uint32_t pid, uint32_t style) {
 
     // Drift at rest (gyro_auto_bias). Table noise is +-0.006 rad/s, a hand's +-0.03; drift is the yaw rate a
     // controller lying still reads, in rad/s, over the 10 s after the tracker had 10 s to learn.
-    char *keep_auto = cfg_get("DKB_GYRO_AUTO_BIAS") ? strdup(cfg_get("DKB_GYRO_AUTO_BIAS")) : NULL;
-    char *keep_cal = cfg_get("DKB_GYRO_CALIBRATION") ? strdup(cfg_get("DKB_GYRO_CALIBRATION")) : NULL;
-    set_live("DKB_GYRO_CALIBRATION", "1");
+    char *keep_auto = cfg_get("GALAXY_GYRO_AUTO_BIAS") ? strdup(cfg_get("GALAXY_GYRO_AUTO_BIAS")) : NULL;
+    char *keep_cal = cfg_get("GALAXY_GYRO_CALIBRATION") ? strdup(cfg_get("GALAXY_GYRO_CALIBRATION")) : NULL;
+    set_live("GALAXY_GYRO_CALIBRATION", "1");
     const double drift_b[3] = {0.02, -0.03, 0.05}, rev = 2 * M_PI;
     uint32_t seed = 1;
     double drift_rate[2];
     for (int on = 0; on < 2; on++) {
-        set_live("DKB_GYRO_AUTO_BIAS", on ? "1" : "0");
+        set_live("GALAXY_GYRO_AUTO_BIAS", on ? "1" : "0");
         MotionFusion *d = motion_new();
         uint64_t td = t;
         feed_for(d, down, drift_b, 0.006, &seed, 10, &td);
@@ -707,8 +707,8 @@ static void probe_feedback(uint32_t pid, uint32_t style) {
     printf("hid drift at rest: yaw %.5f rad/s off, %.5f on; after calibration %.5f, then %.5f; slow aim %.4f of 0.5 "
            "rad; levelled z %.5f, yaw %.5f rad/s\n",
            drift_rate[0], drift_rate[1], c_early, c_late, turned, up_1s, l_rate);
-    set_live("DKB_GYRO_AUTO_BIAS", keep_auto);
-    set_live("DKB_GYRO_CALIBRATION", keep_cal);
+    set_live("GALAXY_GYRO_AUTO_BIAS", keep_auto);
+    set_live("GALAXY_GYRO_CALIBRATION", keep_cal);
     free(keep_auto);
     free(keep_cal);
     printf("hid feedback: vibration handles %#x %#x, six-axis %#x, at rest when stopped; fusion quarter turn %.4f rev\n",
@@ -877,9 +877,9 @@ static void probe_swkbd(void) {
         arg[KB_UTF8] = (uint8_t)k->utf8;
         memcpy(arg + ARG_WORK, &w, 8), memcpy(arg + ARG_WORK_SIZE, &ws, 8);
         if (k->initial) rt_call(gc, initial, 2, U(arg), U(u16(k->initial)));
-        set_env(k->window ? "DKB_SWKBD_TEST" : "DKB_SWKBD_ANSWER", k->answer);
+        set_env(k->window ? "GALAXY_SWKBD_TEST" : "GALAXY_SWKBD_ANSWER", k->answer);
         uint32_t r = (uint32_t)CALL("swkbd.ShowKeyboard", U(str), U(arg));
-        set_env("DKB_SWKBD_TEST", NULL), set_env("DKB_SWKBD_ANSWER", NULL);
+        set_env("GALAXY_SWKBD_TEST", NULL), set_env("GALAXY_SWKBD_ANSWER", NULL);
         int ok = r == k->result && (k->utf8 ? !strcmp((const char *)out, k->want) : u16_is(out, k->want));
         checks++;
         if (!ok) bad++, printf("  FAIL: swkbd case %d (%s%s): result %#x\n", i, k->window ? "window " : "", k->answer, r);
@@ -1013,7 +1013,7 @@ static void probe_fonts(void) {
 }
 
 // The host catalog (ui_text.c): every menu id has its own English, Russian and Chinese text, the software keyboard
-// keeps its game-language rows, and menu_text follows DKB_MENU_LANG.
+// keeps its game-language rows, and menu_text follows GALAXY_MENU_LANG.
 static void probe_menu_text(void) {
     static const char *const langs[] = {"en", "ja", "fr", "de", "it", "es", "nl", "pt", "ru", "zh-Hans", "zh-Hant", "ko", "pt-BR"};
     for (int id = UI_MENU_FIRST; id <= UI_MENU_LAST_ID; id++) {
@@ -1045,17 +1045,17 @@ static void probe_menu_text(void) {
     CHECK(strstr(ui_text_in("zh-Hans", UI_MENU_OV_GAME_PCT), "%.0f%%") &&
           strstr(ui_text_in("zh-Hans", UI_MENU_OV_FMT_SIZE), "%u"), "a Chinese format lost its conversion");
     // menu_text follows the setting live
-    cfg_set("DKB_MENU_LANG", "ru");
+    cfg_set("GALAXY_MENU_LANG", "ru");
     CHECK(menu_text(UI_MENU_CONTINUE) == ui_text_in("ru", UI_MENU_CONTINUE), "menu_text ignores MENU_LANG=ru");
-    cfg_set("DKB_MENU_LANG", "en");
+    cfg_set("GALAXY_MENU_LANG", "en");
     CHECK(menu_text(UI_MENU_CONTINUE) == ui_text_in("en", UI_MENU_CONTINUE), "menu_text did not follow MENU_LANG=en");
-    cfg_set("DKB_MENU_LANG", "zh-Hans");
+    cfg_set("GALAXY_MENU_LANG", "zh-Hans");
     CHECK(menu_text(UI_MENU_CONTINUE) == ui_text_in("zh-Hans", UI_MENU_CONTINUE),
           "menu_text did not follow MENU_LANG=zh-Hans");
-    cfg_set("DKB_MENU_LANG", "pt-BR");
+    cfg_set("GALAXY_MENU_LANG", "pt-BR");
     CHECK(menu_text(UI_MENU_CONTINUE) == ui_text_in("pt-BR", UI_MENU_CONTINUE),
           "menu_text did not follow MENU_LANG=pt-BR");
-    cfg_set("DKB_MENU_LANG", "");
+    cfg_set("GALAXY_MENU_LANG", "");
     const char *sys = plat_ui_language();
     const char *auto_lang = !strncmp(sys, "ru", 2) ? "ru" : !strncmp(sys, "zh", 2) ? "zh-Hans"
                           : !strncmp(sys, "pt", 2) ? "pt-BR" : "en";
@@ -1081,7 +1081,7 @@ static void probe_main(Cpu *c) {
 }
 
 // ---- child processes
-// Runs this executable again with the same command line and DKB_PROBE_SERVICES_CHILD=<mode>; its stdout and stderr
+// Runs this executable again with the same command line and GALAXY_PROBE_SERVICES_CHILD=<mode>; its stdout and stderr
 // into out. Returns the exit code.
 static uint32_t run_child(const char *mode, const char *env, char *out, size_t cap) {
     char name[64] = "";

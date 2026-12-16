@@ -1,4 +1,4 @@
-"""Find slowdowns in game logs taken with DKB_TRACE=perf, say what held each one back, and compare groups of runs.
+"""Find slowdowns in game logs taken with GALAXY_TRACE=perf, say what held each one back, and compare groups of runs.
 
     python tools/perf_check.py build/dkb100/logs/galaxy.log
     python tools/perf_check.py run1.out run2.out --min-fps 50 --hitch-ms 100
@@ -21,11 +21,11 @@ each episode gets the cause most of its windows show, checked in this order:
 An episode is major when its mean interval passes 1.5 times the budget, it lasts --major-windows windows or more, or one
 of its frames takes a second or longer; otherwise it is minor (a short dip such as a streaming load at the same point of
 every run). Verdicts: SLOW with a major episode, HITCHY with minor ones only, OK without slow windows, "no data" when the
-log has no perf windows (the run did not get that far, or DKB_TRACE=perf was not set).
+log has no perf windows (the run did not get that far, or GALAXY_TRACE=perf was not set).
 
 Windows before --skip-world seconds of game time are left out (title screen and loading). A hitch is a window whose
 longest frame passed --hitch-ms; hitches are counted but do not change the verdict. Each cause comes with the tool that
-looks deeper (crit_path.py, prof_report.py, DKB_PERF_SLOW_GPU_MS). Standard library only.
+looks deeper (crit_path.py, prof_report.py, GALAXY_PERF_SLOW_GPU_MS). Standard library only.
 """
 import argparse
 import glob
@@ -49,17 +49,17 @@ SUMMARY = re.compile(r'frametime: (?P<what>60 s|exit): (?P<frames>\d+) frames in
                      r'fps, 1% low (?P<low>[\d.]+) fps')
 
 VIRTUAL_DISPLAY = re.compile(r'Bananza resolution: virtual display (\d+x\d+)')
-PRESENT_MODE = re.compile(r'gfx: present mode (\w+) \(DKB_VK_PRESENT=')
+PRESENT_MODE = re.compile(r'gfx: present mode (\w+) \(GALAXY_VK_PRESENT=')
 FRAME_LIMIT = re.compile(r'frame rate: (?:no limit|limit (?:(?P<fps>[1-9][0-9]*) fps\s*$|[^\n]*))')
 
 CAUSES = ('compile', 'texture', 'gpu', 'render-cpu', 'game-cpu')
 HINTS = {
     'compile': 'shader translation or pipeline builds: expected on a first run with a new translator; on a warm cache, '
                'look for shaders translated again (gfx_shader.c keys) or pipelines missing from pipeline-cache.bin',
-    'texture': 'texture uploads: rerun with DKB_TRACE=perf,gfx to see the frames and their uploads',
-    'gpu': 'GPU work: rerun with DKB_PERF_SLOW_GPU_MS=50 to log the slow replay parts, their stages and indirect arguments',
-    'render-cpu': 'the render thread itself: rerun with DKB_PROFILE=1 DKB_PROFILE_RENDER=1, then tools/prof_report.py',
-    'game-cpu': "the game's threads: rerun with DKB_CRIT=1, then tools/crit_path.py for each frame's critical path "
+    'texture': 'texture uploads: rerun with GALAXY_TRACE=perf,gfx to see the frames and their uploads',
+    'gpu': 'GPU work: rerun with GALAXY_PERF_SLOW_GPU_MS=50 to log the slow replay parts, their stages and indirect arguments',
+    'render-cpu': 'the render thread itself: rerun with GALAXY_PROFILE=1 GALAXY_PROFILE_RENDER=1, then tools/prof_report.py',
+    'game-cpu': "the game's threads: rerun with GALAXY_CRIT=1, then tools/crit_path.py for each frame's critical path "
                 '(running, waiting for a core, in a host call, or waiting on another thread)',
 }
 
@@ -207,7 +207,7 @@ def report(r, out):
             out(f'  {summary["what"]}: {summary["frames"]} frames in {summary["secs"]:.1f} s, '
                 f'{summary["fps"]:.1f} fps mean, {summary["low"]:.1f} fps 1% low')
         if not r['skipped']:
-            out('  use DKB_TRACE=perf in both runs for a per-window analysis')
+            out('  use GALAXY_TRACE=perf in both runs for a per-window analysis')
     for e in r['episodes']:
         world = '' if e['world'][0] is None else f', world {e["world"][0]:.1f}-{e["world"][1]:.1f} s'
         mix = ', '.join(f'{c} {n}' for c, n in e['causes'].items())

@@ -109,7 +109,7 @@ RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 # the folder carries every runtime source instead of libgalaxyrt.a.
 GAME = 'dkb'
 GAMES = {'dkb': dict(lifted=('smg2v131',), name='Galaxy-Setup')}
-DKB_TOOLS_FILES = ['dkb_pack_romfs.py']
+GALAXY_TOOLS_FILES = ['dkb_pack_romfs.py']
 
 PROBES = ['--probe-kernel', '--probe-vkexec', '--probe-nvn-tex', '--probe-shader']
 
@@ -433,7 +433,7 @@ def copy_tools(out):
     for f in TOOLS_FILES:
         (out / 'tools').mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
-    for f in DKB_TOOLS_FILES:
+    for f in GALAXY_TOOLS_FILES:
         shutil.copy2(ROOT / 'tools' / f, out / 'tools' / f)
     for d in TOOLS_DIRS:
         copy_tree(ROOT / 'tools' / d, out / 'tools' / d, lambda r: '__pycache__' in r or r.endswith('.md'))
@@ -558,7 +558,7 @@ def launcher_sources():
     """The launcher's sources and libraries: launcher.c and manifest.c (MIT), and fetch.c, adapted from Longshot and
     Project ReLink under the GPL-3.0-or-later (THIRD_PARTY_NOTICES.md), with the network and hash libraries."""
     folder = ROOT / 'installer' / 'launcher'
-    return ['-DDKB_LAUNCHER', folder / 'launcher.c', folder / 'manifest.c', folder / 'fetch.c',
+    return ['-DGALAXY_LAUNCHER', folder / 'launcher.c', folder / 'manifest.c', folder / 'fetch.c',
             '-lwinhttp', '-lbcrypt', '-lcomctl32']
 
 

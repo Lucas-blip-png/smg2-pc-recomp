@@ -212,22 +212,22 @@ static VkFormat g_vk_fmt;
 static float g_font_scale;        // the scale of the uploaded font atlas; 0 when none is uploaded
 static float g_style_scale;       // the scale the style was last sized for
 static ImGuiStyle g_base_style;   // the menu's style at 1080 lines
-static int g_theme = -1;          // the DKB_MENU_THEME g_base_style was made for: 1 galaxy, 0 classic, -1 none yet
+static int g_theme = -1;          // the GALAXY_MENU_THEME g_base_style was made for: 1 galaxy, 0 classic, -1 none yet
 static uint64_t g_last_ns;
 static uint64_t g_cost_ns, g_cost_frames;   // CPU time of layout and recording while open, logged per 600 frames
 
 // Sizes are tuned for 1080 lines and follow the window's height. Under 720 lines at 100% display scale they stay at the
 // 720 size; that floor grows with the window's DPI, so a small window on a 150% or 200% display (sizes are physical
-// pixels) still gets text as large as the display scale asks for. DKB_MENU_SCALE (percent, 100 by default, 120 in the
+// pixels) still gets text as large as the display scale asks for. GALAXY_MENU_SCALE (percent, 100 by default, 120 in the
 // handheld profiles, cfg.c PROFILES) scales the result; the menu window stays within the screen (layout_menu).
 static float menu_scale(uint32_t h) {
     float least = 720.0f * (float)gfx_window_dpi() / 96.0f;
-    int pct = cfg_int("DKB_MENU_SCALE");
+    int pct = cfg_int("GALAXY_MENU_SCALE");
     if (pct < 50 || pct > 200) pct = 100;
     return ((float)h >= least ? (float)h : least) / 1080.0f * (float)pct / 100.0f;
 }
 
-// DKB_MENU_THEME: "classic" the SavageWindRecomp colours (dark green panels, gold accents), anything else the galaxy
+// GALAXY_MENU_THEME: "classic" the SavageWindRecomp colours (dark green panels, gold accents), anything else the galaxy
 // look: night-blue panels with a lighter blue border, star gold for headings and the cursor, pale blue-white text, and
 // a violet line under the header strip and the selected tab. The rows' own colours are option_rows.cpp's palettes.
 static ImVec4 rgb(int r, int g, int b, float a = 1) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); }
@@ -452,10 +452,10 @@ extern "C" void menu_vk_release(void) {
 }
 
 // ---- test hooks
-// DKB_MENU_TEST=<frame>[:<frames per page>]: at that presented frame the menu opens on its first tab; each tab stays
-// <frames per page> frames (default 30) and its last frame's swapchain image goes to DKB_MENU_TEST_DIR (default: the
+// GALAXY_MENU_TEST=<frame>[:<frames per page>]: at that presented frame the menu opens on its first tab; each tab stays
+// <frames per page> frames (default 30) and its last frame's swapchain image goes to GALAXY_MENU_TEST_DIR (default: the
 // working directory) as menu-test-<frame>-<page>.png; after the last tab the menu closes.
-// DKB_MENU_TEST_SET=<frame>:<key>=<value>[,<key>=<value>...][;<frame>:...]: cfg_set of each key (DKB_ prefix
+// GALAXY_MENU_TEST_SET=<frame>:<key>=<value>[,<key>=<value>...][;<frame>:...]: cfg_set of each key (GALAXY_ prefix
 // optional) at that presented frame; changes live settings with no input, menu open or not. galaxy.ini is written only by
 // the pseudo-key SAVE=1 (cfg_save, as a row change does; a failed write shows the menu's save note).
 enum { TAB_DISPLAY, TAB_GAME, TAB_SOUND, TAB_CONTROLS, TAB_AMIIBO, TAB_MODS, TAB_MENU, TAB_ADVANCED, TAB_DEBUG, TAB_COUNT };
@@ -463,23 +463,23 @@ enum { TEST_PAGE_FRAMES = 30, TEST_SETS = 16 };
 struct TestSet { uint64_t frame; char key[64], value[64]; };
 static struct {
     int parsed;
-    uint64_t at;          // DKB_MENU_TEST frame; 0 none
+    uint64_t at;          // GALAXY_MENU_TEST frame; 0 none
     uint64_t per_page;
     uint64_t opened;      // the frame the hook opened the menu; 0 not yet
     int page;             // the tab being shot; -1 none
     TestSet sets[TEST_SETS];
-    int n_sets, next_set; // DKB_MENU_TEST_SET, in frame order
+    int n_sets, next_set; // GALAXY_MENU_TEST_SET, in frame order
 } g_test = {0, 0, 0, 0, -1, {}, 0, 0};
 
 static void test_parse(void) {
     g_test.parsed = 1;
-    if (const char *e = cfg_get("DKB_MENU_TEST")) {
+    if (const char *e = cfg_get("GALAXY_MENU_TEST")) {
         long long at = atoll(e), per = 0;
         if (const char *c = strchr(e, ':')) per = atoll(c + 1);
         g_test.at = at > 0 ? (uint64_t)at : 0;
         g_test.per_page = per > 0 ? (uint64_t)per : TEST_PAGE_FRAMES;
     }
-    const char *s = cfg_get("DKB_MENU_TEST_SET");
+    const char *s = cfg_get("GALAXY_MENU_TEST_SET");
     while (s && *s) {   // groups "<frame>:<key>=<value>,..." separated by ';'
         char *end;
         unsigned long long f = strtoull(s, &end, 10);
@@ -492,7 +492,7 @@ static void test_parse(void) {
                 TestSet &t = g_test.sets[g_test.n_sets++];
                 t.frame = f;
                 int kn = (int)(eq - s), vn = (int)(s + n - eq - 1);
-                snprintf(t.key, sizeof t.key, "%s%.*s", strncmp(s, "DKB_", 4) ? "DKB_" : "", kn, s);
+                snprintf(t.key, sizeof t.key, "%s%.*s", strncmp(s, "GALAXY_", 7) ? "GALAXY_" : "", kn, s);
                 snprintf(t.value, sizeof t.value, "%.*s", vn, eq + 1);
             }
             s += n;
@@ -510,7 +510,7 @@ static void test_apply_sets(uint64_t frame) {
     for (; g_test.next_set < g_test.n_sets && g_test.sets[g_test.next_set].frame <= frame; g_test.next_set++) {
         const TestSet &t = g_test.sets[g_test.next_set];
         rt_log("menu: test hook: frame %llu: %s=%s", (unsigned long long)frame, t.key, t.value);
-        if (!strcmp(t.key, "DKB_SAVE")) rt_log("menu: test hook: cfg_save %s", cfg_save() ? "wrote" : "failed");
+        if (!strcmp(t.key, "GALAXY_SAVE")) rt_log("menu: test hook: cfg_save %s", cfg_save() ? "wrote" : "failed");
         else cfg_set(t.key, t.value);
     }
 }
@@ -520,7 +520,7 @@ enum { MAX_GPUS = 8 };
 static char g_gpu_names[MAX_GPUS][VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
 static int g_gpu_n = -1;   // -1: not listed yet
 
-// The Vulkan devices in vkEnumeratePhysicalDevices order, which DKB_GPU_INDEX counts in (vk_device.c pick_device).
+// The Vulkan devices in vkEnumeratePhysicalDevices order, which GALAXY_GPU_INDEX counts in (vk_device.c pick_device).
 static void list_gpus(VkInstance inst) {
     if (g_gpu_n >= 0) return;
     if (!inst) {   // Metal: the one system GPU, so the row offers only Auto
@@ -547,7 +547,7 @@ static void row_window_size(void) {
     if (gfx_cfg_fullscreen()) opt_disable_next(UI_MENU_WINDOWED_ONLY);
     int sz[MAX_SIZES][2], n = 0, mw = 0, mh = 0, cw = 0, ch = 0;
     int have = gfx_window_monitor_size(&mw, &mh);
-    int cur_ok = sscanf(cfg_value("DKB_WINDOW_SIZE"), "%dx%d", &cw, &ch) == 2;
+    int cur_ok = sscanf(cfg_value("GALAXY_WINDOW_SIZE"), "%dx%d", &cw, &ch) == 2;
     bool listed = false;
     for (size_t i = 0; i < sizeof kSizes / sizeof *kSizes; i++) {
         int w = kSizes[i][0], h = kSizes[i][1];
@@ -570,7 +570,7 @@ static void row_window_size(void) {
         pv[i] = vals[i];
         pn[i] = shown[i];
     }
-    opt_choice_list("DKB_WINDOW_SIZE", UI_MENU_WINDOW_SIZE, pv, pn, n, UI_MENU_WINDOW_SIZE_DESC);
+    opt_choice_list("GALAXY_WINDOW_SIZE", UI_MENU_WINDOW_SIZE, pv, pn, n, UI_MENU_WINDOW_SIZE_DESC);
 }
 
 static void row_gpu(void) {
@@ -583,7 +583,7 @@ static void row_gpu(void) {
         vals[i + 1] = idx[i];
         names[i + 1] = g_gpu_names[i];
     }
-    opt_choice_list("DKB_GPU_INDEX", UI_MENU_GPU, vals, names, g_gpu_n + 1, UI_MENU_GPU_DESC);
+    opt_choice_list("GALAXY_GPU_INDEX", UI_MENU_GPU, vals, names, g_gpu_n + 1, UI_MENU_GPU_DESC);
 }
 
 // The game language: one entry per language offered (a Switch code that names it), each under its own name. Polish
@@ -603,7 +603,7 @@ static void row_game_lang(void) {
     const char *vals[MAXN], *names[MAXN];
     vals[0] = "";
     names[0] = menu_text(UI_MENU_GAME_LANG_AUTO);
-    const char *now = cfg_value("DKB_LANG");
+    const char *now = cfg_value("GALAXY_LANG");
     int cur = *now ? -1 : 0;
     int n = 1;
     for (size_t k = 0; k < sizeof langs / sizeof *langs; k++) {
@@ -616,10 +616,10 @@ static void row_game_lang(void) {
     // A code without a row of its own (zh-CN, an old en-GB set before the regional rows) shows as its language's row.
     for (int k = 1; *now && cur < 0 && k < n; k++)
         if (!strcmp(ui_text_lang(now), ui_text_lang(vals[k]))) cur = k;
-    opt_choice_list("DKB_LANG", UI_MENU_GAME_LANG, vals, names, n, UI_MENU_GAME_LANG_DESC, cur);
+    opt_choice_list("GALAXY_LANG", UI_MENU_GAME_LANG, vals, names, n, UI_MENU_GAME_LANG_DESC, cur);
 }
 
-// The menu's name of a DKB_VK_PRESENT mode (gfx_window_present_mode); NULL for another.
+// The menu's name of a GALAXY_VK_PRESENT mode (gfx_window_present_mode); NULL for another.
 static const char *present_name(const char *mode) {
     static const struct { const char *mode; UiTextId name; } names[] = {
         {"mailbox", UI_MENU_PRESENT_MAILBOX}, {"fifo", UI_MENU_PRESENT_VSYNC}, {"immediate", UI_MENU_PRESENT_IMMEDIATE},
@@ -629,22 +629,22 @@ static const char *present_name(const char *mode) {
     return nullptr;
 }
 
-// DKB_FULLSCREEN follows the row, so the older key and the profiles that set it stay true to the window.
+// GALAXY_FULLSCREEN follows the row, so the older key and the profiles that set it stay true to the window.
 static void row_window_mode(void) {
     static const char *const vals[] = {"windowed", "borderless", "fullscreen"};
     const char *names[] = {menu_text(UI_MENU_WINDOW_MODE_WINDOWED), menu_text(UI_MENU_WINDOW_MODE_BORDERLESS),
                            menu_text(UI_MENU_WINDOW_MODE_FULLSCREEN)};
-    if (opt_choice_list("DKB_WINDOW_MODE", UI_MENU_WINDOW_MODE, vals, names, 3, UI_MENU_WINDOW_MODE_DESC,
+    if (opt_choice_list("GALAXY_WINDOW_MODE", UI_MENU_WINDOW_MODE, vals, names, 3, UI_MENU_WINDOW_MODE_DESC,
                         gfx_cfg_window_mode()))
-        cfg_set("DKB_FULLSCREEN", gfx_cfg_window_mode() ? "1" : "0");   // the save is already scheduled
+        cfg_set("GALAXY_FULLSCREEN", gfx_cfg_window_mode() ? "1" : "0");   // the save is already scheduled
 }
 
 static void rows_display_output(void) {
     static const UiTextId aspect[] = {UI_MENU_ASPECT_FIT, UI_MENU_ASPECT_STRETCH};
-    opt_choice("DKB_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
+    opt_choice("GALAXY_ASPECT", UI_MENU_ASPECT, aspect, 2, UI_MENU_ASPECT_DESC);
     static const UiTextId perf[] = {UI_MENU_PERF_OFF, UI_MENU_PERF_FPS, UI_MENU_PERF_FULL,
                                      UI_MENU_PERF_BREAKDOWN, UI_MENU_PERF_COUNTER};
-    opt_choice("DKB_PERF_OVERLAY", UI_MENU_PERF_OVERLAY, perf, 5, UI_MENU_PERF_OVERLAY_DESC);
+    opt_choice("GALAXY_PERF_OVERLAY", UI_MENU_PERF_OVERLAY, perf, 5, UI_MENU_PERF_OVERLAY_DESC);
     row_gpu();
 }
 
@@ -694,7 +694,7 @@ static void rows_amiibo(void) {
     }
     if (!nf) return;
     char folder_buf[1024];   // a copy: the list ov_nfp_folders returned is rebuilt by the next library scan
-    snprintf(folder_buf, sizeof folder_buf, "%s", cfg_value("DKB_AMIIBO_FOLDER"));
+    snprintf(folder_buf, sizeof folder_buf, "%s", cfg_value("GALAXY_AMIIBO_FOLDER"));
     const char *folder = folder_buf;
     int cur = -1;
     for (int i = 0; i < nf; i++) {
@@ -703,10 +703,10 @@ static void rows_amiibo(void) {
     }
     if (cur < 0) cur = 0, snprintf(folder_buf, sizeof folder_buf, "%s", folders[0]);   // the folder went, or none was chosen yet: the first one
     // "" writes the key unset, which stands for the top folder; the others are written as they are
-    if (nf > 1) opt_choice_list("DKB_AMIIBO_FOLDER", UI_MENU_AMIIBO_FOLDER, folders, fnames, nf, UI_MENU_AMIIBO_FOLDER_DESC, cur);
+    if (nf > 1) opt_choice_list("GALAXY_AMIIBO_FOLDER", UI_MENU_AMIIBO_FOLDER, folders, fnames, nf, UI_MENU_AMIIBO_FOLDER_DESC, cur);
     paths[0] = "", names[0] = menu_text(UI_MENU_AMIIBO_NONE);
     int nt = ov_nfp_tags(folder, paths + 1, names + 1, MAXT) + 1;
-    const char *now = cfg_value("DKB_AMIIBO");
+    const char *now = cfg_value("GALAXY_AMIIBO");
     int at = *now ? -1 : 0;
     for (int i = 1; i < nt && at < 0; i++)
         if (!strcmp(paths[i], now)) at = i;
@@ -716,7 +716,7 @@ static void rows_amiibo(void) {
             if (*p == '/' || *p == '\\') base = p + 1;
         paths[nt] = now, names[nt] = base, at = nt++;
     }
-    opt_choice_list("DKB_AMIIBO", UI_MENU_AMIIBO, paths, names, nt, UI_MENU_AMIIBO_DESC, at);
+    opt_choice_list("GALAXY_AMIIBO", UI_MENU_AMIIBO, paths, names, nt, UI_MENU_AMIIBO_DESC, at);
 }
 
 static void tab_amiibo(float scale) {
@@ -729,24 +729,24 @@ static void tab_game(float scale) {
     opt_begin("##game", scale);
     row_game_lang();
     static const UiTextId mode[] = {UI_MENU_MODE_DOCKED, UI_MENU_MODE_HANDHELD};
-    opt_choice("DKB_OPERATION_MODE", UI_MENU_OPERATION_MODE, mode, 2, UI_MENU_OPERATION_MODE_DESC);
-    opt_toggle("DKB_ASSUME_FOCUS", UI_MENU_ASSUME_FOCUS, UI_MENU_ASSUME_FOCUS_DESC);
+    opt_choice("GALAXY_OPERATION_MODE", UI_MENU_OPERATION_MODE, mode, 2, UI_MENU_OPERATION_MODE_DESC);
+    opt_toggle("GALAXY_ASSUME_FOCUS", UI_MENU_ASSUME_FOCUS, UI_MENU_ASSUME_FOCUS_DESC);
     opt_end();
 }
 
 static void tab_sound(float scale) {
     opt_begin("##sound", scale);
-    opt_slider("DKB_VOLUME", UI_MENU_VOLUME, 0, 100, UI_MENU_VOLUME_DESC, 5, "%.0f %%");
-    opt_slider("DKB_MUSIC_VOLUME", UI_MENU_MUSIC_VOLUME, 0, 100, UI_MENU_MUSIC_VOLUME_DESC, 5, "%.0f %%");   // audio_mixer.c music_mix
+    opt_slider("GALAXY_VOLUME", UI_MENU_VOLUME, 0, 100, UI_MENU_VOLUME_DESC, 5, "%.0f %%");
+    opt_slider("GALAXY_MUSIC_VOLUME", UI_MENU_MUSIC_VOLUME, 0, 100, UI_MENU_MUSIC_VOLUME_DESC, 5, "%.0f %%");   // audio_mixer.c music_mix
     static const UiTextId channels[] = {UI_MENU_CHANNELS_AUTO, UI_MENU_CHANNELS_STEREO, UI_MENU_CHANNELS_51};
-    opt_choice("DKB_AUDIO_CHANNELS", UI_MENU_AUDIO_CHANNELS, channels, 3, UI_MENU_AUDIO_CHANNELS_DESC);
+    opt_choice("GALAXY_AUDIO_CHANNELS", UI_MENU_AUDIO_CHANNELS, channels, 3, UI_MENU_AUDIO_CHANNELS_DESC);
     opt_end();
 }
 
 // Automatic shows the active mapping.
 static const char *pad_layout_note(void) {
     int got = input_pad_layout();
-    if (got < 0 || strcmp(cfg_value("DKB_PAD_LAYOUT"), "auto")) return nullptr;
+    if (got < 0 || strcmp(cfg_value("GALAXY_PAD_LAYOUT"), "auto")) return nullptr;
     static char note[96];
     snprintf(note, sizeof note, menu_text(UI_MENU_PAD_LAYOUT_IN_USE),
              menu_text(got == PAD_LAYOUT_XBOX ? UI_MENU_PAD_LAYOUT_XBOX : UI_MENU_PAD_LAYOUT_NINTENDO));
@@ -777,8 +777,8 @@ static void row_controller_device(bool player2) {
     char (*display)[256] = (char (*)[256])calloc((size_t)(count + 1), 256);
     if (!values || !names || !display) { free(values); free(names); free(display); return; }
     values[0] = "auto"; names[0] = menu_text(UI_MENU_AUTO);
-    const bool coop = cfg_bool("DKB_COOP");
-    const char *key = player2 ? "DKB_PAD2_DEVICE" : coop ? "DKB_COOP_PAD_DEVICE" : "DKB_PAD_DEVICE";
+    const bool coop = cfg_bool("GALAXY_COOP");
+    const char *key = player2 ? "GALAXY_PAD2_DEVICE" : coop ? "GALAXY_COOP_PAD_DEVICE" : "GALAXY_PAD_DEVICE";
     const char *preferred = cfg_value(key);
     InputPadInfo info;
     const int connected = input_pad_info(&info);
@@ -828,18 +828,18 @@ static void row_controller_device(bool player2) {
 static void rows_controller_layout(void) {
     static const char *const layouts[] = {"nintendo", "xbox"};
     const char *layout_names[] = {menu_text(UI_MENU_PAD_LAYOUT_NINTENDO), menu_text(UI_MENU_PAD_LAYOUT_XBOX)};
-    opt_choice_list("DKB_PAD_LAYOUT", UI_MENU_PAD_LAYOUT, layouts, layout_names, 2, UI_MENU_DKB_PAD_LAYOUT_DESC, -1,
+    opt_choice_list("GALAXY_PAD_LAYOUT", UI_MENU_PAD_LAYOUT, layouts, layout_names, 2, UI_MENU_GALAXY_PAD_LAYOUT_DESC, -1,
                     pad_layout_note(), nullptr, menu_text(UI_MENU_AUTO));
 }
 
 static void rows_controller(void) {
     row_controller_device(false);
-    opt_toggle("DKB_COOP", UI_MENU_COOP, UI_MENU_COOP_DESC);
+    opt_toggle("GALAXY_COOP", UI_MENU_COOP, UI_MENU_COOP_DESC);
     row_controller_device(true);
     rows_controller_layout();
-    opt_toggle("DKB_MOTION", UI_MENU_MOTION, UI_MENU_MOTION_DESC);
+    opt_toggle("GALAXY_MOTION", UI_MENU_MOTION, UI_MENU_MOTION_DESC);
     // Gyro bias calibration, from TotK Recomp's menu.cpp at 889da4e (pull request #1197, MIT)
-    opt_toggle("DKB_GYRO_CALIBRATION", UI_MENU_GYRO_CALIBRATION, UI_MENU_GYRO_CALIBRATION_DESC);
+    opt_toggle("GALAXY_GYRO_CALIBRATION", UI_MENU_GYRO_CALIBRATION, UI_MENU_GYRO_CALIBRATION_DESC);
     if (input_gyro_calibration_enabled()) {
         // The row exists only while the switch is on: with the bias not applied there is nothing to calibrate and no
         // state to show.
@@ -857,29 +857,29 @@ static void rows_controller(void) {
         if (opt_button("##gyro_calib", UI_MENU_GYRO_CALIBRATE, UI_MENU_GYRO_CALIBRATE_DESC, status))
             input_motion_calibrate();
     }
-    opt_toggle("DKB_GYRO_AUTO_BIAS", UI_MENU_GYRO_AUTO_BIAS, UI_MENU_GYRO_AUTO_BIAS_DESC);
-    opt_slider("DKB_RUMBLE_STRENGTH", UI_MENU_RUMBLE_STRENGTH, 0, 300, UI_MENU_RUMBLE_STRENGTH_DESC, 10, "%.0f %%");
-    opt_slider("DKB_RUMBLE_CURVE", UI_MENU_RUMBLE_CURVE, 0.2f, 1.5f, UI_MENU_RUMBLE_CURVE_DESC, 0.05f, "%.2f");
-    opt_toggle("DKB_RUMBLE_TRIGGERS", UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC);
+    opt_toggle("GALAXY_GYRO_AUTO_BIAS", UI_MENU_GYRO_AUTO_BIAS, UI_MENU_GYRO_AUTO_BIAS_DESC);
+    opt_slider("GALAXY_RUMBLE_STRENGTH", UI_MENU_RUMBLE_STRENGTH, 0, 300, UI_MENU_RUMBLE_STRENGTH_DESC, 10, "%.0f %%");
+    opt_slider("GALAXY_RUMBLE_CURVE", UI_MENU_RUMBLE_CURVE, 0.2f, 1.5f, UI_MENU_RUMBLE_CURVE_DESC, 0.05f, "%.2f");
+    opt_toggle("GALAXY_RUMBLE_TRIGGERS", UI_MENU_RUMBLE_TRIGGERS, UI_MENU_RUMBLE_TRIGGERS_DESC);
 #if defined(_WIN32) || defined(__linux__)
     {   // input.c loads the RenHDrum library once at startup (input_init), so the change applies at the next start
         static const UiTextId names[] = {UI_MENU_AUTO, UI_MENU_OFF};
-        opt_choice("DKB_RENHDRUM", UI_MENU_RENHDRUM, names, 2, UI_MENU_RENHDRUM_DESC);
-        if (strcmp(cfg_value("DKB_RENHDRUM"), "off") != 0)
-            opt_slider("DKB_RENHDRUM_SPEAKER", UI_MENU_RENHDRUM_SPEAKER, 0, 100, UI_MENU_RENHDRUM_SPEAKER_DESC, 5,
+        opt_choice("GALAXY_RENHDRUM", UI_MENU_RENHDRUM, names, 2, UI_MENU_RENHDRUM_DESC);
+        if (strcmp(cfg_value("GALAXY_RENHDRUM"), "off") != 0)
+            opt_slider("GALAXY_RENHDRUM_SPEAKER", UI_MENU_RENHDRUM_SPEAKER, 0, 100, UI_MENU_RENHDRUM_SPEAKER_DESC, 5,
                        "%.0f %%");
     }
 #endif
-    opt_toggle("DKB_SWITCH2", UI_MENU_SWITCH2, UI_MENU_SWITCH2_DESC);   // switch2.c, at the next start
+    opt_toggle("GALAXY_SWITCH2", UI_MENU_SWITCH2, UI_MENU_SWITCH2_DESC);   // switch2.c, at the next start
     {   // input.c sets SDL_HINT_HIDAPI_LIBUSB before SDL_Init(SDL_INIT_GAMEPAD), so it applies at the next start
         static const UiTextId names[] = {UI_MENU_AUTO, UI_MENU_ON, UI_MENU_OFF};
-        opt_choice("DKB_PAD_LIBUSB", UI_MENU_PAD_LIBUSB, names, 3, UI_MENU_PAD_LIBUSB_DESC);
+        opt_choice("GALAXY_PAD_LIBUSB", UI_MENU_PAD_LIBUSB, names, 3, UI_MENU_PAD_LIBUSB_DESC);
     }
-    opt_slider("DKB_STICK_DEADZONE", UI_MENU_STICK_DEADZONE, 0, 50, UI_MENU_STICK_DEADZONE_DESC, 1, "%.0f %%");
-    opt_slider("DKB_TRIGGER_THRESHOLD", UI_MENU_TRIGGER_THRESHOLD, 5, 95, UI_MENU_TRIGGER_THRESHOLD_DESC, 1, "%.0f %%");
-    opt_toggle("DKB_PAD_SHORTCUTS", UI_MENU_PAD_SHORTCUTS, UI_MENU_PAD_SHORTCUTS_DESC);
-    opt_toggle("DKB_PAD_FULLSCREEN_HOLD", UI_MENU_PAD_FULLSCREEN_HOLD, UI_MENU_PAD_FULLSCREEN_HOLD_DESC);
-    opt_toggle("DKB_PAD_BACKGROUND", UI_MENU_PAD_BACKGROUND, UI_MENU_PAD_BACKGROUND_DESC);
+    opt_slider("GALAXY_STICK_DEADZONE", UI_MENU_STICK_DEADZONE, 0, 50, UI_MENU_STICK_DEADZONE_DESC, 1, "%.0f %%");
+    opt_slider("GALAXY_TRIGGER_THRESHOLD", UI_MENU_TRIGGER_THRESHOLD, 5, 95, UI_MENU_TRIGGER_THRESHOLD_DESC, 1, "%.0f %%");
+    opt_toggle("GALAXY_PAD_SHORTCUTS", UI_MENU_PAD_SHORTCUTS, UI_MENU_PAD_SHORTCUTS_DESC);
+    opt_toggle("GALAXY_PAD_FULLSCREEN_HOLD", UI_MENU_PAD_FULLSCREEN_HOLD, UI_MENU_PAD_FULLSCREEN_HOLD_DESC);
+    opt_toggle("GALAXY_PAD_BACKGROUND", UI_MENU_PAD_BACKGROUND, UI_MENU_PAD_BACKGROUND_DESC);
 }
 
 static void tab_controls(float scale) {
@@ -896,8 +896,8 @@ static void tab_controls(float scale) {
         }
         if (ImGui::BeginTabItem(mouse_keys)) {
             opt_begin("##mouse_keyboard_settings", scale);
-            opt_toggle("DKB_MOUSE_CAMERA", UI_MENU_MOUSE_CAMERA, UI_MENU_MOUSE_CAMERA_DESC);
-            opt_slider("DKB_MOUSE_SENS", UI_MENU_MOUSE_SENS, 0, 10, UI_MENU_MOUSE_SENS_DESC, 0.1f, "%.1f");
+            opt_toggle("GALAXY_MOUSE_CAMERA", UI_MENU_MOUSE_CAMERA, UI_MENU_MOUSE_CAMERA_DESC);
+            opt_slider("GALAXY_MOUSE_SENS", UI_MENU_MOUSE_SENS, 0, 10, UI_MENU_MOUSE_SENS_DESC, 0.1f, "%.1f");
             binds_rows(scale, false);
             opt_end();
             ImGui::EndTabItem();
@@ -912,10 +912,10 @@ static void tab_menu(float scale) {
     static const UiTextId langs[] = {UI_MENU_MENU_LANG_AUTO, UI_MENU_LANGNAME_EN, UI_MENU_LANGNAME_RU,
                                      UI_MENU_LANGNAME_ZH_HANS,
                                      UI_MENU_LANGNAME_PT_BR};
-    opt_choice("DKB_MENU_LANG", UI_MENU_MENU_LANG, langs, 5, UI_MENU_MENU_LANG_DESC);
+    opt_choice("GALAXY_MENU_LANG", UI_MENU_MENU_LANG, langs, 5, UI_MENU_MENU_LANG_DESC);
     static const UiTextId themes[] = {UI_MENU_THEME_GALAXY, UI_MENU_THEME_CLASSIC};
-    opt_choice("DKB_MENU_THEME", UI_MENU_THEME, themes, 2, UI_MENU_THEME_DESC);
-    opt_toggle("DKB_MENU_HINT", UI_MENU_HINT, UI_MENU_HINT_DESC);
+    opt_choice("GALAXY_MENU_THEME", UI_MENU_THEME, themes, 2, UI_MENU_THEME_DESC);
+    opt_toggle("GALAXY_MENU_HINT", UI_MENU_HINT, UI_MENU_HINT_DESC);
     opt_end();
 }
 
@@ -969,21 +969,21 @@ static void tab_advanced(float scale) {
 
     opt_group(UI_MENU_GROUP_SCHED);
     static const UiTextId preempt[] = {UI_MENU_PREEMPT_OFF, UI_MENU_PREEMPT_ON, UI_MENU_PREEMPT_INHERIT};   // 0|1|2
-    opt_choice("DKB_ASYNC_PREEMPT", UI_MENU_ASYNC_PREEMPT, preempt, 3, UI_MENU_ASYNC_PREEMPT_DESC);
-    opt_toggle("DKB_TIMER_1MS", UI_MENU_TIMER_1MS, UI_MENU_TIMER_1MS_DESC);
+    opt_choice("GALAXY_ASYNC_PREEMPT", UI_MENU_ASYNC_PREEMPT, preempt, 3, UI_MENU_ASYNC_PREEMPT_DESC);
+    opt_toggle("GALAXY_TIMER_1MS", UI_MENU_TIMER_1MS, UI_MENU_TIMER_1MS_DESC);
 
     opt_group(UI_MENU_GROUP_VULKAN);
-    if (!validation_layer_present() && !cfg_bool("DKB_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
-    opt_toggle("DKB_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
+    if (!validation_layer_present() && !cfg_bool("GALAXY_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
+    opt_toggle("GALAXY_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
 
     opt_group(UI_MENU_GROUP_DIAG);
-    row_set_or_not("DKB_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
+    row_set_or_not("GALAXY_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
     static char rec_path[600];   // the recording goes beside the log
     if (!rec_path[0]) {
         char dir[512];
         snprintf(rec_path, sizeof rec_path, "%s/input-record.txt", sysinfo_log_folder(dir, sizeof dir) ? dir : ".");
     }
-    row_set_or_not("DKB_INPUT_RECORD", UI_MENU_INPUT_RECORD, UI_MENU_INPUT_RECORD_DESC, rec_path);
+    row_set_or_not("GALAXY_INPUT_RECORD", UI_MENU_INPUT_RECORD, UI_MENU_INPUT_RECORD_DESC, rec_path);
     if (opt_button("##open_log", UI_MENU_OPEN_LOG, UI_MENU_OPEN_LOG_DESC, action_value(log_note, UI_MENU_OPEN_LOG))) {
         char dir[512];
         bool ok = sysinfo_log_folder(dir, sizeof dir) && open_folder(dir);
@@ -1158,7 +1158,7 @@ static void mods_write(int flip, int swap_with) {
         snprintf(order + strlen(order), sizeof order - strlen(order), "%s%s", *order ? "," : "", m.folder);
         if (!on) snprintf(off + strlen(off), sizeof off - strlen(off), "%s%s", *off ? "," : "", m.folder);
     }
-    const char *keys[2] = {"DKB_MODS_ORDER", "DKB_MODS_DISABLED"}, *vals[2] = {order, off};
+    const char *keys[2] = {"GALAXY_MODS_ORDER", "GALAXY_MODS_DISABLED"}, *vals[2] = {order, off};
     for (int k = 0; k < 2; k++) {
         if (*vals[k]) cfg_set(keys[k], vals[k]);
         else cfg_reset(&keys[k], 1);
@@ -1214,8 +1214,8 @@ static const UiTextId kTabNames[TAB_COUNT] = {UI_MENU_TAB_DISPLAY, UI_MENU_TAB_G
                                               UI_MENU_TAB_ADVANCED, UI_MENU_TAB_DEBUG};
 static void tab_debug(float scale, const MenuTarget &target);
 static void debug_perf_release(bool shown);
-// The Debug tab is the last one and exists only with debug_menu = 1 (DKB_DEBUG_MENU).
-static int tab_count(void) { return cfg_bool("DKB_DEBUG_MENU") ? TAB_COUNT : TAB_COUNT - 1; }
+// The Debug tab is the last one and exists only with debug_menu = 1 (GALAXY_DEBUG_MENU).
+static int tab_count(void) { return cfg_bool("GALAXY_DEBUG_MENU") ? TAB_COUNT : TAB_COUNT - 1; }
 static int g_tab;               // the tab shown
 static int g_tab_request = -1;  // select this tab at the next layout; -1 none
 static int g_focus_page = -1;   // this tab's first row takes the cursor once it is shown; -1 none
@@ -1314,7 +1314,7 @@ static void layout_menu(const MenuTarget &target, float scale, bool had_popup) {
 
 static int g_save_pending;   // a changed setting still waits for its write to galaxy.ini (opt_save_tick)
 
-// ---- the performance overlay (DKB_PERF_OVERLAY), in the top right corner. "fps": the frame rate over the presents of
+// ---- the performance overlay (GALAXY_PERF_OVERLAY), in the top right corner. "fps": the frame rate over the presents of
 // the last half second. "full": a panel of perfmon.c's numbers, in the style of SavageWindRecomp's perf_overlay_draw
 // (menu.mm): the machine's load and temperatures, the frame rate and frame times with a graph, the render thread's waits.
 // "breakdown": the full panel with each frame's parts stacked in the graph's columns (perfmon.h PERF_PART_*), and a
@@ -1335,7 +1335,7 @@ static int perf_mode_of(const char *s) {
 
 extern "C" void menu_perf_cycle(void) {
     static const char *const modes[] = {"off", "fps", "full", "breakdown", "counter"};
-    cfg_set("DKB_PERF_OVERLAY", modes[(perf_mode_of(cfg_value("DKB_PERF_OVERLAY")) + 1) % 5]);
+    cfg_set("GALAXY_PERF_OVERLAY", modes[(perf_mode_of(cfg_value("GALAXY_PERF_OVERLAY")) + 1) % 5]);
     g_perf_save.store(1);
 }
 
@@ -1370,10 +1370,10 @@ static void perf_gpu_once(const MenuTarget *t) {
 }
 
 static void perf_tick(uint64_t now, const MenuTarget *t) {
-    debug_perf_release(g_open.load(std::memory_order_relaxed) && g_tab == TAB_DEBUG && cfg_bool("DKB_DEBUG_MENU"));
+    debug_perf_release(g_open.load(std::memory_order_relaxed) && g_tab == TAB_DEBUG && cfg_bool("GALAXY_DEBUG_MENU"));
     if (cfg_version() != g_perf_ver) {
         g_perf_ver = cfg_version();
-        int m = perf_mode_of(cfg_value("DKB_PERF_OVERLAY"));
+        int m = perf_mode_of(cfg_value("GALAXY_PERF_OVERLAY"));
         if (m != g_perf_mode) {
             g_perf_last_ns = 0, g_perf_text[0] = 0;
             if (m == 2 || m == 3) perf_gpu_once(t);
@@ -1401,7 +1401,7 @@ static void perf_tick(uint64_t now, const MenuTarget *t) {
     g_perf_last_ns = now;
 }
 
-// ---- the Debug tab (DKB_DEBUG_MENU=1, for testers a developer asked): live numbers from what the runtime already
+// ---- the Debug tab (GALAXY_DEBUG_MENU=1, for testers a developer asked): live numbers from what the runtime already
 // measures (perfmon.c's snapshot, perf.c, vk_pipeline.c, kernel.c's stall watchdog), the debug switches that exist as
 // environment variables or galaxy.ini keys, and the bug report and log folder buttons. The numbers need the performance
 // counters, so while the tab is shown they are on as in the overlay's full mode (g_dbg_forced); debug_perf_release,
@@ -1471,10 +1471,10 @@ static void tab_debug(float scale, const MenuTarget &target) {
     opt_button("##dbg_build", UI_MENU_DBG_BUILD, UI_MENU_DBG_COUNTER_DESC, v);
 
     opt_group(UI_MENU_DBG_GROUP_SWITCHES);
-    if (!validation_layer_present() && !cfg_bool("DKB_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
-    opt_toggle("DKB_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
-    opt_slider("DKB_STALL_DUMP", UI_MENU_DBG_STALL_DUMP, 0, 60, UI_MENU_DBG_STALL_DUMP_DESC, 1, "%.0f s");
-    row_set_or_not("DKB_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
+    if (!validation_layer_present() && !cfg_bool("GALAXY_VK_VALIDATION")) opt_disable_next(UI_MENU_VK_VALIDATION_MISSING);
+    opt_toggle("GALAXY_VK_VALIDATION", UI_MENU_VK_VALIDATION, UI_MENU_VK_VALIDATION_DESC);
+    opt_slider("GALAXY_STALL_DUMP", UI_MENU_DBG_STALL_DUMP, 0, 60, UI_MENU_DBG_STALL_DUMP_DESC, 1, "%.0f s");
+    row_set_or_not("GALAXY_TRACE", UI_MENU_TRACE, UI_MENU_TRACE_DESC, "perf");
 
     opt_group(UI_MENU_DBG_GROUP_ACTIONS);
     if (opt_button("##dbg_report", UI_MENU_SAVE_REPORT, UI_MENU_SAVE_REPORT_DESC,
@@ -1719,15 +1719,15 @@ static void perf_draw(const MenuTarget *t, float scale) {
     dl->AddText(ImVec2(p.x + pad, p.y + pad), IM_COL32(255, 255, 255, 235), g_perf_text);
 }
 
-// The start-up hint (DKB_MENU_HINT): opacity 0..1 for this frame. It shows for 15 seconds from the first frame after the
+// The start-up hint (GALAXY_MENU_HINT): opacity 0..1 for this frame. It shows for 15 seconds from the first frame after the
 // start-up screen (vk_splash.c), which the menu cannot open over, fading out over the last second, and never again once
 // the menu has been opened (change_open) or the time is up. When the setup tools that started the game are another
 // version than this build (rt_stale_tools), the hint is the stale-build notice instead: 30 seconds, shown even with
-// DKB_MENU_HINT off, and opening the menu does not end it.
+// GALAXY_MENU_HINT off, and opening the menu does not end it.
 static float hint_alpha(uint64_t now_ns) {
     static uint64_t t0;
     bool stale = rt_stale_tools() != NULL;
-    if ((stale ? g_stale_gone.load(std::memory_order_relaxed) : (g_hint_gone.load(std::memory_order_relaxed) || !cfg_bool("DKB_MENU_HINT")))) return 0;
+    if ((stale ? g_stale_gone.load(std::memory_order_relaxed) : (g_hint_gone.load(std::memory_order_relaxed) || !cfg_bool("GALAXY_MENU_HINT")))) return 0;
     if (!t0) t0 = now_ns;
     double s = (now_ns - t0) / 1e9, len = stale ? 30 : 15;
     if (s >= len) {
@@ -1788,7 +1788,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
         set_open(0);
         return 0;
     }
-    int galaxy = strcmp(cfg_value("DKB_MENU_THEME"), "classic") != 0;   // live: the next frame has the new look
+    int galaxy = strcmp(cfg_value("GALAXY_MENU_THEME"), "classic") != 0;   // live: the next frame has the new look
     if (galaxy != g_theme) {
         style_init(g_base_style, galaxy);
         opt_theme(galaxy);
@@ -1836,7 +1836,7 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
     g_cost_ns += plat_now_ns() - t0;
     if (g_test.page >= 0 && frame >= g_test.opened + g_test.per_page * (uint64_t)(g_test.page + 1)) {
         static char path[512];   // this frame's image goes to a file; then the next tab, or the menu closes
-        const char *dir = cfg_get("DKB_MENU_TEST_DIR");
+        const char *dir = cfg_get("GALAXY_MENU_TEST_DIR");
         snprintf(path, sizeof path, "%s/menu-test-%llu-%d.png", dir ? dir : ".", (unsigned long long)frame, g_test.page);
         *shot = path;
         if (++g_test.page == tab_count()) {

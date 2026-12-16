@@ -107,14 +107,14 @@ static void ov_vsync_event(Cpu *c) {
     ret_x(c, 0);
 }
 
-// ---- DKB_HDR_TRACE=1 (cfg HDR_TRACE): logs the game's HDR and colour-space calls with their arguments and caller.
+// ---- GALAXY_HDR_TRACE=1 (cfg HDR_TRACE): logs the game's HDR and colour-space calls with their arguments and caller.
 // The host answer of each traced call is unchanged; with the key off nothing is counted or printed.
 #define HDR_TRACE_NAMES 24
 static struct { const char *name; unsigned n; } hdr_tr[HDR_TRACE_NAMES];
 
 int hdr_trace_on(void) {
     static int on = -1;   // racing threads compute the same value
-    if (on < 0) on = cfg_bool("DKB_HDR_TRACE");
+    if (on < 0) on = cfg_bool("GALAXY_HDR_TRACE");
     return on;
 }
 
@@ -150,7 +150,7 @@ void hdr_trace_dump(const char *name, const void *p) {
 }
 
 // ---- Switch 2 vi calls (Donkey Kong Bananza): the host presents SDR with a fixed swap interval and no VRR.
-// DKB_HDR_NATIVE=1 (cfg HDR_NATIVE, docs/hdr-native-plan.md) reports an HDR display instead, so the game
+// GALAXY_HDR_NATIVE=1 (cfg HDR_NATIVE, docs/hdr-native-plan.md) reports an HDR display instead, so the game
 // switches to its own HDR output: the 3.2.0 display object (main+0x203728) stores the answer, the peak caps its content
 // luminance and the paper white scales its HUD and SDR content. vk_present.c present_image then copies the game's
 // HDR10 window texture onto the HDR10 swapchain. Only on 3.2.0 (dkb458752) with hdr = 1: 1.0.0 imports the same calls
@@ -158,11 +158,11 @@ void hdr_trace_dump(const char *name, const void *p) {
 int hdr_native_on(void) {
     static int on = -1;   // racing threads compute the same value
     if (on < 0) {
-        int want = cfg_bool("DKB_HDR_NATIVE");
+        int want = cfg_bool("GALAXY_HDR_NATIVE");
         int v320 = !strcmp(rt_game_target, "dkb458752");
         if (want && !v320) rt_log("hdr: hdr_native is for game 3.2.0 only, untested on %s; it stays off", rt_game_display);
-        else if (want && !cfg_bool("DKB_HDR")) rt_log("hdr: hdr_native needs hdr = 1; it stays off");
-        on = want && v320 && cfg_bool("DKB_HDR");
+        else if (want && !cfg_bool("GALAXY_HDR")) rt_log("hdr: hdr_native needs hdr = 1; it stays off");
+        on = want && v320 && cfg_bool("GALAXY_HDR");
     }
     return on;
 }
@@ -180,7 +180,7 @@ static void ov_hdr_status(Cpu *c) {
                arg_p(c, 1) ? "set" : "null", peak ? "set" : "null", arg_p(c, 3) ? "set" : "null");
     int hdr = hdr_answer();
     if (on) *on = (uint8_t)hdr;
-    if (peak && hdr) *peak = (uint16_t)cfg_double("DKB_HDR_PEAK_NITS");
+    if (peak && hdr) *peak = (uint16_t)cfg_double("GALAXY_HDR_PEAK_NITS");
     ret_x(c, 0);
 }
 // Result QueryDisplayHdrPaperWhite(u16 *nits, const Display *): the BT.2408 reference white, 203 nits, or
@@ -188,7 +188,7 @@ static void ov_hdr_status(Cpu *c) {
 static void ov_hdr_paper_white(Cpu *c) {
     uint16_t *nits = arg_p(c, 0);
     if (hdr_trace_hit(c, "QueryDisplayHdrPaperWhite")) rt_log("hdr-trace: QueryDisplayHdrPaperWhite nits=%s", nits ? "set" : "null");
-    if (nits) *nits = hdr_answer() ? (uint16_t)cfg_double("DKB_HDR_GAME_NITS") : 203;
+    if (nits) *nits = hdr_answer() ? (uint16_t)cfg_double("GALAXY_HDR_GAME_NITS") : 203;
     ret_x(c, 0);
 }
 // Result QueryDisplayVrrSupported(bool *out, const Display *): no

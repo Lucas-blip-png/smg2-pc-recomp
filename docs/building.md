@@ -88,7 +88,7 @@ Settings live in `galaxy.ini` next to `galaxy.exe` ([galaxy.ini.example](../gala
 
 `.venv\Scripts\python tools\package_build.py --version <ver>` writes `build\<ver>-portable`, which runs on another of
 your machines without MSYS2 or Python. `romfs.bin` stays out unless you pass `--with-romfs`; otherwise put it in
-`romfs\` next to the exe or point `DKB_ROMFS` at its folder. The folder holds code and data derived from your game: for your own machines only.
+`romfs\` next to the exe or point `GALAXY_ROMFS` at its folder. The folder holds code and data derived from your game: for your own machines only.
 
 ## Linux (in progress)
 
@@ -100,11 +100,11 @@ Vega 7 of a Ryzen 5 4600G at about 34 fps). Long play sessions and the Steam Dec
 Requirements:
 
 - Linux 6.7 or later: the write watch uses userfaultfd write protection with `PAGEMAP_SCAN`. SteamOS 3.8 qualifies.
-  On 6.10 or later its queries take the kernel's cheaper path (`DKB_WW_FAST`, [dkb-testing.md](dkb-testing.md)).
+  On 6.10 or later its queries take the kernel's cheaper path (`GALAXY_WW_FAST`, [dkb-testing.md](dkb-testing.md)).
 - A Vulkan 1.3 driver with `VK_EXT_external_memory_host` (RADV, NVIDIA).
 - A newer Mesa than the system's can run the game alone: set `vulkan_driver` in `galaxy.ini` to its ICD file (for example
   `vulkan_driver = ~/.local/mesa/share/vulkan/icd.d/radeon_icd.x86_64.json`) in place of a wrapper script
-  ([dkb-testing.md](dkb-testing.md), `DKB_VULKAN_DRIVER`).
+  ([dkb-testing.md](dkb-testing.md), `GALAXY_VULKAN_DRIVER`).
 - Packages on Arch:
 
   ```sh
@@ -145,18 +145,18 @@ amdgpu; NVIDIA's driver re-protects without that cost, so it keeps importing, se
 pin faults each page once at import. Elsewhere each CPU-visible pool therefore gets a
 host-visible copy (shadow storage, `runtime/vk_memory.c`): the pages the CPU wrote go in before each submit, and the GPU's
 writes come back at its fence. In play that costs about 0.2 ms a frame and doubles the memory of those pools (about
-1.1 GB). `DKB_SHADOW=1` turns it on under Windows too. The Steam Deck's RADV has `VK_EXT_external_memory_host` as
+1.1 GB). `GALAXY_SHADOW=1` turns it on under Windows too. The Steam Deck's RADV has `VK_EXT_external_memory_host` as
 well: the shadow copies are chosen for the measured cost above, not for a missing extension.
 
 NVIDIA's proprietary driver imports the pools as on Windows, and there the shadow copies are off by default
-(`DKB_SHADOW=1` turns them on). On 3.2.0, in a level of the first save, they cost the submitting thread about
+(`GALAXY_SHADOW=1` turns them on). On 3.2.0, in a level of the first save, they cost the submitting thread about
 4.2 ms a frame (2,100 pools, about 10 MiB copied in and 7 MiB back a frame), all inside the replay. Without them the
-replay went from 8.6-8.9 ms to 4.4-4.7 ms a frame and the scene held 60 fps (`docs/dkb-testing.md`, `DKB_SHADOW`). The
+replay went from 8.6-8.9 ms to 4.4-4.7 ms a frame and the scene held 60 fps (`docs/dkb-testing.md`, `GALAXY_SHADOW`). The
 write watch still sees every CPU write: a write clears the page's protection through the page tables whether or not
-the driver pinned the page, and `DKB_MEMORY=verify` found no mirror page that differed from guest memory.
+the driver pinned the page, and `GALAXY_MEMORY=verify` found no mirror page that differed from guest memory.
 
 The Deck's GPU (Van Gogh) has no native ASTC, so its textures go through the compute decoder (`runtime/vk_astc.c`,
-`DKB_ASTC`) as on desktop AMD GPUs without it; frame times measured there include it.
+`GALAXY_ASTC`) as on desktop AMD GPUs without it; frame times measured there include it.
 
 ## macOS (in progress)
 
@@ -185,11 +185,11 @@ The steps are the Windows ones with POSIX paths. `build_game.py` links against `
 `@executable_path` first on the rpath, so a release can carry its own `libMoltenVK.dylib`.
 
 Memory: macOS has no write watch (nothing like `GetWriteWatch` or userfaultfd's write protection), so the CPU's writes
-to imported guest memory are not tracked and textures are checked by a content hash instead (`DKB_TEX_HASH`, on by
+to imported guest memory are not tracked and textures are checked by a content hash instead (`GALAXY_TEX_HASH`, on by
 default); the startup log says so once. A texture whose hash matched its last upload's has its 2 MiB regions made
 read-only (`vk_memory.c` `vk_mem_freeze_hint`), and while they stay frozen its checks skip the hash; the first CPU write
 faults and thaws the region, which then waits longer each time before it is frozen again. The runtime
-therefore uses import mode (uniform memory, which Apple silicon has) with the shadow copies off, `DKB_SHADOW=1`
+therefore uses import mode (uniform memory, which Apple silicon has) with the shadow copies off, `GALAXY_SHADOW=1`
 overrides that.
 
 Address space: the modules stay at `0x7000000000`, as the generated code requires, and macOS maps nothing between
@@ -197,16 +197,16 @@ Address space: the modules stay at `0x7000000000`, as the generated code require
 window, found by `plat_mem_reserve_in` with `mach_vm_region`: libmalloc has reservations of its own in there, so the
 block goes first and the alias region takes the largest hole left, 10 to 16 GiB, which the log reports when it is not
 the full 16. When even 10 GiB does not fit, the process re-executes itself and tries a fresh layout (the log says how
-often it did). `DKB_MEM_HOLES=1` makes the platform print the window's holes every time a reservation does not fit.
+often it did). `GALAXY_MEM_HOLES=1` makes the platform print the window's holes every time a reservation does not fit.
 
 Geometry stages: MoltenVK reports no `geometryShader`, so the device is accepted anyway. A draw whose pipeline needs
 the stage runs as three passes instead (`vk_exec_draw.c` `gs_fallback`, `spirv_gs_fallback.c`): the vertex stage runs
 once per vertex as points with rasterization off and writes its outputs to a host storage buffer; the geometry stage,
 rewritten to a compute stage of one invocation per triangle, reads them, makes its storage writes and stores the
 positions it emits; then those triangles are drawn into the depth target with the draw's own depth state. A run of
-such draws shares one end of the render pass (`gs_flush`, `DKB_GS_BATCH`): its vertex passes are made in the open
+such draws shares one end of the render pass (`gs_flush`, `GALAXY_GS_BATCH`): its vertex passes are made in the open
 pass, then every dispatch, then every depth pass in the pass opened again. That is what draws the destructible terrain
-on Metal; see docs/maxwell.md "No geometry stage". `DKB_GS_FALLBACK=0` skips those
+on Metal; see docs/maxwell.md "No geometry stage". `GALAXY_GS_FALLBACK=0` skips those
 draws once with a log line, as before.
 
 Upscaler: the game's own compute upscaler (the dispatch that scales the graded frame to the output size; one variant
@@ -214,30 +214,30 @@ for the fixed resolution of the intro, one for the dynamic resolution of play) g
 and blue picture with blocks, for a reason not found yet. As a workaround, on MoltenVK only, those dispatches are
 replaced by a linear blit of their input (`vk_exec_draw.c` `mvk_upscale_blit`; matched by SPIR-V hash, NVN 2 origin or, for
 variants neither list knows such as 3.2.0's dynamic-resolution one, by the dispatch's shape, `game_upscaler`): the picture is right, without the game's
-reconstruction and sharpening. `DKB_MVK_UPSCALE_BLIT=0` runs the shaders instead.
+reconstruction and sharpening. `GALAXY_MVK_UPSCALE_BLIT=0` runs the shaders instead.
 
-Metal back end (in progress, issue 151): `DKB_GPU=metal` selects a native Metal 4 back end (`runtime/mtl_*.m`,
+Metal back end (in progress, issue 151): `GALAXY_GPU=metal` selects a native Metal 4 back end (`runtime/mtl_*.m`,
 Objective-C with ARC, built on macOS only and linked with Metal, QuartzCore and Foundation). It needs macOS 26 or later
 on Apple silicon and ends the process with a message otherwise. Building it needs the macOS 26 SDK (Xcode 26 or its
-command line tools): with an older SDK the `mtl_*.m` files compile empty (`DKB_METAL4` in `gfx.h`), the game runs on
-MoltenVK, and `DKB_GPU=metal` says why it cannot start. It replays the game's command stream into Metal 4
+command line tools): with an older SDK the `mtl_*.m` files compile empty (`GALAXY_METAL4` in `gfx.h`), the game runs on
+MoltenVK, and `GALAXY_GPU=metal` says why it cannot start. It replays the game's command stream into Metal 4
 command buffers on a thread of its own (`mtl_exec.m`, which reads the stream as the Vulkan replay does; `mtl_backend.m`
-queues the game's submissions for it, `DKB_REPLAY_ASYNC=0` replays on the submitting thread), and commits a long
+queues the game's submissions for it, `GALAXY_REPLAY_ASYNC=0` replays on the submitting thread), and commits a long
 submission in pieces so the GPU starts on it while the rest is replayed. It keeps the pools as Metal buffers over the
 guest's own memory (`mtl_memory.m`: Apple silicon's memory is unified, so they need no copies) and the textures in a
 cache keyed like Vulkan's (`mtl_texture.m`), and presents to the window's `CAMetalLayer` (SDL's Metal view) with the
 present's colour adjustment, window scaling filter (FSR 1, Catmull-Rom, Lanczos, sharpening), SMAA and CRT filters
 from the Vulkan present's own shaders (`mtl_post.m`), and the in-game menu and performance overlay drawn from ImGui's
 draw lists (`mtl_menu.m`). Occlusion counts and conditional rendering are replayed. On an M4 at 1080p the first area
-runs at about 32 fps (31 ms a frame, 27 ms of it GPU time; `DKB_TRACE=perf` gives both). Draws that need a geometry
+runs at about 32 fps (31 ms a frame, 27 ms of it GPU time; `GALAXY_TRACE=perf` gives both). Draws that need a geometry
 stage are dropped, as they are on MoltenVK, so the destructible terrain is missing; HDR output is not there yet. Its
 shaders go through the same SPIR-V rewrites as Vulkan's (`gfx_spirv.c`), then SPIRV-Cross (Homebrew's `spirv-cross`,
 linked statically) to Metal shading language with one argument buffer per stage (`mtl_shader.m`); its pipelines read
 the NVN state as `vk_pipeline.c` does (`mtl_pipeline.m`). Every render pipeline play builds is recorded in
 `pipeline-keys.bin` (the Vulkan back end's format), and at the next boot background threads build all recorded
-pipelines and compute shaders (`mtl_tools.m`; `DKB_PIPE_PREBUILD=0` skips it). `DKB_GPU=metal build/dkb100/dkb
---warm-shaders` builds them all in the foreground and reports what fails; `DKB_MTL_DUMP=<folder>` writes each stage's
-MSL there. MoltenVK (`DKB_GPU=vulkan`, the default) is unchanged and stays the default until the Metal back end matches it.
+pipelines and compute shaders (`mtl_tools.m`; `GALAXY_PIPE_PREBUILD=0` skips it). `GALAXY_GPU=metal build/dkb100/dkb
+--warm-shaders` builds them all in the foreground and reports what fails; `GALAXY_MTL_DUMP=<folder>` writes each stage's
+MSL there. MoltenVK (`GALAXY_GPU=vulkan`, the default) is unchanged and stays the default until the Metal back end matches it.
 
 ## Checks
 
@@ -247,7 +247,7 @@ names the missing tool or device for each one it skips. Tiers: 0 Python only, 1 
 to the files changed since a revision, `--list` to see what would run, and `--tools` to see where each tool was found.
 
 The release scenario suite (`python tools\scenario.py --suite release`, [dkb-testing.md](dkb-testing.md)) needs your saves and a GPU: run it locally before a tag.
-Tool paths come from `--set name=path`, `DKB_TEST_<NAME>`, or a `[tools]` table in `test.local.toml` (ignored by git),
+Tool paths come from `--set name=path`, `GALAXY_TEST_<NAME>`, or a `[tools]` table in `test.local.toml` (ignored by git),
 else the MSYS2 UCRT64 defaults. Logs go to `build\test\runner\<name>.log` and the summary to
 `build\test\runner\report.json`; `--junit FILE` writes JUnit XML. A new test gets an entry in the manifest; a test that
 fails today for a known reason gets `known_failure`, so it shows as XFAIL until it passes.
@@ -277,7 +277,7 @@ change passes these, all run with `.venv`:
 | `tests\input_script_test.py --cc <clang>` | the scripted input parser and scheduler (`runtime/input_script.c`) on synthetic clocks: ticks, timed events, holds, mixed scripts, the landing summary | no |
 | `tests\report_test.py --cc <clang>` | the bug report zip writer (`runtime/report.c`): stored entries, CRCs, the central directory, the home folder replaced by `~` | no |
 | `tests\mods_test.py --cc <clang>` | the mod manager scan (`runtime/mods.c`) on synthetic mod folders and a fake RomFS: the four layouts, the loose mod, `mod.toml`, order and disabled lists, per-path winners and counts | no |
-| `tests\cfg_profile_test.py --cc <clang>` | the handheld profile matcher (`cfg_profile_match` in `runtime/cfg.c`) on every known firmware ID, near misses and empty strings; `PROFILE_CHECK=1 DKB_DEVICE_PROFILE=ally build/tests/cfg-profile/cfg-profile.exe` prints a profile's values | no |
+| `tests\cfg_profile_test.py --cc <clang>` | the handheld profile matcher (`cfg_profile_match` in `runtime/cfg.c`) on every known firmware ID, near misses and empty strings; `PROFILE_CHECK=1 GALAXY_DEVICE_PROFILE=ally build/tests/cfg-profile/cfg-profile.exe` prints a profile's values | no |
 | `tests\fg_pace_test.py --cc <clang>` | the pacing arithmetic of the frame generation (`runtime/fg_pace.h`) on a synthetic clock: the interval average, its clamps, the hitch rule, even spacing | no |
 | `tests\aoc_romfs_test.py --cc <clang>` | the add-on content reader on synthetic TOTKRFS1 packs: bad and unsorted indexes, EOF reads, handle table, unmount and remount, `ListAddOnContent` paging | no |
 | `tests\texture_written_late_test.py --cc <clang> --deps <runtime deps>` | the texture marking a helper part defers to its join (`vk_texture_gpu_written_late`), with a game thread's release before and after it, and the pending mirror copy count (`range_add`, `vk_mem_mirror_pending`); `--source-root <checkout>` runs it on another tree | no |

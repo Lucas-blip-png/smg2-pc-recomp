@@ -48,11 +48,11 @@ Hookshot's own log on the same machine at Auto: 806 to 827 frames per 5 s, 714 t
 
 ## Turning it on
 
-The Display tab of the settings menu (F1) has the Frame generation row (a note under it says that VSync makes no frames) and, at 2x, a Made by row for `frame_gen_by`. Or set `frame_gen` in `galaxy.ini` (or `DKB_FRAME_GEN` in the environment) to `auto` or `2x` to `8x`. It can be changed while running (turning it off frees the images; another multiplier rebuilds them and starts the history again).
+The Display tab of the settings menu (F1) has the Frame generation row (a note under it says that VSync makes no frames) and, at 2x, a Made by row for `frame_gen_by`. Or set `frame_gen` in `galaxy.ini` (or `GALAXY_FRAME_GEN` in the environment) to `auto` or `2x` to `8x`. It can be changed while running (turning it off frees the images; another multiplier rebuilds them and starts the history again).
 
 ## AMD FSR 3.1 frame interpolation (`frame_gen_by = fsr3`, experimental)
 
-`frame_gen_by` (`DKB_FRAME_GEN_BY`, live) chooses what makes the frame at 2x: `builtin` (the default) is the interpolation above, which sees the picture only; `fsr3` is AMD's FSR 3.1 frame interpolation, which also uses the scene's depth and motion and an optical flow over the two pictures. The passes are AMD's own (FidelityFX SDK v1.1.4, commit `c6efa6bf7f2027b3ec94f28578bb5965eabb9e55`: ten frame interpolation passes, seven optical flow passes) compiled from `runtime/third_party/fidelityfx` by `tools/build_shaders.py` (`runtime/fsr3_fi_*_spv.h`, `runtime/fsr3_of_*_spv.h`) and recorded by `runtime/vk_fsr3fi.c` as compute dispatches; no AMD library is loaded.
+`frame_gen_by` (`GALAXY_FRAME_GEN_BY`, live) chooses what makes the frame at 2x: `builtin` (the default) is the interpolation above, which sees the picture only; `fsr3` is AMD's FSR 3.1 frame interpolation, which also uses the scene's depth and motion and an optical flow over the two pictures. The passes are AMD's own (FidelityFX SDK v1.1.4, commit `c6efa6bf7f2027b3ec94f28578bb5965eabb9e55`: ten frame interpolation passes, seven optical flow passes) compiled from `runtime/third_party/fidelityfx` by `tools/build_shaders.py` (`runtime/fsr3_fi_*_spv.h`, `runtime/fsr3_of_*_spv.h`) and recorded by `runtime/vk_fsr3fi.c` as compute dispatches; no AMD library is loaded.
 
 The depth and motion are the temporal upscaler's: `vk_dlss.c` `vk_temporal_inputs` makes them for DLSS, FSR 3.1 and FSR 4, and `vk_temporal_done` hands them to `vk_fsr3fi_note`. So AMD's frame is made only when:
 
@@ -99,7 +99,7 @@ Log lines: `dlssg: a D3D12 device on <GPU> (LUID H:L) makes the frames: NGX's D3
 
 Setting it up:
 
-- Have a pack for your **output size** (a plan is for one size; the 3D's size may be any of the same shape) in `fsr4fi-pack` beside the executable, or set `fsr4fi_pack` (`DKB_FSR4FI_PACK`, `~` expands) to its folder. The game takes `plan-<W>x<H>.txt` for its output size, else `plan.txt`; a pack with neither for that size gives one log line naming the sizes it has, and the built-in interpolation makes the frames. The plan is chosen for the first frame's size; after a change of output size the built-in interpolation makes the frames until the game restarts.
+- Have a pack for your **output size** (a plan is for one size; the 3D's size may be any of the same shape) in `fsr4fi-pack` beside the executable, or set `fsr4fi_pack` (`GALAXY_FSR4FI_PACK`, `~` expands) to its folder. The game takes `plan-<W>x<H>.txt` for its output size, else `plan.txt`; a pack with neither for that size gives one log line naming the sizes it has, and the built-in interpolation makes the frames. The plan is chosen for the first frame's size; after a change of output size the built-in interpolation makes the frames until the game restarts.
 - Set `frame_gen = 2x` and `frame_gen_by = fsr4`, and restart: the passes multiply cooperative matrices (`VK_KHR_cooperative_matrix`), which the device is made with only when `fsr4` is the setting as the game starts. Chosen in the menu (it is offered there off Windows, where setup makes the pack; on Windows it is set in `galaxy.ini`) while the game runs, it says so in the log and the built-in interpolation keeps making the frames until the restart.
 - The pack folder also holds `AMD-LICENSE.txt`, which the pack writer puts there first: AMD's copyright and MIT notice, the text under which the licence file of AMD's FidelityFX SDK lists its signed frame generation libraries.
 - The first frames are the built-in ones: a worker thread builds the pack's pipelines, which takes the driver seconds the first time (a pipeline cache, `pipelines.cache`, is kept in the pack folder).
@@ -175,7 +175,7 @@ What is tested where: the pack tools, the pack reader, the rule for which frames
 What was measured (one machine: RX 7900 XTX, RADV, Mesa 26.3.1, Linux; SDR, 2560x1440, FSR 4 upscaling at full scene resolution, `frame_gen = 2x`, a scripted walk in the first canyon, 100 to 135 s a run; Windows and other GPUs and drivers are untested):
 
 - every 2x frame was made by the pack's passes once it was ready (`by AMD FSR 4` equal to `made` in each `fg:` line), with 0 validation errors and no GPU fault in the kernel log over seven runs;
-- one made frame was written out with the two game frames around it (`DKB_FG_DUMP`): six patches of it (a wall's corner, the character, a bush, a doorway, the floor, a tree) each lay at half the motion between the two game frames, for example the floor 22 of 40 pixels along, and the HUD was whole;
+- one made frame was written out with the two game frames around it (`GALAXY_FG_DUMP`): six patches of it (a wall's corner, the character, a bush, a doorway, the floor, a tree) each lay at half the motion between the two game frames, for example the floor 22 of 40 pixels along, and the HUD was whole;
 - against AMD's own library on the same frames: a debug build wrote out eight frames in a row as the passes were given them (picture, picture before the HUD, depth, motion, camera), and AMD's 4.0.2 library was run on those under Wine. The frame, dilate and splatting blocks were AMD's byte for byte. Each of the six made frames matched AMD's at 56.8 to 60.4 dB, 90 to 94% of the pixels the same byte for byte and under 0.4% differing by more than 2 of 255. What differs comes from the camera matrices, which agree to about 0.0001: AMD's library builds them in single precision from the camera's position, and with this scene's coordinates (hundreds of units from the origin) its own matrices put a still point 0.2 to 2.7 pixels from where the game's motion vectors say it went, against 0.03 for the ones made here from the game's double-precision step. For the comparison AMD's library was therefore given the same camera path moved to the origin; with the game's real coordinates its frames differ more (40.5 to 45 dB against ours);
 - the three generators on those same frames, during a fast turn: FSR 3.1's frames are 35 to 38 dB from AMD's machine-learning ones, the built-in interpolation's 20 to 26 dB; in the crops looked at, the built-in frame tore a pillar that both AMD generators kept whole, and both AMD generators left a pale rim beside HUD icons that passed over scenery;
 - AMD's library makes one frame a call: asked for 2, 3 or 4 (`numGeneratedFrames`), it returned success, recorded the same passes and wrote only the first output. So 2x is all this route can do. Our own replay cannot move the frame in time either: with the 0.5 in the splatting blocks changed to 0.25, 0.33 or 0.75, a picture moved 24 pixels still came out 10 to 14 pixels along instead of 6, 8 or 18, and no longer clean;
@@ -223,7 +223,7 @@ What was measured (one machine: RX 7900 XTX, RADV, Mesa 26.3.1, Linux; SDR, 2560
 Without these, no made frames are produced (one log line says why) and presentation is unchanged:
 
 - Bananza only.
-- Present mode `mailbox` or `immediate` (`DKB_VK_PRESENT`). With `fifo` the several presents per game frame would block the present thread.
+- Present mode `mailbox` or `immediate` (`GALAXY_VK_PRESENT`). With `fifo` the several presents per game frame would block the present thread.
 - Window texture format 8-bit UNORM (RGBA8 or BGRA8) with blit-source support, or the game's own HDR picture (A2B10G10R10 with `hdr_native = 1`; see HDR below) on a GPU that can store to, filter and blit that format.
 
 If set-up fails (missing push descriptors, format support, pipeline or image creation, fence timeout, submit failure), the pass turns itself off for the session.
@@ -287,7 +287,7 @@ The set-up line says the mode: `fg: frame generation Auto on (experimental): a f
 
 ## AMD Anti-Lag 2
 
-`antilag = 1` (`DKB_ANTILAG=1`; Display > Frame rate > AMD Anti-Lag 2, off by default, experimental), independent of frame generation. Code: `runtime/vk_antilag.c`. The row is shown only where the device has `VK_AMD_anti_lag` with its `antiLag` feature. The extension is enabled whenever it is there, so the setting applies at once.
+`antilag = 1` (`GALAXY_ANTILAG=1`; Display > Frame rate > AMD Anti-Lag 2, off by default, experimental), independent of frame generation. Code: `runtime/vk_antilag.c`. The row is shown only where the device has `VK_AMD_anti_lag` with its `antiLag` feature. The extension is enabled whenever it is there, so the setting applies at once.
 
 On Linux, RADV has no `VK_AMD_anti_lag` of its own: Mesa ships it as the implicit layer `VK_LAYER_MESA_anti_lag`, which the Vulkan loader loads only with `ENABLE_LAYER_MESA_ANTI_LAG=1`. `vk_device.c` sets that variable before the instance when `antilag = 1` at start, unless the player set it either way (`DISABLE_LAYER_MESA_ANTI_LAG=1` still keeps the layer out). With `antilag = 0` at start the layer is not loaded, so on RADV turning Anti-Lag 2 on takes a restart, and its menu row appears only after one.
 
