@@ -86,7 +86,7 @@ void scenario_end(const char *input_path, unsigned seconds) {
              "A recorded play session: the input (input.txt) and the save the game started from (account.uid and save/,\n"
              "your own save data; no game files are in this folder).\n\n"
              "To replay it with the repository's tools/scenario.py, which takes the save from this folder:\n"
-             "  python tools/scenario.py path/to/this/folder --build build/dkb100\n"
+             "  python tools/scenario.py path/to/this/folder --build build/smg2v131\n"
              "Or by name: copy account.uid and save/ to build/saves/%s/, scenario.toml to tests/scenarios/%s.toml and\n"
              "input.txt to a place its \"input\" line names, relative to the repository's root.\n\n"
              "To report a bug with it, attach this folder zipped to the issue.\n", stamp, stamp);

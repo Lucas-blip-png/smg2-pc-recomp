@@ -250,7 +250,7 @@ the next start. A failed download is only a warning in the setup, and the game t
 enabled, `renhdrum_speaker` (`GALAXY_RENHDRUM_SPEAKER`, F1 > Controls > Controller > Controller speaker volume
 (DualSense), `0..100`, default `60`, live) controls the DualSense controller speaker volume; `0` mutes the speaker
 while keeping haptic vibration and adaptive triggers. Details and the
-log lines are in [dkb-testing.md](dkb-testing.md#detailed-haptics-with-renhdrum-optional).
+log lines are in [testing.md](testing.md#detailed-haptics-with-renhdrum-optional).
 
 On Linux a DualSense or Switch Pro Controller must be readable as a `/dev/hidraw*` device: install your
 distribution's `steam-devices` package (Steam's udev rules) and reconnect the pad; without it the log says
@@ -312,7 +312,7 @@ This follows TotK Recomp's Steam Input motion support (patch by St5sz2Jk, upstre
 @<ms> <button> [hold_ms]                  # timed on the world clock
 @<ms> LSTICK|RSTICK <x> <y> [hold_ms]
 [@<ms>|<frame>] wait world|file <name> [timeout_ms]   # hold the lines after it until the game gets there
-[@<ms>|<frame>] MARK <label>              # logs "input: mark <label> at frame N"; starts a GALAXY_FNPROF window (docs/dkb-testing.md)
+[@<ms>|<frame>] MARK <label>              # logs "input: mark <label> at frame N"; starts a GALAXY_FNPROF window (docs/testing.md)
 ```
 
 `<frame>` counts 60 Hz ticks of game time since the first frame (presented frames at 60 fps), so the title menus get the presses at the same game time at any frame limit. `@<ms>` counts milliseconds of the world clock: game time stepped since the end of the first save load (TotK: the player leaves the title screen's origin; Bananza: the first frame), so a timed event lands at the same game time at any frame rate and load length. Both clocks add the game time each frame stepped (the real-time step, or whole vsyncs of the game's present interval without it), never the display time, so a load or a shader-compile stall does not move the events that follow. A later load, such as fast travel, still shifts what follows when the game presents a different number of frames during it. In a script with timed lines the untimed ones stop when the world clock starts, as the load ends at another tick in each run. Each event logs once with the time it asked for (`input: script frame N tick T (asked A): X`, `input: script frame N at T ms (asked A): X`), so two replays compare line by line; once no event can land any more a summary follows (`input: script done at frame N: L of M events landed, latest K ticks and D ms after the time asked`): fewer events than M, or a large lateness, mark a run whose input did not land as written. If the run ends first (the game quits, `--seconds` runs out), the exit path logs `input: script ended at frame N: L of M events landed, P pending` instead, so an early end shows how much of the script never ran. `tools/input/load_save.txt` loads the first save from the title screen.

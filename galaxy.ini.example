@@ -238,7 +238,7 @@
 # the pad buttons. Example: bind_map_A = key:mouse_l, pad:default
 
 [files]
-# Folder with RomFS mod files that replace or add game files (docs/dkb-testing.md, "Mods"). Default: the mods folder next
+# Folder with RomFS mod files that replace or add game files (docs/testing.md, "Mods"). Default: the mods folder next
 # to galaxy.exe; 0 turns mods off.
 # romfs_mods =
 # The mods in that folder (docs/mods.md): folder names, comma-separated. mods_order lists them highest priority first (the

@@ -3,7 +3,7 @@
     python tools/ci/compile_gate.py --cc clang --sysroot DIR --deps DIR [--undefined]
 
 The file set, flags and per-OS exclusions come from build_game.py so this gate cannot drift from the real build. It
-writes a stub layout.h (tools/ci/stub/dkb100/layout.h) holding the four symbols the runtime reads, so the generated C
+writes a stub layout.h (tools/ci/stub/smg2v131/layout.h) holding the four symbols the runtime reads, so the generated C
 is not needed. --undefined fails when a plat_* or os_* symbol is used and no object defines it.
 """
 import argparse
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import build_game  # noqa: E402
 
-STUB = ROOT / 'tools' / 'ci' / 'stub' / 'dkb100'
+STUB = ROOT / 'tools' / 'ci' / 'stub' / 'smg2v131'
 
 
 def main():

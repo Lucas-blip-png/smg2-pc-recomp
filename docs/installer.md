@@ -1,12 +1,11 @@
 # Installer
 
-## Bananza 1.0.0 and 3.2.0
+## Super Mario Galaxy 2, update 1.3.1
 
-The installer takes the game as one `.nup` file, or as an already dumped ExeFS (`main`, `sdk`, `rtld`, `main.npdm`)
-and either a loose RomFS folder or a folder containing `romfs.bin` and `index.json`. No keys are requested. Two builds
-are supported, each pinned by the SHA-256 of its ExeFS: base 1.0.0 (`dkb100`, `tools/data/expected-dkb100.json`) and
-update 3.2.0 (`dkb458752`, title version 458752, `tools/data/expected-dkb458752.json`). The `main` hash picks the
-target; any other ExeFS, or a mix of the two, fails these checks before the installer creates output or logs.
+The installer takes the game as an already dumped ExeFS folder (`main`, `subsdk2`, `sdk`, `main.npdm`) and a RomFS
+folder with the base and update 1.3.1 merged. No keys are requested. One build is supported, pinned by the SHA-256 of
+its ExeFS: update 1.3.1 (`smg2v131`, `tools/data/expected-smg2v131.json`); any other ExeFS fails this check before
+the installer creates output or logs.
 
 ### .nup input
 
@@ -401,8 +400,7 @@ python -m installer --base FILE --update FILE --keys FILE --lang CODE --dest DIR
   (`installer/fsr4fi.py` `pack_main`), prints the outcome in one line (after a line saying it makes the pack, when it
   does) and exits: 0 when the pack is ready or made or there is no file to make it from, 1 otherwise. DIR is any folder holding the game (`dkb`): in one setup installed the record of the
   pack goes into `galaxy-install.json`, in another (the game built with `tools/build_game.py`) into the pack as
-  `setup-made.json`, which a later setup into DIR goes by. A folder without the game is refused. See
-  `docs/dkb-framegen.md`.
+  `setup-made.json`, which a later setup into DIR goes by. A folder without the game is refused.
 - stdout: one JSON event per line, types `start`, `plan`, `step` (started, done, skipped), `progress` (step, phase,
   done/total/unit), `space` (bytes needed and free on the install disk and the temp disk), `warning`, `error`, `end` (`installer/events.py`). Messages are ids with parameters;
   `installer/text/en.json` holds their English text. The human-readable log goes to `<temp>/logs/`.
@@ -504,7 +502,7 @@ Xft against the sniper sysroot so Russian text uses system TrueType fonts. The s
 The same script with `--game dkb` builds the Bananza folder (`Galaxy-Setup-x86_64.AppImage`): the same `python/`, `llvm/`
 and sysroot, no hactool, `runtime/libgalaxyrt.a` built from `generated/dkb100`, and the Bananza installer, which links that
 library instead of compiling `runtime/` from source. It needs a lifted game (or `--stub`, which builds the library
-against `tools/ci/stub/dkb100`) and .NET 10 at pack time. The release workflow (`.github/workflows/galaxy-release.yml`)
+against `tools/ci/stub/smg2v131`) and .NET 10 at pack time. The release workflow (`.github/workflows/galaxy-release.yml`)
 builds it with `--stub` and publishes only the AppImage (`--tarball` still packs the folder as a `.tar.gz`, but the release no longer uploads it); the AppImage entry is `python/bin/python3 -m installer.gui` and `--check` and `--prove` apply as above.
 
 ```

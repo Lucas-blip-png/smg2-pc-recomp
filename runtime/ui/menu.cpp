@@ -56,7 +56,7 @@ double frame_step_limit_hz(void);
 double frame_step_match_hz(void);
 int frame_step_realtime(void);
 int rt_patch_set(const char *name);
-extern const char rt_game_target[];   // build target: dkb100, dkb458752 or a TotK one
+extern const char rt_game_target[];   // build target: smg2v131
 int hdr_native_on(void);       // ov_gfx.c: the game's own HDR picture is in effect (3.2.0, hdr and hdr_native)
 int gfx_window_hdr10(void);    // gfx.h: the swapchain is HDR10 now (the CRT row's bypass note)
 extern const char rt_port_version[];

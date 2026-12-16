@@ -298,7 +298,7 @@ typedef struct { const char *module; uint32_t offset, size; const uint8_t *data;
 extern const RtModPatch rt_mod_patches[];
 extern const int rt_mod_patch_count;
 extern const char rt_default_exefs[], rt_default_romfs[], rt_default_profile[];
-extern const char rt_game_target[];                        // build target, including dkb100 and dkb458752
+extern const char rt_game_target[];                        // build target, smg2v131
 extern const char rt_game_display[];                       // the same version as a release name: 1.4.3, 1.0.0+458752
 const char *rt_stale_tools(void);                          // main.c: the setup tools' version when it differs from rt_port_version's release, else NULL
 extern const char rt_port_version[];                       // VERSION at the build's root: 0.1.0, 0.1.0+973c626 in a release
