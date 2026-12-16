@@ -586,20 +586,18 @@ static void row_gpu(void) {
     opt_choice_list("GALAXY_GPU_INDEX", UI_MENU_GPU, vals, names, g_gpu_n + 1, UI_MENU_GPU_DESC);
 }
 
-// The game language: one entry per language offered (a Switch code that names it), each under its own name. Polish
-// comes with update 3.2.0 only, so it is listed on that build alone.
+// The game language: one entry per language the game ships (a Switch code that names it, ov_system.c ov_language),
+// each under its own name.
 static void row_game_lang(void) {
-    static const struct { const char *code; UiTextId name; int update_only; } langs[] = {
-        {"en-US", UI_MENU_LANGNAME_EN, 0}, {"en-GB", UI_MENU_LANGNAME_EN_GB, 0}, {"ja", UI_MENU_LANGNAME_JA, 0},
-        {"fr", UI_MENU_LANGNAME_FR, 0}, {"fr-CA", UI_MENU_LANGNAME_FR_CA, 0},
-        {"de", UI_MENU_LANGNAME_DE, 0}, {"it", UI_MENU_LANGNAME_IT, 0}, {"es", UI_MENU_LANGNAME_ES, 0},
-        {"es-419", UI_MENU_LANGNAME_ES_419, 0},
-        {"nl", UI_MENU_LANGNAME_NL, 0}, {"ru", UI_MENU_LANGNAME_RU, 0},
-        {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS, 0}, {"zh-Hant", UI_MENU_LANGNAME_ZH_HANT, 0},
-        {"ko", UI_MENU_LANGNAME_KO, 0}, {"pt-BR", UI_MENU_LANGNAME_PT_BR, 0}, {"pl", UI_MENU_LANGNAME_PL, 1}, {"th", UI_MENU_LANGNAME_TH, 1},
+    static const struct { const char *code; UiTextId name; } langs[] = {
+        {"en-US", UI_MENU_LANGNAME_EN}, {"en-GB", UI_MENU_LANGNAME_EN_GB}, {"ja", UI_MENU_LANGNAME_JA},
+        {"fr", UI_MENU_LANGNAME_FR}, {"fr-CA", UI_MENU_LANGNAME_FR_CA},
+        {"de", UI_MENU_LANGNAME_DE}, {"it", UI_MENU_LANGNAME_IT}, {"es", UI_MENU_LANGNAME_ES},
+        {"es-419", UI_MENU_LANGNAME_ES_419}, {"nl", UI_MENU_LANGNAME_NL},
+        {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS}, {"zh-Hant", UI_MENU_LANGNAME_ZH_HANT},
+        {"ko", UI_MENU_LANGNAME_KO}, {"pt-BR", UI_MENU_LANGNAME_PT_BR},
     };
     enum { MAXN = sizeof langs / sizeof *langs + 1 };
-    const int has_update = !strcmp(rt_game_target, "dkb458752");
     const char *vals[MAXN], *names[MAXN];
     vals[0] = "";
     names[0] = menu_text(UI_MENU_GAME_LANG_AUTO);
@@ -607,7 +605,6 @@ static void row_game_lang(void) {
     int cur = *now ? -1 : 0;
     int n = 1;
     for (size_t k = 0; k < sizeof langs / sizeof *langs; k++) {
-        if (langs[k].update_only && !has_update) continue;
         vals[n] = langs[k].code;
         names[n] = menu_text(langs[k].name);
         if (*now && !strcmp(now, vals[n])) cur = n;
