@@ -73,8 +73,8 @@ static const char *switch_language(const char *tag) {
         }
         p += k;
     }
-    // Bananza ships Portuguese only as Mals/USpt (the Americas), with no EUpt for plain "pt", so every Portuguese
-    // locale, Portugal's included, asks for pt-BR; "pt" alone would fall back to English.
+    // Galaxy ships Portuguese only as Brazilian Portuguese (UsPo), with none for Portugal, so every Portuguese locale,
+    // Portugal's included, asks for pt-BR (ov_language maps a plain "pt" from galaxy.ini there too).
     if (!strcmp(lang, "pt")) return "pt-BR";
     if (!strcmp(lang, "ja") || !strcmp(lang, "de") || !strcmp(lang, "it") || !strcmp(lang, "nl") ||
         !strcmp(lang, "ru") || !strcmp(lang, "ko") || !strcmp(lang, "pt"))
