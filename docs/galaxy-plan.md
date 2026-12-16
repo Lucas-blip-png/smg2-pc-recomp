@@ -164,6 +164,8 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 - [ ] Stability (crash-free first galaxy, several runs).
 - [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
       `DKB_TRACE=perf`, muted): 59.0-60.7 fps per 60 frames, 16.7 ms average, single frames up to 27-40 ms.
+      Prologue and Sky Station Galaxy (15/12, user's 5700X + 5060 Ti, muted): 60.0 fps mean per 60 s window,
+      1% low 52-56, at most 3 frames over 25 ms per minute, none over 100 ms; GPU about 5 %.
 - [ ] Picture: resolution scale, widescreen.
 - [ ] Linux build.
 - [ ] Installer and RecompLauncher entry.
@@ -171,3 +173,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
       errors with both open. Open: the Controls tab still lists DKB's bindings, and the Graphics options (render
       resolution, upscalers, frame generation) do not reach the forwarded path yet; mods.
+      Checked 15/12 on the installed build: F1 opens and closes over the game ("Galaxy Recomp 0.1.0+c62717f, jogo
+      1.3.1"), 0.12 ms CPU per open frame, 0 validation errors. The full overlay shows 60 FPS 16.7 ms (max 17.3),
+      GPU 5 %, VRAM 2.9 of 8 GB, game CPU 14 %, game RAM 1.8 GB; its GPU breakdown rows (frame preparation, busy,
+      pipeline and shader waits) read 0 on the forwarded path.
