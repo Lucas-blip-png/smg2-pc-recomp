@@ -112,7 +112,7 @@ static void get_info(Cpu *c, uint64_t pc) {
         return;
     }
     switch (id) {
-    case 0: v = 0x3f; break;                    // core mask: cores 0-5 on Switch 2 (kernel.c NCORE)
+    case 0: v = 0x7; break;                     // core mask: cores 0-2 (kernel.c NCORE, main.npdm ThreadInfo)
     case 1: v = 0x0ffffffff0000000ull; break;   // priority mask
     case 8: v = 0; break;                       // debugger attached
     case 10: v = 0; break;                      // idle tick count
