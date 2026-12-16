@@ -1,6 +1,6 @@
 # galaxy.ini: settings for galaxy.exe. Copy this file to galaxy.ini next to galaxy.exe and remove the '#' of a line to change it.
-# Each line shows the default; on a Steam Deck the device profile ([display]) changes a few of them. A DKB_*
-# environment variable of the same name (DKB_FPS_LIMIT for fps_limit) overrides the file. Keys are case-insensitive;
+# Each line shows the default; on a Steam Deck the device profile ([display]) changes a few of them. A GALAXY_*
+# environment variable of the same name (GALAXY_FPS_LIMIT for fps_limit) overrides the file. Keys are case-insensitive;
 # '#' and ';' start a comment; [sections] only group lines.
 
 [frame rate]

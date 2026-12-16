@@ -13,7 +13,7 @@ SKIP with the reason; it never passes silently. A test that exits 77 is skipped 
 output line as the reason. A test with `known_failure` in the manifest is XFAIL while it fails and
 XPASS (reported, not an error) once it passes, so the entry can be removed.
 
-Tools are found in this order: --set NAME=PATH, the environment variable DKB_TEST_<NAME>, the [tools] table of
+Tools are found in this order: --set NAME=PATH, the environment variable GALAXY_TEST_<NAME>, the [tools] table of
 test.local.toml at the repository root (ignored by git), then the defaults below (MSYS2 UCRT64 on Windows, PATH).
 Paths in game-related tools are local and never leave the machine; the report records them only in build/test/runner.
 
@@ -153,7 +153,7 @@ def resolve_tools(overrides):
         local = tomllib.loads(LOCAL.read_text(encoding='utf-8')).get('tools', {})
     found, origin = {}, {}
     for name, (_, finder) in TOOLS.items():
-        for source, value in (('--set', overrides.get(name)), ('env', os.environ.get('DKB_TEST_' + name.upper())),
+        for source, value in (('--set', overrides.get(name)), ('env', os.environ.get('GALAXY_TEST_' + name.upper())),
                               (LOCAL.name, local.get(name))):
             if value:
                 p = Path(value)
@@ -269,7 +269,7 @@ def skip_reason(t, tools, gpu_reason):
         return f'{t["platform"]} only'
     missing = [n for n in t['tools'] if n not in tools]
     if missing:
-        return 'no ' + ', no '.join(f'{n} ({TOOLS[n][0]}; set DKB_TEST_{n.upper()})' for n in missing)
+        return 'no ' + ', no '.join(f'{n} ({TOOLS[n][0]}; set GALAXY_TEST_{n.upper()})' for n in missing)
     if t['gpu'] and gpu_reason:
         return gpu_reason
     return None
@@ -293,7 +293,7 @@ def run_one(t, tools, gpu, verbose):
     env = dict(os.environ)
     env['PYTHONUTF8'] = '1'
     env['PYTHONDONTWRITEBYTECODE'] = '1'
-    env.setdefault('DKB_VOLUME', '0')   # games the tests start are silent unless the caller sets a volume
+    env.setdefault('GALAXY_VOLUME', '0')   # games the tests start are silent unless the caller sets a volume
     if DARWIN and HOMEBREW.is_dir():
         # Homebrew's headers and libraries (SDL3, zstd, opus) are not on Clang's default search paths, as /usr's
         # are on Linux; tools/build_game.py passes them as -I and -L, the tests' own compiles get them from here.

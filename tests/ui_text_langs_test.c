@@ -1,9 +1,9 @@
 // The host text catalog (runtime/ui_text.c) in the four menu languages, linked with the real ui_text.c and nothing
 // else of the runtime. cfg_value, cfg_version, plat_ui_language and ov_language are the stubs below: the menu language
-// comes from the fake DKB_MENU_LANG, as the in-game menu's choice would set it. No game files, window or device.
+// comes from the fake GALAXY_MENU_LANG, as the in-game menu's choice would set it. No game files, window or device.
 //
 // Checked: every id has English text, the fallback of every other language (ui_text_in), and menu_text follows
-// DKB_MENU_LANG. The stronger rule of runtime/ov_probe.c probe_menu_text, every menu id in Russian and Chinese too, is
+// GALAXY_MENU_LANG. The stronger rule of runtime/ov_probe.c probe_menu_text, every menu id in Russian and Chinese too, is
 // left out: about thirty menu ids (the amiibo tab, the controller shortcuts) have no Russian text yet.
 #include <stdio.h>
 #include <string.h>
@@ -13,10 +13,10 @@
 #include "platform/platform.h"
 #include "ui_text.h"
 
-static const char *menu_lang = "";   // the fake DKB_MENU_LANG
+static const char *menu_lang = "";   // the fake GALAXY_MENU_LANG
 static unsigned version;              // bumped with every change of it, as cfg_set bumps cfg_version
 
-const char *cfg_value(const char *name) { return !strcmp(name, "DKB_MENU_LANG") ? menu_lang : ""; }
+const char *cfg_value(const char *name) { return !strcmp(name, "GALAXY_MENU_LANG") ? menu_lang : ""; }
 unsigned cfg_version(void) { return version; }
 const char *plat_ui_language(void) { return "en-US"; }
 const char *ov_language(void) { return "en-US"; }
@@ -58,7 +58,7 @@ int main(void) {
     CHECK(!strcmp(ui_text_in(ui_text_lang("pt-BR"), UI_SWKBD_PAD_HINT), "Comando: A = OK, B = Cancelar"),
           "the game's pt keyboard text changed");
     CHECK(strcmp(ui_text_in("pt-BR", UI_MENU_CONTINUE), ui_text_in("en", UI_MENU_CONTINUE)), "pt-BR menu is English");
-    // DKB_MENU_LANG: "pt-BR" and "pt" pick the row; the stubbed system language is English
+    // GALAXY_MENU_LANG: "pt-BR" and "pt" pick the row; the stubbed system language is English
     menu_lang = "pt"; version++;
     CHECK(menu_text(UI_MENU_CONTINUE) == ui_text_in("pt-BR", UI_MENU_CONTINUE), "menu_text ignores MENU_LANG=pt");
     menu_lang = ""; version++;

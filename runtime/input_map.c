@@ -63,7 +63,7 @@ static const char *const key_names[KEY_COUNT] = {   // each group starts at its 
     "backslash", "grave", "wheel_up", "wheel_down"};
 
 // The tables while a map screen is open (input_map_screen_set; Galaxy never sets it): the normal ones with each action that has a
-// DKB_BIND_MAP_<action> line rebound. map_any is 0 without such a line, then the normal tables serve the map too.
+// GALAXY_BIND_MAP_<action> line rebound. map_any is 0 without such a line, then the normal tables serve the map too.
 static InputMap map_map;
 static int map_any;
 static atomic_int map_open;
@@ -186,7 +186,7 @@ static void build_from_cfg(InputMap *m, int log) {
     *m = defaults;
     for (int a = 0; a < ACTION_COUNT; a++) {
         char var[32];
-        snprintf(var, sizeof var, "DKB_BIND_%s", action_names[a]);
+        snprintf(var, sizeof var, "GALAXY_BIND_%s", action_names[a]);
         const char *v = cfg_get(var);
         if (v && *v && bind_into(m, action_names[a], v) && log) rt_log("input: %s = %s", var + 4, v);
     }
@@ -216,7 +216,7 @@ static void steal_from_others(InputMap *m, const uint8_t over[ACTION_COUNT]) {
     }
 }
 
-// Keys the map screen adds to an action's play binding when it has no DKB_BIND_MAP_ line: left click places markers, the
+// Keys the map screen adds to an action's play binding when it has no GALAXY_BIND_MAP_ line: left click places markers, the
 // wheel zooms, the middle button is X. The D-pad has no entry: its natural keys (the arrows) are the default camera keys
 // in play, and giving them to the D-pad on the map would take them from the camera stick there.
 static const struct { uint8_t action, key; } map_defaults[] = {
@@ -230,7 +230,7 @@ int input_map_map_default(int action) {
 
 static int map_line_set(int a) {
     char var[40];
-    snprintf(var, sizeof var, "DKB_BIND_MAP_%s", action_names[a]);
+    snprintf(var, sizeof var, "GALAXY_BIND_MAP_%s", action_names[a]);
     const char *v = cfg_get(var);
     return v && *v;
 }
@@ -242,7 +242,7 @@ void input_map_configure(void) {
     map_any = 0;
     for (int a = 0; a < ACTION_COUNT; a++) {
         char var[40];
-        snprintf(var, sizeof var, "DKB_BIND_MAP_%s", action_names[a]);
+        snprintf(var, sizeof var, "GALAXY_BIND_MAP_%s", action_names[a]);
         const char *v = cfg_get(var);
         if (v && *v && bind_into(&map_map, action_names[a], v)) {
             over[a] = map_any = 1;

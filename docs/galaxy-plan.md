@@ -86,13 +86,13 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Seen meanwhile: 4 runs (out of about 40) stopped after the swapchain was made, with no logo by 30 s, most of
       them right after a rebuild. Not the driver's shader cache: 5 runs with `__GL_SHADER_DISK_CACHE=0` and 9 more
       (one right after a rebuild) with the stall watchdog at 20 s all reached the logo. When it comes back, the
-      watchdog (`DKB_STALL_DUMP`, armed by the guest presents since #9) logs who holds each core.
+      watchdog (`GALAXY_STALL_DUMP`, armed by the guest presents since #9) logs who holds each core.
 
 ## F4 — Playable
 
 - [ ] Controls: Wii pointer from gyro or mouse (`docs/controls.md`), Joy-Con/Pro layouts.
       Buttons reach the game (#11): the style-set update event is signalled at its bind, without which Galaxy never
-      called GetNpadState; A on the title opens the file select ("Press R" for the pointer). DKB_INPUT_SCRIPT runs on
+      called GetNpadState; A on the title opens the file select ("Press R" for the pointer). GALAXY_INPUT_SCRIPT runs on
       the forwarded path (its clock steps on each present). Next: the pointer (R, gyro or mouse).
       Pointer, first attempt (stalled once): the mouse fed as gyro reaches the sensor ("first six-axis read with live
       motion"), and on the file select the game reads the stored states (main+0x5bcf50, 7133 calls in 46 s), but no
@@ -131,7 +131,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 ## F5+ — Finish
 
 - [ ] Our own code base, nothing left of DKB but the credits (README, THIRD_PARTY_NOTICES.md). Measured 15/12: 3419
-      `DKB_` names, 36 files named dkb/bananza, 685 "Bananza" mentions in 172 files. One PR each:
+      `GALAXY_` names, 36 files named dkb/bananza, 685 "Bananza" mentions in 172 files. One PR each:
       Decision (15/12): strip the runtime to what Galaxy runs, not only rename. The NVN-to-Vulkan path (about 57k of
       the runtime's 266k lines, with DLSS/FSR/frame generation tied to it), the Bananza and TotK targets and their
       patches go; upscalers and frame generation come back later, written for the forwarded path (git keeps the old
@@ -149,7 +149,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         llvm-mingw toolchain the setup finds by itself (this machine needed --toolchain and --deps).
   - [x] The NVN path and what only it uses: the NVN front end, the NVN-to-Vulkan back end, the shader translator's
         runtime side, ASTC, the upscalers and frame generation, Metal, the start-up screen, the flight recorder, the
-        `--shot`/`DKB_SHOTS` captures, `DKB_GPU`, the graphics probes and their tests; the menu lost its Graphics tab
+        `--shot`/`GALAXY_SHOTS` captures, `GALAXY_GPU`, the graphics probes and their tests; the menu lost its Graphics tab
         and the NVN rows of the others. 587 files, 203,790 lines out. vk_guest.c is the only graphics path;
         `--seconds S` now ends a Galaxy run (10 s: 601 frames, 0 validation errors). File select still at 26 s.
   - [x] The NVN analysis tools: flight_view, hdr_frame_stats, geometry_body_footprint, the native asset converters,
@@ -162,12 +162,13 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         patches-v111/v121/v143 and the TotK expected hashes. `--probe-loader` now checks Galaxy's own counts (11
         failures to 1: the 7 `movie::` imports still unresolved); `--probe-ipc` passes. The TotK installer, extractor
         and release tooling leave with the installer item.
-  - [ ] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_`.
+  - [x] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_` (#40: 140 files, 1584 lines;
+        the history docs and tools/vendor keep theirs).
   - [ ] Rewrite what still says Bananza or DKB in comments and docs.
 
 - [ ] Stability (crash-free first galaxy, several runs).
 - [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
-      `DKB_TRACE=perf`, muted): 59.0-60.7 fps per 60 frames, 16.7 ms average, single frames up to 27-40 ms.
+      `GALAXY_TRACE=perf`, muted): 59.0-60.7 fps per 60 frames, 16.7 ms average, single frames up to 27-40 ms.
       Prologue and Sky Station Galaxy (15/12, user's 5700X + 5060 Ti, muted): 60.0 fps mean per 60 s window,
       1% low 52-56, at most 3 frames over 25 ms per minute, none over 100 ms; GPU about 5 %.
 - [ ] Picture: resolution scale, widescreen.

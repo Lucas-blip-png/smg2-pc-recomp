@@ -18,7 +18,7 @@ Notes on the NVN 2 shader format and on how DKB Recomp turns the game's Ampere s
 ## The NVN 2 control section
 
 The layout differs completely from NVN 1's. Fields known so far, over the 2,656 stages of the game's corpus
-(`DKB_SHADER_DUMP`, see `runtime/gfx_shader.c`, `gfx_shader_nvn2_dump`):
+(`GALAXY_SHADER_DUMP`, see `runtime/gfx_shader.c`, `gfx_shader_nvn2_dump`):
 
 | Offset | Meaning |
 | --- | --- |
@@ -74,18 +74,18 @@ anyway: Ryujinx decodes `Fmz` but no emitter reads it, while Eglantine's Maxwell
 selects 0 when an operand is 0. A NaN from `x * inversesqrt(dot(x, x))` with a zero `x` (`MUFU.RSQ` gives +Inf, then
 `FMUL.FTZ 0, Inf`) is therefore a NaN on the console too, and a stage that hits it in our port means `x` was 0 for us
 and not for the console ([#139](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/139),
-[#387](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/387)). `DKB_FMZ` hides such NaN but does not match the
+[#387](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/387)). `GALAXY_FMZ` hides such NaN but does not match the
 hardware.
 
 ## Replaying a failed translation locally
 
-Set `DKB_SHADER_FAILURE_DUMP` to an absolute path under an ignored `build/` directory before launching the game.
+Set `GALAXY_SHADER_FAILURE_DUMP` to an absolute path under an ignored `build/` directory before launching the game.
 Each failed translator request gets an exclusively claimed `capture-<process>-<sequence>` directory there, holding
 `<key>.request.json`, `<key>.failed.code` and `<key>.error.txt`.
 The request preserves the actual draw/host answers and inline constants; the code is the lowered Maxwell input.
 Normal cache cleanup stays enabled. Existing packets stay unchanged, including when multiple runtimes share the
 dump directory; an incomplete older packet does not block a new capture. Native Ampere input capture remains
-the separate `DKB_SHADER_DUMP` option.
+the separate `GALAXY_SHADER_DUMP` option.
 
 Replay one packet without the game or GPU:
 

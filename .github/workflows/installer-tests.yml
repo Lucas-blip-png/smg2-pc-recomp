@@ -33,7 +33,7 @@ jobs:
           sudo apt-get install -y xvfb
       - name: Installer tests, tier 0, with an empty home folder
         env:
-          DKB_TEST_PYTHON314: ${{ steps.py314.outputs.python-path }}
+          GALAXY_TEST_PYTHON314: ${{ steps.py314.outputs.python-path }}
         # The setup keeps everything in the install and work folders (#402): the tests run with HOME pointing at an
         # empty folder (and the XDG folders unset, so they fall back to it), and anything left there fails the job.
         run: |

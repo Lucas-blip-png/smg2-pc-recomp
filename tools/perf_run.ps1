@@ -41,7 +41,7 @@
   idle: the menu presses only (the earlier harness script, kept for comparison).
 
 .PARAMETER Realtime
-  Value of DKB_REALTIME. Unset by default, so the run uses the game's own default (runtime/cfg.c). Pass 0 or 1 to force it;
+  Value of GALAXY_REALTIME. Unset by default, so the run uses the game's own default (runtime/cfg.c). Pass 0 or 1 to force it;
   builds without the realtime patch set ignore it (the log says so).
 
 .PARAMETER Thumbs
@@ -157,40 +157,40 @@ New-Script $Script $ticks | Set-Content -LiteralPath $inputPath -Encoding ascii
 
 # ---------------------------------------------------------------- 5. settings: everything from the environment is cleared, then ours are set
 $settings = [ordered]@{
-    DKB_ASSUME_FOCUS       = '1'                  # keep the game running when the window is not focused
-    DKB_WINDOW_SIZE        = '1920x1080'
-    DKB_FULLSCREEN         = '0'                  # overrides a galaxy.ini [display] fullscreen = 1 (a6 has one)
-    DKB_OUTPUT_RES         = '1920x1080'
-    DKB_RENDER_SCALE       = '100'
-    DKB_FPS_LIMIT          = '60'
-    DKB_VK_PRESENT         = 'mailbox'            # the default, pinned so the run does not depend on it
-    DKB_PERF_OVERLAY       = 'off'
-    DKB_INPUT_SCRIPT       = $inputPath
-    DKB_SHADER_CACHE       = $cache
+    GALAXY_ASSUME_FOCUS       = '1'                  # keep the game running when the window is not focused
+    GALAXY_WINDOW_SIZE        = '1920x1080'
+    GALAXY_FULLSCREEN         = '0'                  # overrides a galaxy.ini [display] fullscreen = 1 (a6 has one)
+    GALAXY_OUTPUT_RES         = '1920x1080'
+    GALAXY_RENDER_SCALE       = '100'
+    GALAXY_FPS_LIMIT          = '60'
+    GALAXY_VK_PRESENT         = 'mailbox'            # the default, pinned so the run does not depend on it
+    GALAXY_PERF_OVERLAY       = 'off'
+    GALAXY_INPUT_SCRIPT       = $inputPath
+    GALAXY_SHADER_CACHE       = $cache
 }
-if ($Realtime -ne '') { $settings['DKB_REALTIME'] = $Realtime }
+if ($Realtime -ne '') { $settings['GALAXY_REALTIME'] = $Realtime }
 if ($Measure -eq 'flight') {
     # Per-frame record: the flight recorder, one dump per 1200 presents (the dumps tile the run).
-    $settings['DKB_FLIGHT'] = '1'
-    $settings['DKB_FLIGHT_FRAMES'] = '1200'
-    $settings['DKB_FLIGHT_THUMBS'] = '0'
-    $settings['DKB_FLIGHT_SPIKE_MS'] = '50'
-    $settings['DKB_FLIGHT_DIR'] = $flightDir
-    $settings['DKB_FLIGHT_AT'] = ((1..15 | ForEach-Object { $_ * 1200 }) -join ',')
+    $settings['GALAXY_FLIGHT'] = '1'
+    $settings['GALAXY_FLIGHT_FRAMES'] = '1200'
+    $settings['GALAXY_FLIGHT_THUMBS'] = '0'
+    $settings['GALAXY_FLIGHT_SPIKE_MS'] = '50'
+    $settings['GALAXY_FLIGHT_DIR'] = $flightDir
+    $settings['GALAXY_FLIGHT_AT'] = ((1..15 | ForEach-Object { $_ * 1200 }) -join ',')
 }
 if ($Thumbs) {
     # Verification only: thumbnails of the last 120 frames before each dump, dumps every 300 presents from tick 1800.
-    $settings['DKB_FLIGHT'] = '1'
-    $settings['DKB_FLIGHT_FRAMES'] = '120'
-    $settings['DKB_FLIGHT_THUMBS'] = '1'
-    $settings['DKB_FLIGHT_SPIKE_MS'] = '0'
-    $settings['DKB_FLIGHT_DIR'] = $flightDir
-    $settings['DKB_FLIGHT_AT'] = ((0..14 | ForEach-Object { 2900 + $_ * 240 }) -join ',')
+    $settings['GALAXY_FLIGHT'] = '1'
+    $settings['GALAXY_FLIGHT_FRAMES'] = '120'
+    $settings['GALAXY_FLIGHT_THUMBS'] = '1'
+    $settings['GALAXY_FLIGHT_SPIKE_MS'] = '0'
+    $settings['GALAXY_FLIGHT_DIR'] = $flightDir
+    $settings['GALAXY_FLIGHT_AT'] = ((0..14 | ForEach-Object { 2900 + $_ * 240 }) -join ',')
 }
-# Diagnostics that stay off: no DKB_TRACE, DKB_PROFILE, validation, input recording or live input.
-$diagnosticsOff = @('DKB_TRACE', 'DKB_PROFILE', 'DKB_PROFILE_RENDER', 'DKB_PROFILE_CHAINS', 'DKB_SPEED_PROBE',
-    'DKB_VK_VALIDATION', 'DKB_INPUT_RECORD', 'DKB_CRIT', 'DKB_LIVE_INPUT')
-if ($Measure -eq 'summary') { $diagnosticsOff += @('DKB_FLIGHT', 'DKB_FLIGHT_*') }
+# Diagnostics that stay off: no GALAXY_TRACE, GALAXY_PROFILE, validation, input recording or live input.
+$diagnosticsOff = @('GALAXY_TRACE', 'GALAXY_PROFILE', 'GALAXY_PROFILE_RENDER', 'GALAXY_PROFILE_CHAINS', 'GALAXY_SPEED_PROBE',
+    'GALAXY_VK_VALIDATION', 'GALAXY_INPUT_RECORD', 'GALAXY_CRIT', 'GALAXY_LIVE_INPUT')
+if ($Measure -eq 'summary') { $diagnosticsOff += @('GALAXY_FLIGHT', 'GALAXY_FLIGHT_*') }
 
 # ---------------------------------------------------------------- 6. machine and build metadata
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exeSrc).Hash
@@ -244,9 +244,9 @@ if ($DryRun) {
     return
 }
 
-# ---------------------------------------------------------------- 7. clear inherited DKB_ variables, set ours; restored in finally
+# ---------------------------------------------------------------- 7. clear inherited GALAXY_ variables, set ours; restored in finally
 $saved = @{}
-Get-ChildItem Env: | Where-Object { $_.Name -match '^DKB_' } | ForEach-Object { $saved[$_.Name] = $_.Value; Remove-Item -LiteralPath "Env:$($_.Name)" }
+Get-ChildItem Env: | Where-Object { $_.Name -match '^GALAXY_' } | ForEach-Object { $saved[$_.Name] = $_.Value; Remove-Item -LiteralPath "Env:$($_.Name)" }
 $run.inherited_cleared = @($saved.Keys | Sort-Object)
 # -ExtraEnv NAME=VALUE (for example a profiler): recorded in run.json settings, so the gate-14 check sees it. The token
 # {prof} is replaced by <bundle>\prof, which is created here.

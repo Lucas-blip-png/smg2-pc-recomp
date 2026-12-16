@@ -4,12 +4,12 @@ The user's profile (build/profile) is never written: each run copies it to <exe 
 backup, and deletes the copy afterwards. The log records how many other galaxy.exe and ninja.exe processes ran, because
 timings taken next to them are not comparable.
 
-    python tools/run_game.py build/v143 --save <backup> --seconds 15 --tag idle --env DKB_TRACE=perf
+    python tools/run_game.py build/v143 --save <backup> --seconds 15 --tag idle --env GALAXY_TRACE=perf
     python tools/run_game.py build/v143 --save <backup> --script <input.txt> --seconds 18 --tag fight --quiet \
-        --env DKB_TRACE=perf,sched
+        --env GALAXY_TRACE=perf,sched
 
 <backup> is a folder of build/save-backup; --script defaults to tools/input/load_save.txt (title screen to the first
-save slot), and a recording made with DKB_INPUT_RECORD replays the same way.
+save slot), and a recording made with GALAXY_INPUT_RECORD replays the same way.
 """
 import argparse
 import ctypes
@@ -33,7 +33,7 @@ SAVES = ROOT / 'build' / 'save-backup'
 SLOTS = ROOT / 'build' / 'run-slots'
 GPU_LOCK = ROOT / 'build' / '.gpu-run.lock'
 LOCK_OFFSET = 1 << 16   # Windows byte-range lock sits past the holder text, so other processes can still read it
-MAX_RUNS = int(os.environ.get('DKB_MAX_RUNS', '3'))   # more parallel runs exhaust device memory (16 GB RX 9070)
+MAX_RUNS = int(os.environ.get('GALAXY_MAX_RUNS', '3'))   # more parallel runs exhaust device memory (16 GB RX 9070)
 
 
 def count(image):
@@ -47,7 +47,7 @@ def busy():
 
 def keep_in_background(proc):
     """Push the game window behind the user's windows as soon as it appears, for builds older than
-    DKB_BACKGROUND_WINDOW."""
+    GALAXY_BACKGROUND_WINDOW."""
     user32 = ctypes.windll.user32
     user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
     user32.SetWindowPos.argtypes = (wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
@@ -153,7 +153,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('exe_dir', type=Path, help='build directory holding galaxy.exe')
     ap.add_argument('--save', help='directory name under build/save-backup; default: the profile as it is')
-    ap.add_argument('--script', type=Path, default=ROOT / 'tools' / 'input' / 'load_save.txt', help='DKB_INPUT_SCRIPT')
+    ap.add_argument('--script', type=Path, default=ROOT / 'tools' / 'input' / 'load_save.txt', help='GALAXY_INPUT_SCRIPT')
     ap.add_argument('--seconds', type=float, required=True,
                     help='game time to run: the run ends once the world clock (game time since the save loaded) passed '
                          'this many seconds (shot is taken of that frame)')
@@ -177,9 +177,9 @@ def main():
         prof = exe_dir / f'prof-{a.tag}'
         profile_copy(prof, a.save)
 
-        env = dict(os.environ, DKB_ASSUME_FOCUS='1', DKB_INPUT='none', DKB_INPUT_SCRIPT=str(a.script.resolve()))
+        env = dict(os.environ, GALAXY_ASSUME_FOCUS='1', GALAXY_INPUT='none', GALAXY_INPUT_SCRIPT=str(a.script.resolve()))
         if not a.show:
-            env['DKB_BACKGROUND_WINDOW'] = '1'
+            env['GALAXY_BACKGROUND_WINDOW'] = '1'
         for kv in a.env:
             k, _, v = kv.partition('=')
             env[k] = v

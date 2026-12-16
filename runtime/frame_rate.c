@@ -11,7 +11,7 @@
 // instead: +0 ratio = seconds * 30, +4 seconds (1.4.3: +8 interval = seconds * 60, the producer's nominal interval
 // before its half-step coefficient), the moving average of the last 5 display intervals, at most 1/15 s
 // (slower frames slow the game down, as on the console), no lower bound, so a higher frame-rate cap only changes the
-// pacer (frame_step_cap_ns, DKB_FPS_LIMIT). The set cloth gives hair and cloth the same clock and needs realtime.
+// pacer (frame_step_cap_ns, GALAXY_FPS_LIMIT). The set cloth gives hair and cloth the same clock and needs realtime.
 //
 // The sample is the display time the pacer gives each present (nvnQueuePresentTexture), so the step follows the
 // frames as shown, pacing waits included. With the step on, the pacer ignores the game's interval and holds a frame
@@ -27,8 +27,8 @@
 // (input.c) runs on it, so a replay presses at the same game time at any frame rate and after a first load of any
 // length; a later load (fast travel) still shifts what follows by its length.
 //
-// DKB_TRACE=perf adds a line per 120 presents: fps, the game seconds stepped against wall seconds, and with
-// DKB_SPEED_PROBE=1 the player's position and ground speed (an independent check: Link runs at the same speed at
+// GALAXY_TRACE=perf adds a line per 120 presents: fps, the game seconds stepped against wall seconds, and with
+// GALAXY_SPEED_PROBE=1 the player's position and ground speed (an independent check: Link runs at the same speed at
 // any frame rate when game time follows wall time).
 #include <math.h>
 #include <stdatomic.h>
@@ -71,7 +71,7 @@ static void step_store(float seconds) {
 
 static void frame_limit_live(void);
 static int no_table;   // this game version has no realtime patch table in this build
-// DKB_FIXED_STEP=1 (with the real-time step): every present steps the game 1/60 s whatever its display time, so game
+// GALAXY_FIXED_STEP=1 (with the real-time step): every present steps the game 1/60 s whatever its display time, so game
 // time is presents / 60 and a scripted run (input.c) steps the same game time per frame in every run. The game slows
 // down when frames take longer than 1/60 s and speeds up above 60 fps; meant for A/B and image tests.
 static int fixed_step;
@@ -85,29 +85,29 @@ void frame_step_init(void) {
     }
     if (!rt_patch_enabled(realtime) && rt_patch_enabled(cloth)) {
         rt_patch_disable(cloth);
-        rt_log("frame rate: cloth clock off, it needs the real-time step (DKB_REALTIME=0)");
+        rt_log("frame rate: cloth clock off, it needs the real-time step (GALAXY_REALTIME=0)");
     }
     if (rt_patch_enabled(realtime)) {
         step_word = (_Atomic uint64_t *)rt_patch_page();
         step_interval = (_Atomic uint32_t *)((uint8_t *)rt_patch_page() + 8);
         step_store((float)STEP_FIRST_S);
     }
-    const char *fx = cfg_get("DKB_FIXED_STEP");
+    const char *fx = cfg_get("GALAXY_FIXED_STEP");
     if (fx && !strcmp(fx, "1")) {
         fixed_step = step_word != NULL;
-        rt_log("frame rate: %s", fixed_step ? "fixed step, 1/60 s of game time per present (DKB_FIXED_STEP=1)"
-               : "DKB_FIXED_STEP=1 needs the real-time step (DKB_REALTIME=1); the game keeps its own timing");
+        rt_log("frame rate: %s", fixed_step ? "fixed step, 1/60 s of game time per present (GALAXY_FIXED_STEP=1)"
+               : "GALAXY_FIXED_STEP=1 needs the real-time step (GALAXY_REALTIME=1); the game keeps its own timing");
     }
-    frame_limit_live();   // DKB_FPS_LIMIT decides the set fps60 from the start
+    frame_limit_live();   // GALAXY_FPS_LIMIT decides the set fps60 from the start
     rt_log("frame rate: Bananza %s", step_word ? "experimental dynamic step; host-paced frames" :
-           "original game timing (DKB_REALTIME=1 opts into experimental dynamic timing)");
+           "original game timing (GALAXY_REALTIME=1 opts into experimental dynamic timing)");
 }
 
 int frame_step_realtime(void) { return step_word != NULL; }
 
-// The frame limit (menu, DKB_FPS_LIMIT, live): 30, 60, 90, 120, 144, any whole rate from 30 to 360, display (the
+// The frame limit (menu, GALAXY_FPS_LIMIT, live): 30, 60, 90, 120, 144, any whole rate from 30 to 360, display (the
 // refresh rate of the window's monitor), match (that rate divided evenly, match_hz) or unlimited (no pacer wait: nvn_api_obj.c pace() treats the period 0 as
-// "present at once"; with DKB_VK_PRESENT=fifo the display still caps the rate). Unset, the older DKB_FPS60=0 still means 30. A limit of 30 switches the set
+// "present at once"; with GALAXY_VK_PRESENT=fifo the display still caps the rate). Unset, the older GALAXY_FPS60=0 still means 30. A limit of 30 switches the set
 // fps60 off (the shipping minimum interval 2), every other limit switches it on; the controller reads its minimum
 // interval from the patched sites each frame. With the real-time step the pacer holds frames to the limit.
 // Without it the game steps whole 60 Hz vsyncs and the pacer follows the game's interval, so the limit stops at 60.
@@ -119,7 +119,7 @@ static int fps60_set = -2;
 static unsigned limit_seen;
 static int limit_read;
 static int limit_hz = -1;   // 0: display; LIMIT_NONE: unlimited; -1 before the first read
-// Bananza with the real-time step: the highest frame rate the pacer allows, whatever the limit (DKB_REALTIME_MAX_FPS,
+// Bananza with the real-time step: the highest frame rate the pacer allows, whatever the limit (GALAXY_REALTIME_MAX_FPS,
 // default 120, 30 to 240). The ceiling cannot be lifted: issue #411's reporter played the 3.2.0 Emerald Rush challenge
 // through at every ceiling from 120 to 240 and crashed in the draw-record merge only without one, where very short
 // frames (a level transition) hand the game steps of 1 to 4 ms. So 0 or a value above 240 means 240.
@@ -135,7 +135,7 @@ static double match_top(void) { return rt_max_hz ? rt_max_hz : 120; }
 static double match_hz(double refresh) { return refresh / ceil(refresh / match_top() - 1e-6); }
 
 static int limit_parse(void) {
-    const char *e = cfg_get("DKB_FPS_LIMIT"), *old = cfg_get("DKB_FPS60");
+    const char *e = cfg_get("GALAXY_FPS_LIMIT"), *old = cfg_get("GALAXY_FPS60");
     if (!e || !*e) return old && !strcmp(old, "0") ? 30 : 60;
     if (!strcmp(e, "display")) return 0;
     if (!strcmp(e, "unlimited")) return LIMIT_NONE;
@@ -143,7 +143,7 @@ static int limit_parse(void) {
     char *end;
     long n = strtol(e, &end, 10);
     if (!*end && n >= LIMIT_MIN_HZ && n <= LIMIT_MAX_HZ) return (int)n;
-    rt_log("frame rate: DKB_FPS_LIMIT=%s is not 30..360, display, match or unlimited; 60", e);
+    rt_log("frame rate: GALAXY_FPS_LIMIT=%s is not 30..360, display, match or unlimited; 60", e);
     return 60;
 }
 
@@ -152,7 +152,7 @@ static void frame_limit_live(void) {
     if (limit_read && v == limit_seen) return;
     limit_read = 1;
     limit_seen = v;
-    const char *mx = cfg_get("DKB_REALTIME_MAX_FPS");
+    const char *mx = cfg_get("GALAXY_REALTIME_MAX_FPS");
     int asked = mx && *mx ? atoi(mx) : 120, max_hz = asked;
     if (asked <= 0 || asked > REALTIME_MAX_HZ) max_hz = REALTIME_MAX_HZ;
     else if (asked < LIMIT_MIN_HZ) max_hz = LIMIT_MIN_HZ;
@@ -167,9 +167,9 @@ static void frame_limit_live(void) {
         if (step_now < step_min) step_store(step_min);
         sample_count = sample_next = 0;
         if (max_hz && (asked <= 0 || asked > REALTIME_MAX_HZ))
-            rt_log("frame rate: DKB_REALTIME_MAX_FPS=%d no longer lifts the ceiling; %d fps at most (#411: without a "
+            rt_log("frame rate: GALAXY_REALTIME_MAX_FPS=%d no longer lifts the ceiling; %d fps at most (#411: without a "
                    "minimum step the 3.2.0 Emerald Rush record merge crashes)", asked, max_hz);
-        else if (max_hz) rt_log("frame rate: real-time step held to %d fps at most (DKB_REALTIME_MAX_FPS)", max_hz);
+        else if (max_hz) rt_log("frame rate: real-time step held to %d fps at most (GALAXY_REALTIME_MAX_FPS)", max_hz);
         else rt_log("frame rate: no real-time step ceiling (not Bananza with the real-time step)");
     }
     rt_max_hz = max_hz;
@@ -177,17 +177,17 @@ static void frame_limit_live(void) {
     if (fps60_set == -2) fps60_set = rt_patch_set("fps60");
     if (fps60_set >= 0) rt_patch_switch(fps60_set, hz != 30);
     if (hz == LIMIT_NONE) {
-        if (!step_word) rt_log("frame rate: unlimited needs the real-time step (DKB_REALTIME=1); 60 fps");
-        else rt_log("frame rate: no limit (unlimited)%s", strcmp(cfg_value("DKB_VK_PRESENT"), "fifo") ? "" :
-                    "; DKB_VK_PRESENT=fifo still caps it at the monitor's rate, use mailbox or immediate");
+        if (!step_word) rt_log("frame rate: unlimited needs the real-time step (GALAXY_REALTIME=1); 60 fps");
+        else rt_log("frame rate: no limit (unlimited)%s", strcmp(cfg_value("GALAXY_VK_PRESENT"), "fifo") ? "" :
+                    "; GALAXY_VK_PRESENT=fifo still caps it at the monitor's rate, use mailbox or immediate");
     } else if ((hz > 60 || hz == 0 || hz == LIMIT_MATCH) && !step_word)
-        rt_log("frame rate: limits above 60 need the real-time step (DKB_REALTIME=1); 60 fps");
+        rt_log("frame rate: limits above 60 need the real-time step (GALAXY_REALTIME=1); 60 fps");
     else if (hz && hz < 60 && no_table)
         rt_log("frame rate: this game version has no real-time frame-rate support in this build; limit %d fps cannot be held", hz);
     else if (hz && hz < 60 && !step_word)
         // Bananza's own controller picks the present interval and the pacer follows it, so a lower limit is not held
         // without the real-time step (issue #118: a 30 fps limit still ran at 60).
-        rt_log("frame rate: limit %d fps needs the real-time step (DKB_REALTIME=1, 'Allow higher frame rates'); the game keeps its own timing", hz);
+        rt_log("frame rate: limit %d fps needs the real-time step (GALAXY_REALTIME=1, 'Allow higher frame rates'); the game keeps its own timing", hz);
     else if (hz == LIMIT_MATCH)
         rt_log("frame rate: limit at the monitor's refresh rate divided evenly to %.0f fps at most (%.3f Hz now)",
                match_top(), gfx_window_refresh_hz());
@@ -225,10 +225,10 @@ double frame_step_limit_hz(void) {
     return !step_word && r > 60 ? 60 : r > LIMIT_MAX_HZ ? LIMIT_MAX_HZ : r;
 }
 
-// ---- DKB_TRACE=perf speed lines
+// ---- GALAXY_TRACE=perf speed lines
 static uint64_t win_t0, win_frames, win_hist[4];   // win_hist: frames by present interval 1, 2, 3+ ([0] unused)
-static uint64_t win_ab;                             // DKB_AB: frames of the window in B blocks (rt_ab), for A/B runs
-                                                    // without DKB_TRACE=perf
+static uint64_t win_ab;                             // GALAXY_AB: frames of the window in B blocks (rt_ab), for A/B runs
+                                                    // without GALAXY_TRACE=perf
 static double win_game;
 
 static void speed_report(uint64_t now, double step, int interval) {
@@ -243,7 +243,7 @@ static void speed_report(uint64_t now, double step, int interval) {
     if (win_frames < 120) return;
     double wall = (double)(now - win_t0) * 1e-9;
     char pos[200] = "";
-    if (cfg_get("DKB_AB")) {
+    if (cfg_get("GALAXY_AB")) {
         size_t o = strlen(pos);
         snprintf(pos + o, sizeof pos - o, "; ab %llu/%llu; world %.1f s", (unsigned long long)win_ab,
                  (unsigned long long)win_frames, (double)frame_step_world_us() * 1e-6);
@@ -323,9 +323,9 @@ void frame_step_present(uint64_t display_ns, uint64_t phase_ns, int interval) {
     atomic_store_explicit(&game_us, atomic_load_explicit(&game_us, memory_order_relaxed) + (uint64_t)(game * 1e6 + 0.5),
                           memory_order_relaxed);
     world_clock(game);
-    // DKB_AB alone (no DKB_TRACE=perf) also gets the fps lines, with the world clock: an in-run A/B without the
+    // GALAXY_AB alone (no GALAXY_TRACE=perf) also gets the fps lines, with the world clock: an in-run A/B without the
     // perf trace's own costs (its per-query CPU-time reads in the replay).
     static int ab_lines = -1;
-    if (ab_lines < 0) ab_lines = cfg_get("DKB_AB") != NULL;
+    if (ab_lines < 0) ab_lines = cfg_get("GALAXY_AB") != NULL;
     if ((rt_trace & RT_TRACE_PERF) || ab_lines) speed_report(display_ns, step_min ? game : step, interval);
 }

@@ -9,7 +9,7 @@ warp = "GroundLevelStage"
 seconds = 75
 
 [env]
-DKB_NATIVE_GS = "1"   # the destructible terrain needs the native geometry stage (#45, #67); the variants override it
+GALAXY_NATIVE_GS = "1"   # the destructible terrain needs the native geometry stage (#45, #67); the variants override it
 
 [checks]
 min_fps = 50        # a 60-frame window under this is slow (tools/perf_check.py)
@@ -21,5 +21,5 @@ hud_band = 0.15
 min_hud_bright = 0.005   # under this the last frame is not gameplay (loading screen 0.00%, cave 2.4-3.6%)
 
 [variants.native_gs]   # python tools/scenario.py tutorial-cave --ab native_gs
-off = { DKB_NATIVE_GS = "0" }
-on = { DKB_NATIVE_GS = "1" }
+off = { GALAXY_NATIVE_GS = "0" }
+on = { GALAXY_NATIVE_GS = "1" }

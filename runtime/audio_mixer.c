@@ -6,9 +6,9 @@
 // Per 5 ms frame the render thread (audren.c, renderer lock held) decodes every started voice (PCM8/16/24/32, float,
 // DSP-ADPCM) along the sample path the voice clock consumes, resamples it linearly, runs the voice biquads, scales it
 // into its destination mix, folds the submixes, runs the mix effects and writes the device sink's mix (stereo, or 5.1 with
-// DKB_AUDIO_CHANNELS, Mixer.channels) into a single-producer single-consumer ring. The SDL audio thread drains that
+// GALAXY_AUDIO_CHANNELS, Mixer.channels) into a single-producer single-consumer ring. The SDL audio thread drains that
 // ring without taking any lock: an empty ring plays silence and never blocks the render thread or the guest.
-// DKB_AUDIO=none (or DKB_AUDIO_OFF) mixes without a device; DKB_AUDIO_PREFILL_MS (0..500, default 20) is the
+// GALAXY_AUDIO=none (or GALAXY_AUDIO_OFF) mixes without a device; GALAXY_AUDIO_PREFILL_MS (0..500, default 20) is the
 // queued audio the output waits for after start or underrun.
 // The device's clock paces the render thread, as the audio hardware paces the Switch's DSP (audio_mixer_fill, audren.c
 // render_thread): one frame every frame period of host time, nudged by at most 5 % toward the output target, max(prefill,
@@ -67,14 +67,14 @@ typedef struct Mixer {
     uint64_t *sink_address; uint32_t *sink_size, *sink_offset, *sink_old, *sink_written;
     unsigned reported;                             // one-time reports
     float voice_scratch[6][MAX_FRAME], filter_scratch[MAX_FRAME], output_scratch[MAX_FRAME * OUT_MAX];
-    double mix_energy[256]; uint64_t mix_frames;   // DKB_AUDIO_MIX_LOG: each submix's summed square, since the last line
+    double mix_energy[256]; uint64_t mix_frames;   // GALAXY_AUDIO_MIX_LOG: each submix's summed square, since the last line
     double level_sum[2], level_peak[2]; uint64_t level_frames; int first_sound_logged;   // front left [0], front right [1]
     int prefill;                                   // render blocks
 } Mixer;
 
 static _Atomic float device_volume = 1.0f;
 
-// DKB_VOLUME: the player's volume in percent (0..100) on top of the game's own; a live setting (the
+// GALAXY_VOLUME: the player's volume in percent (0..100) on top of the game's own; a live setting (the
 // menu), parsed again when cfg_version changes. Render thread only.
 static float host_volume(void) {
     static float v = 1.0f;
@@ -82,14 +82,14 @@ static float host_volume(void) {
     unsigned ver = cfg_version();
     if (ver == seen) return v;
     seen = ver;
-    double pct = cfg_double("DKB_VOLUME");
+    double pct = cfg_double("GALAXY_VOLUME");
     v = (float)((pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100);
     return v;
 }
-// DKB_MUSIC_VOLUME (music_volume): the music alone, in percent (0..100), live. Bananza (1.0.0 and 3.2.0) opens one
+// GALAXY_MUSIC_VOLUME (music_volume): the music alone, in percent (0..100), live. Bananza (1.0.0 and 3.2.0) opens one
 // renderer with 15 submixes in two chains: 1 -> 4 -> 3 -> 0, the only one with sound at the title screen, where only
 // the music plays, and back once a stage's music starts; and 10, 11, 12 -> 13 -> 0, silent at the title screen and
-// active in play (effects, voices). Measured with DKB_AUDIO_MIX_LOG. The gain goes on submix 3's way into the final
+// active in play (effects, voices). Measured with GALAXY_AUDIO_MIX_LOG. The gain goes on submix 3's way into the final
 // mix, and only while the renderer has that layout; another layout keeps the music at the game's level, said once
 // when it lasts 1000 renders (5 s at 48 kHz in blocks of 240), since the game sets its submixes up over its first ones.
 static int music_mix(AudioRenderer *r) {
@@ -111,7 +111,7 @@ static float music_volume(void) {
     unsigned ver = cfg_version();
     if (ver == seen) return v;
     seen = ver;
-    double pct = cfg_double("DKB_MUSIC_VOLUME");
+    double pct = cfg_double("GALAXY_MUSIC_VOLUME");
     v = (float)((pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100);
     return v;
 }
@@ -123,7 +123,7 @@ static void report_once(Mixer *m, unsigned bit, const char *msg, int value) {
 }
 
 // ---- output: SDL3 audio stream fed from the ring
-// How much audio the output waits for before it starts, and again after an underrun: DKB_AUDIO_PREFILL_MS rounded up
+// How much audio the output waits for before it starts, and again after an underrun: GALAXY_AUDIO_PREFILL_MS rounded up
 // to whole 5 ms render blocks. Returns -1 for a value outside 0..500 ms.
 static int prefill_blocks_for(const char *e) {
     if (!e || !*e) return 4;
@@ -133,16 +133,16 @@ static int prefill_blocks_for(const char *e) {
     return (int)ceil(ms / 5.0);
 }
 
-// DKB_AUDIO_CHANNELS: the output channels of this run, decided once. stereo gives 2; 5.1 gives 6 (FL FR C LFE RL RR,
+// GALAXY_AUDIO_CHANNELS: the output channels of this run, decided once. stereo gives 2; 5.1 gives 6 (FL FR C LFE RL RR,
 // the device sink's order and SDL's); auto gives 6 when the default playback device has at least six channels and 2
 // otherwise. IAudioDevice reports the same count to the game (GetActiveChannelCount), which picks its sink layout from
-// it. DKB_AUDIO=none: 2, without touching SDL. Adapted from TotK Recomp PR 438 (MIT).
+// it. GALAXY_AUDIO=none: 2, without touching SDL. Adapted from TotK Recomp PR 438 (MIT).
 static int output_channels(void) {
     static _Atomic int decided;
     int n = atomic_load(&decided);
     if (n) return n;
-    const char *want = cfg_value("DKB_AUDIO_CHANNELS"), *mode = cfg_get("DKB_AUDIO");
-    if ((mode && !strcmp(mode, "none")) || cfg_get("DKB_AUDIO_OFF")) n = 2;
+    const char *want = cfg_value("GALAXY_AUDIO_CHANNELS"), *mode = cfg_get("GALAXY_AUDIO");
+    if ((mode && !strcmp(mode, "none")) || cfg_get("GALAXY_AUDIO_OFF")) n = 2;
     else if (!strcmp(want, "5.1")) n = 6;
     else if (!strcmp(want, "stereo")) n = 2;
     else {
@@ -150,7 +150,7 @@ static int output_channels(void) {
         int inited = SDL_InitSubSystem(SDL_INIT_AUDIO);
         n = inited && SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &dev, NULL) && dev.channels >= 6 ? 6 : 2;
         if (inited) SDL_QuitSubSystem(SDL_INIT_AUDIO);   // balance the count; the real open initialises it again
-        rt_log("audio: DKB_AUDIO_CHANNELS=auto: the default device has %d channels, output %s", dev.channels,
+        rt_log("audio: GALAXY_AUDIO_CHANNELS=auto: the default device has %d channels, output %s", dev.channels,
                n == 6 ? "5.1" : "stereo");
     }
     int expected = 0;
@@ -234,9 +234,9 @@ static void SDLCALL sdl_pull(void *user, SDL_AudioStream *stream, int additional
 }
 
 static void output_open(Mixer *m, int rate) {
-    const char *mode = cfg_get("DKB_AUDIO");
-    if ((mode && !strcmp(mode, "none")) || cfg_get("DKB_AUDIO_OFF")) {
-        rt_log("audio: DKB_AUDIO=none: mixing without a device");
+    const char *mode = cfg_get("GALAXY_AUDIO");
+    if ((mode && !strcmp(mode, "none")) || cfg_get("GALAXY_AUDIO_OFF")) {
+        rt_log("audio: GALAXY_AUDIO=none: mixing without a device");
         return;
     }
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
@@ -244,17 +244,17 @@ static void output_open(Mixer *m, int rate) {
         return;
     }
 #ifdef SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES
-    // DKB_AUDIO_PERIOD (galaxy.ini audio_period, frames; 0 or unset: automatic): the device period asked for, the same as
+    // GALAXY_AUDIO_PERIOD (galaxy.ini audio_period, frames; 0 or unset: automatic): the device period asked for, the same as
     // SDL_AUDIO_DEVICE_SAMPLE_FRAMES, which wins when both are set. Above the defaults below, so the Linux request for one
     // block and the Windows reopen at one block (both 240 frames) step aside: a device that crackles at 5 ms periods after
     // a clean mix (#576) can be given 960 or 1024 without an environment variable.
     {
-        int period = cfg_int("DKB_AUDIO_PERIOD");
+        int period = cfg_int("GALAXY_AUDIO_PERIOD");
         if (period > 0 && !SDL_GetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES)) {
             char frames[16];
             snprintf(frames, sizeof frames, "%d", period);
             SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, frames, SDL_HINT_NORMAL);
-            rt_log("audio: asking for a %d-frame device period (DKB_AUDIO_PERIOD)", period);
+            rt_log("audio: asking for a %d-frame device period (GALAXY_AUDIO_PERIOD)", period);
         }
     }
 #endif
@@ -345,7 +345,7 @@ static void output_push(Mixer *m, const float *out, int frames) {
     if (!m->device_ok) atomic_store(&m->rd, wr + (uint64_t)frames);   // no device: the ring only keeps the latest frames
 }
 
-// Level meter (DKB_TRACE=audio): one line per 5 s of output, and the first nonzero frame.
+// Level meter (GALAXY_TRACE=audio): one line per 5 s of output, and the first nonzero frame.
 static void level_note(AudioRenderer *r, Mixer *m, const float *lr, int frames) {
     if (!(rt_trace & RT_TRACE_AUDIO)) return;
     int sound = 0;
@@ -404,10 +404,10 @@ void audio_mixer_open(AudioRenderer *r) {
     m->sink_written = calloc(sinks, sizeof(uint32_t));
     if (!m->sink_address || !m->sink_size || !m->sink_offset || !m->sink_old || !m->sink_written)
         rt_fatal("audio sink state allocation");
-    const char *pe = cfg_get("DKB_AUDIO_PREFILL_MS");
+    const char *pe = cfg_get("GALAXY_AUDIO_PREFILL_MS");
     m->prefill = prefill_blocks_for(pe);
     if (m->prefill < 0) {
-        rt_log("audio: DKB_AUDIO_PREFILL_MS=%s is not 0..500 ms: using 20", pe);
+        rt_log("audio: GALAXY_AUDIO_PREFILL_MS=%s is not 0..500 ms: using 20", pe);
         m->prefill = 4;
     }
     m->channels = output_channels();
@@ -641,10 +641,10 @@ static void walk_step(Walk *w) {   /* the same transitions as advance_voice in a
    output rate), Low the nearer of two samples. Linear interpolation, used before, let a voice raised in pitch alias:
    on a player's dump (#576) tones at 19 and 22 kHz sat 11 dB below the loudest line, heard as a constant hiss.
    The input is gathered first: the voice's last samples (src_hist), the current one and those after it, read by a
-   walk ahead of w, which keeps w's DSP-ADPCM state where the old loop left it. DKB_AUDIO_SRC=linear restores that. */
+   walk ahead of w, which keeps w's DSP-ADPCM state where the old loop left it. GALAXY_AUDIO_SRC=linear restores that. */
 static void voice_render(AudioRenderer *r, ServerVoice *v, float out[6][MAX_FRAME], int frames) {
     static int linear = -1;
-    if (linear < 0) { const char *e = cfg_get("DKB_AUDIO_SRC"); linear = e && !strcmp(e, "linear"); }
+    if (linear < 0) { const char *e = cfg_get("GALAXY_AUDIO_SRC"); linear = e && !strcmp(e, "linear"); }
     const double step = v->in.sample_rate * (v->in.pitch > 0 ? v->in.pitch : 1.0) / r->param.sample_rate;
     Walk w = {v, v->index, v->offset, v->loops_done, {0}, 0, v->adpcm};
     memcpy(w.valid, v->valid, sizeof w.valid);
@@ -1002,7 +1002,7 @@ void audio_mixer_render(AudioRenderer *r, double seconds) {
     /* Every direct or splitter-fed source precedes its destination submix. */
     int order[256], n = mix_order(r, order);
     static int mix_log = -1;
-    if (mix_log < 0) { const char *e = cfg_get("DKB_AUDIO_MIX_LOG"); mix_log = e && *e == '1'; }
+    if (mix_log < 0) { const char *e = cfg_get("GALAXY_AUDIO_MIX_LOG"); mix_log = e && *e == '1'; }
     const int music = music_volume() < 1.0f ? music_mix(r) : -1;
     for (int a = 0; a < n; a++) {
         mix_effects(r, order[a]);
@@ -1030,7 +1030,7 @@ void audio_mixer_render(AudioRenderer *r, double seconds) {
         const float *b = mixbuf(m, m->offset[0] + c);
         for (int k = 0; k < frames; k++) m->mix_energy[0] += (double)b[k] * b[k];
     }
-    // DKB_AUDIO_MIX_LOG=1 (diagnostic): about every 5 s, each submix's level (RMS over its buffers, in dB) and where it
+    // GALAXY_AUDIO_MIX_LOG=1 (diagnostic): about every 5 s, each submix's level (RMS over its buffers, in dB) and where it
     // goes, to tell which of the game's submixes carries the music, the voices or the effects; 0 is the final mix.
     if (mix_log && (m->mix_frames += (uint64_t)frames) >= (uint64_t)r->param.sample_rate * 5) {
         char line[2048]; int len = 0;
@@ -1054,16 +1054,16 @@ void audio_mixer_render(AudioRenderer *r, double seconds) {
     float *lr=m->output_scratch;
     memset(lr, 0, sizeof(float) * (size_t)oc * (size_t)frames);
     if (sink && sink->input_count >= 1 && sink->input_count <= 6) {
-        // DKB_AUDIO_DUMP=<file>: the device sink's mix as raw float32 frames of `oc` channels at the renderer's rate,
-        // before any volume (the player's, the device's, the final mix's), so it records with DKB_VOLUME=0 too. For
+        // GALAXY_AUDIO_DUMP=<file>: the device sink's mix as raw float32 frames of `oc` channels at the renderer's rate,
+        // before any volume (the player's, the device's, the final mix's), so it records with GALAXY_VOLUME=0 too. For
         // audio bugs (#576): the file shows noise the ear reports, without playing it.
         static FILE *dump;
         static int dump_tried;
         if (!dump_tried) {
             dump_tried = 1;
-            const char *p = cfg_get("DKB_AUDIO_DUMP");
-            if (p && *p && !(dump = fopen(p, "wb"))) rt_log("audio: DKB_AUDIO_DUMP: cannot open %s", p);
-            if (dump) rt_log("audio: DKB_AUDIO_DUMP: writing the mix to %s (float32, %d channels, %d Hz)", p, oc, m->rate);
+            const char *p = cfg_get("GALAXY_AUDIO_DUMP");
+            if (p && *p && !(dump = fopen(p, "wb"))) rt_log("audio: GALAXY_AUDIO_DUMP: cannot open %s", p);
+            if (dump) rt_log("audio: GALAXY_AUDIO_DUMP: writing the mix to %s (float32, %d channels, %d Hz)", p, oc, m->rate);
         }
         const float gain = host_volume() * atomic_load(&device_volume) * (r->mixes[0].in_use ? r->mixes[0].volume : 1.0f);
         const float *ch[6] = {0};

@@ -2,9 +2,9 @@
 
 Static: every metas[] key is in known[] and sections[], every default satisfies its own accepts list or range, no
 duplicates, every key the menu uses has a row, every opt_choice row of the menu has one name per value of its row, and
-documented DKB_ names exist in known[] (warnings only).
+documented GALAXY_ names exist in known[] (warnings only).
 Runtime (--exe): a scratch copy of the exe and its DLLs loads a galaxy.ini through `galaxy.exe --probe-cfg` with
-DKB_PROBE_CFG_INI set; the probe prints "key = value" for every row. Run i sets each key to its i-th accepted value
+GALAXY_PROBE_CFG_INI set; the probe prints "key = value" for every row. Run i sets each key to its i-th accepted value
 (all keys in one ini), so the whole table takes about twenty launches.
 """
 import argparse
@@ -94,7 +94,7 @@ class Static(unittest.TestCase):
     def test_menu_keys_have_rows(self):
         used = set()
         for f in (ROOT/'runtime/ui').glob('*.cpp'):
-            used |= set(re.findall(r'"DKB_([A-Z0-9_]+)"', f.read_text(encoding='utf-8')))
+            used |= set(re.findall(r'"GALAXY_([A-Z0-9_]+)"', f.read_text(encoding='utf-8')))
         used -= {'SAVE', 'MENU_TEST', 'MENU_TEST_DIR', 'MENU_TEST_SET'}   # test hooks, not rows
         rows = {m[0] for m in METAS}
         # BIND_* rows are the remapping page's, edited through binds_page.cpp, not metas[]
@@ -105,7 +105,7 @@ class Static(unittest.TestCase):
         used = set()
         for pat in ('*.c', '*.cpp', 'ui/*.cpp'):
             for f in (ROOT/'runtime').glob(pat):
-                used |= set(re.findall(r'cfg_(?:int|bool|value)\("DKB_([A-Z0-9_]+)"', f.read_text(encoding='utf-8')))
+                used |= set(re.findall(r'cfg_(?:int|bool|value)\("GALAXY_([A-Z0-9_]+)"', f.read_text(encoding='utf-8')))
         rows = {m[0] for m in METAS}
         self.assertEqual(sorted(used - rows), [])
 
@@ -122,7 +122,7 @@ class Static(unittest.TestCase):
         rows, matched, bad = 0, set(), []
         for f in sorted((ROOT/'runtime/ui').glob('*.cpp')):
             src = f.read_text(encoding='utf-8')
-            for m in re.finditer(r'\bopt_choice\(\s*"DKB_([A-Z0-9_]+)",\s*\w+,\s*(\w+),\s*(\w+)\s*,', src):
+            for m in re.finditer(r'\bopt_choice\(\s*"GALAXY_([A-Z0-9_]+)",\s*\w+,\s*(\w+),\s*(\w+)\s*,', src):
                 key, names, n = m.groups()
                 where = f'{f.name}:{src.count(chr(10), 0, m.start()) + 1} {key}'
                 body = src[src.rfind('\n}', 0, m.start()) + 1:m.start()]   # the calling function up to the call
@@ -160,7 +160,7 @@ class Static(unittest.TestCase):
     def test_documented_keys_exist(self):
         seen = {}
         for f in sorted((ROOT/'docs').glob('*.md')):
-            for k in re.findall(r'\bDKB_([A-Z][A-Z0-9_]+)', f.read_text(encoding='utf-8')):
+            for k in re.findall(r'\bGALAXY_([A-Z][A-Z0-9_]+)', f.read_text(encoding='utf-8')):
                 if k not in KNOWN:
                     seen.setdefault(k, set()).add(f.name)
         for k, fs in sorted(seen.items()):
@@ -177,7 +177,7 @@ class Runtime(unittest.TestCase):
         shutil.copy2(EXE, Path(cls.tmp)/'galaxy.exe')
         for dll in src.glob('*.dll'):
             shutil.copy2(dll, cls.tmp)
-        cls.env = {k: v for k, v in os.environ.items() if not k.startswith('DKB_')}
+        cls.env = {k: v for k, v in os.environ.items() if not k.startswith('GALAXY_')}
         cls.base = cls.dump({})
 
     @classmethod
@@ -188,7 +188,7 @@ class Runtime(unittest.TestCase):
     def dump(cls, ini):
         path = Path(cls.tmp)/'galaxy.ini'
         path.write_text(''.join(f'{k.lower()} = {v}\n' for k, v in ini.items()), encoding='utf-8')
-        env = dict(cls.env, DKB_PROBE_CFG_INI=str(path))
+        env = dict(cls.env, GALAXY_PROBE_CFG_INI=str(path))
         r = subprocess.run([str(Path(cls.tmp)/'galaxy.exe'), '--probe-cfg'], env=env, cwd=cls.tmp, capture_output=True,
                            text=True, timeout=120)
         out = r.stdout+r.stderr
@@ -215,10 +215,10 @@ class Runtime(unittest.TestCase):
         print(f'runtime: {len(plan)} keys, {sum(len(s) for s in plan.values())} values', file=sys.stderr)
 
     def test_dkb_prefix_in_file(self):
-        # The issues ask for DKB_ names in galaxy.ini; the file takes them as the environment does.
+        # The issues ask for GALAXY_ names in galaxy.ini; the file takes them as the environment does.
         k, d, v, _ = METAS[0]
         val = next(s for s in samples(k, d, v) if s != self.base[k])
-        self.assertEqual(self.dump({'DKB_'+k: val})[k], val)
+        self.assertEqual(self.dump({'GALAXY_'+k: val})[k], val)
 
     def test_invalid_range_values_fall_back_to_default(self):
         # Lists are not validated by cfg.c (a bad entry reaches the consumer as is); a range row's number must parse.

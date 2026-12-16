@@ -35,12 +35,12 @@ game again. A file stops at 64 MiB. Started with `2> file`, the game writes its 
 From `cmd.exe` in the repository root, with the validation layer on:
 
 ```bat
-set DKB_VK_VALIDATION=1
+set GALAXY_VK_VALIDATION=1
 build\<ver>\galaxy.exe
 ```
 
-`DKB_VK_VALIDATION=1` turns on the Vulkan validation layer (it comes with the Vulkan SDK). It makes the game slower;
-do one run with it and one without (`set DKB_VK_VALIDATION=`).
+`GALAXY_VK_VALIDATION=1` turns on the Vulkan validation layer (it comes with the Vulkan SDK). It makes the game slower;
+do one run with it and one without (`set GALAXY_VK_VALIDATION=`).
 
 The game keeps running behind other windows (`assume_focus = 0` in `galaxy.ini` pauses it instead). Shaders the preparation did not cover compile on first use, so
 the first minutes of play can stutter.
@@ -50,8 +50,8 @@ Play into the open field (load a save, walk around for a minute, fight something
 
 A laptop with an iGPU and a discrete GPU, or two cards, lists every GPU at the top of the log (`vk: gpu 0: ...`).
 
-- `set DKB_GPU_NAME=Radeon` picks the first usable GPU whose name contains that text (case does not matter).
-- `set DKB_GPU_INDEX=1` picks GPU 1 from that list.
+- `set GALAXY_GPU_NAME=Radeon` picks the first usable GPU whose name contains that text (case does not matter).
+- `set GALAXY_GPU_INDEX=1` picks GPU 1 from that list.
 
 The line `vk: using gpu N: <name>` says which one ran.
 
@@ -63,7 +63,7 @@ The line `vk: using gpu N: <name>` says which one ran.
    `vk caps:` (GPU, driver, features and the fallbacks taken), `vk: gpu`, `validation` and `gfx_shader:`.
 2. GPU model, driver version, CPU, RAM, and whether it is a laptop. Copy system info in the settings menu's Advanced
    tab (F1) puts these and your changed settings on the clipboard. Say which game update you ran.
-   If a developer asks for live numbers, set `debug_menu = 1` in `galaxy.ini` (or `DKB_DEBUG_MENU=1`): F1 then has a
+   If a developer asks for live numbers, set `debug_menu = 1` in `galaxy.ini` (or `GALAXY_DEBUG_MENU=1`): F1 then has a
    Debug tab with frame, pipeline, VRAM and stall counters and a Save bug report button.
 3. What you saw: how far it got (menu, loading, field), roughly how smooth it ran, and screenshots of anything wrong
    (black or missing areas, flickering, wrong colours, missing grass). Win+Shift+S is fine.
@@ -72,7 +72,7 @@ The line `vk: using gpu N: <name>` says which one ran.
    own look, and which part of the picture differs. Super Odyssey asks for the same pair for its visual reports.
 4. If it crashed or hung: what you were doing. The log of that run ends with the crash report, so send it whole.
 5. For a bug you can trigger again: turn on Input recording in the settings menu (F1, Advanced), or run with
-   `set DKB_INPUT_RECORD=input.txt`, play to the bug and quit the game. The game then leaves a folder
+   `set GALAXY_INPUT_RECORD=input.txt`, play to the bug and quit the game. The game then leaves a folder
    `scenarios/<date>-<time>/` next to `galaxy.exe` with your input, the save you started from and how to replay it: zip it
    and attach it (it holds your save, no game files; see [controls.md](controls.md), "Scripted input").
 
@@ -128,8 +128,8 @@ Only set these when asked; each forces a fallback the build picks by itself on G
 
 | Variable | Effect |
 |---|---|
-| `DKB_VK_NO_FLOAT64=1` | Translate shaders without 64-bit floats |
-| `DKB_VK_SSBO_ALIGN=64` | Treat storage buffers as needing 64-byte alignment |
-| `DKB_VK_SUBGROUP_PIN=0` | Do not pin shaders to 32 lanes; tell the translator the GPU's own subgroup size |
+| `GALAXY_VK_NO_FLOAT64=1` | Translate shaders without 64-bit floats |
+| `GALAXY_VK_SSBO_ALIGN=64` | Treat storage buffers as needing 64-byte alignment |
+| `GALAXY_VK_SUBGROUP_PIN=0` | Do not pin shaders to 32 lanes; tell the translator the GPU's own subgroup size |
 
 Each switch makes the first launch translate every shader again.

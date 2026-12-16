@@ -1,5 +1,5 @@
-"""Fast host-function dispatch (DKB_HOSTFN_FAST): runtime/dispatch.c direct window check +
-runtime/hostfn.c read-only hot_slots[], thread-local exact hostfn_calls(), DKB_TRACE=host
+"""Fast host-function dispatch (GALAXY_HOSTFN_FAST): runtime/dispatch.c direct window check +
+runtime/hostfn.c read-only hot_slots[], thread-local exact hostfn_calls(), GALAXY_TRACE=host
 first-call logging, inline kern_host_track depth/preempt, blocking nn::fs core-away wrapper,
 rt_original observer dispatch, setjmp/longjmp unwind, and concurrent A/B toggling. No game or GPU.
 """

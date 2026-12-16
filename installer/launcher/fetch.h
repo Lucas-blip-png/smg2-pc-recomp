@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
    The entry points of fetch.c, the DKB launcher's first install (see fetch.c for its sources and licence). */
-#ifndef DKB_FETCH_H
-#define DKB_FETCH_H
+#ifndef GALAXY_FETCH_H
+#define GALAXY_FETCH_H
 #include <windows.h>
 
 /* The first line of a small text file, ASCII, at most cap - 1 characters; empty when there is none */

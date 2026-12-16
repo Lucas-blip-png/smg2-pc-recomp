@@ -1,7 +1,7 @@
 # Code patch table of Super Mario Galaxy 2 1.3.1 (recomp/patches.py): recomp/gen.py --patches recomp/patches-smg2v131.txt
 
 # Spin waits, from tools/spin_waits.py --exefs build/extracted/smg2v131/exefs --modules main,subsdk2,sdk: loops that only
-# another thread can end; their back-edges pass rt_spin_gate (runtime/kernel.c), DKB_SPIN=0 keeps the core. Beyond the
+# another thread can end; their back-edges pass rt_spin_gate (runtime/kernel.c), GALAXY_SPIN=0 keeps the core. Beyond the
 # core hand-off this keeps the loop's load in the loop: a back-edge over plain loads alone lets clang load once, and
 # Hagi's statified Wii code waits on plain words that its hardware threads write (DSPInit waits at main+0x53fa44 for the
 # DSP's answer, which its mail callback main+0x53f9f0 clears on the DSP thread).

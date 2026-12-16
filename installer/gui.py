@@ -9,7 +9,7 @@ this file only draws. The window text is in installer/text/<en|ru|zh>.json under
 
 Started by the launcher (installer/launcher/launcher.c: --base <Galaxy-Recomp> --launcher <exe>) the window also has a
 home screen: Play, the release check at start (off with the screen's tick box, --no-update-check or
-DKB_NO_UPDATE_CHECK=1), the new release's notes and a one-click Update (installer/update.py). The update downloads and
+GALAXY_NO_UPDATE_CHECK=1), the new release's notes and a one-click Update (installer/update.py). The update downloads and
 checks the new tools, starts their window with --after-update and closes once it is up; that window rebuilds the
 recorded install folder (only the steps whose inputs changed) and shows Play again. --allow-downgrade also offers an
 older latest release.
@@ -1331,7 +1331,7 @@ def main(argv=None):
     ap.add_argument('--jobs', type=int, default=6)
     ap.add_argument('--source', type=Path, help='prefill the game fields: a folder with exefs/ and romfs/')
     ap.add_argument('--dest', type=Path, help='prefill the install folder')
-    ap.add_argument('--no-update-check', action='store_true', help='do not look for a newer release (or DKB_NO_UPDATE_CHECK=1)')
+    ap.add_argument('--no-update-check', action='store_true', help='do not look for a newer release (or GALAXY_NO_UPDATE_CHECK=1)')
     ap.add_argument('--base', type=Path, help='the launcher folder (Galaxy-Recomp; launcher.c passes it)')
     ap.add_argument('--launcher', type=Path, help='the launcher exe that started this window')
     ap.add_argument('--after-update', action='store_true', help='started by the version before: rebuild the install folder')

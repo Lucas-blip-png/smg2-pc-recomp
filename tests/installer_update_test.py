@@ -62,16 +62,16 @@ class NoticeTest(unittest.TestCase):
         self.assertIsNone(update.newer_release('0.2.0', release('v0.3.0', prerelease=True)))
 
     def test_switch(self):
-        with patch.dict(os.environ, {'DKB_NO_UPDATE_CHECK': '1'}):
+        with patch.dict(os.environ, {'GALAXY_NO_UPDATE_CHECK': '1'}):
             self.assertTrue(update.disabled())
         with patch.dict(os.environ, {}, clear=False):
-            os.environ.pop('DKB_NO_UPDATE_CHECK', None)
+            os.environ.pop('GALAXY_NO_UPDATE_CHECK', None)
             os.environ.pop('RECOMPLAUNCHER', None)
             self.assertFalse(update.disabled())
             self.assertTrue(update.disabled(True))
         # RecompLauncher installs and updates the release itself: no check, no offer, whatever the settings say
         with patch.dict(os.environ, {'RECOMPLAUNCHER': '1'}):
-            os.environ.pop('DKB_NO_UPDATE_CHECK', None)
+            os.environ.pop('GALAXY_NO_UPDATE_CHECK', None)
             self.assertTrue(update.disabled())
 
     def test_text_in_both_languages(self):
@@ -364,9 +364,9 @@ class LauncherBuildTest(unittest.TestCase):
         import make_release
         sources = make_release.launcher_sources()
         release = self.build(*sources, name='release.exe')
-        test = self.build('-DDKB_LAUNCHER_TEST', *sources, name='test.exe')
-        marker = 'DKB_LAUNCHER_'.encode('utf-16-le')
-        self.assertEqual(release.count(marker), 0)   # DKB_LAUNCHER_BASE, _MANIFEST, _DOWNLOAD, _LOG are compiled out
+        test = self.build('-DGALAXY_LAUNCHER_TEST', *sources, name='test.exe')
+        marker = 'GALAXY_LAUNCHER_'.encode('utf-16-le')
+        self.assertEqual(release.count(marker), 0)   # GALAXY_LAUNCHER_BASE, _MANIFEST, _DOWNLOAD, _LOG are compiled out
         self.assertGreater(test.count(marker), 3)
         self.assertIn(b'WINHTTP.DLL', release.upper())
 
@@ -990,7 +990,7 @@ class ReleaseToolTest(unittest.TestCase):
         self.assertEqual(checked.call_args[0][0], Path(link[link.index('-o') + 1]))   # the flag is read back
         sources = {Path(c).name for c in link if c.endswith('.c')}
         self.assertEqual(sources, {'launcher.c', 'manifest.c', 'fetch.c'})
-        self.assertIn('-DDKB_LAUNCHER', link)
+        self.assertIn('-DGALAXY_LAUNCHER', link)
         self.assertIn('-lwinhttp', link)
 
     def test_manifest_and_launcher_beside_the_zip(self):

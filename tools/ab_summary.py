@@ -1,6 +1,6 @@
-"""In-launch A/B summary of a DKB_AB run (runtime/prof_win.c rt_ab): per perf window of 60 presents wholly in an A or a
+"""In-launch A/B summary of a GALAXY_AB run (runtime/prof_win.c rt_ab): per perf window of 60 presents wholly in an A or a
 B block, the frame interval and the replay time; their means per frame on each side, and B - A. A run without
-DKB_TRACE=perf has no perf lines: then the fps lines of 120 presents (frame_rate.c speed_report, which DKB_AB prints on
+GALAXY_TRACE=perf has no perf lines: then the fps lines of 120 presents (frame_rate.c speed_report, which GALAXY_AB prints on
 its own) give the frame interval alone.
 
 usage: ab_summary.py <log> [--skip <seconds>]
@@ -40,7 +40,7 @@ def main():
         side = fps
         print('no perf lines: frame interval from the fps lines (120 presents each), no replay time')
     if not side[0] or not side[1]:
-        print('no whole A and B windows (DKB_AB unset, or the run too short)')
+        print('no whole A and B windows (GALAXY_AB unset, or the run too short)')
         return 1
     def means(w):   # per frame over the side's frames: each window weighs its frames
         frames = sum(x[0] for x in w)

@@ -1,6 +1,6 @@
 # DLSS (experimental)
 
-`upscaler = dlss` in `galaxy.ini` (or `DKB_UPSCALER=dlss`) replaces the game's own upscaler, the compute dispatch that
+`upscaler = dlss` in `galaxy.ini` (or `GALAXY_UPSCALER=dlss`) replaces the game's own upscaler, the compute dispatch that
 scales the rendered frame to the output resolution, with NVIDIA DLSS Super Resolution (`runtime/vk_dlss.c`). The window
 scaling is the `window_filter` setting's, as with any upscaler (below). The setting is read at start.
 
@@ -26,7 +26,7 @@ Checked on Linux with update 3.2.0, an RTX 4060 Laptop GPU and the proprietary d
 showed `Ultra Performance 1310x737 -> 2880x1620, preset L` at the default `output_res`. With the model moved out of the
 folder, the run logged `libnvidia-ngx-dlss.so.<version> is not next to dkb` and kept the game's own upscaler. Renaming
 it is not enough: NGX loads any file in that folder whose name begins with `libnvidia-ngx-dlss.so` and reads the version
-from inside the file. Its own log (`DKB_DLSS_LOG=2`) showed it with only `libnvidia-ngx-dlss.so.310.9.16.aside`,
+from inside the file. Its own log (`GALAXY_DLSS_LOG=2`) showed it with only `libnvidia-ngx-dlss.so.310.9.16.aside`,
 `.so.x310`, `.so.`, `.so` or `.sox` there: each time it found the file, reported version 310.9.16 and made the feature.
 It made it from no other name tried (`libnvidia-ngx-dldenoiser.so.1`, `libnvidia-ngx-x`, `nvngx-dlss.so.310.9.16`). So
 `dkb` counts exactly the files whose name begins with `libnvidia-ngx-dlss.so` as the model (`runtime/ngx_model.h`,
@@ -51,7 +51,7 @@ FSR 3.1 when the core does not load or the model is missing, and DLSS only with 
    output size, which a fast GPU reaches at the default `output_res`; a larger `output_res` (3840x2160) gives DLSS
    an upscale to replace.
 
-The model: `dlss_preset` in `galaxy.ini` (`DKB_DLSS_PRESET`, `auto|j|k|l|m`, applies at the next upscale; F1 >
+The model: `dlss_preset` in `galaxy.ini` (`GALAXY_DLSS_PRESET`, `auto|j|k|l|m`, applies at the next upscale; F1 >
 Display, "DLSS model"). `auto`, the default, asks for DLSS 4's transformer model (preset K) in every quality mode but
 Ultra Performance, which has its own model (L). `j` and `k` are DLSS 4's transformer models, `l` and `m` DLSS 4.5's; a
 letter applies to every quality mode, Ultra Performance included. NVIDIA recommends K for DLAA,
@@ -108,7 +108,7 @@ thirds of it on each side (issue #152, update 3.2.0, `dlss: Quality 1138x640 -> 
 that is 1920x1080; at 3840x2160 the upscaler goes 2560x1440 -> 3840x2160 and DLSS ran `Quality 2560x1440 -> 3840x2160` on 1.0.0. The frame is stretched from there to the window as with the game's upscaler, so DLSS looks soft
 when the window is much larger than that image. `render_scale` is a TotK setting and does nothing here (its menu row is hidden on Bananza); the HUD's "3D scene" line and `galaxy.log` (`upscaler: WxH -> WxH`) report the game's own upscaler input and output sizes instead. The game scales its 3D resolution dynamically and runs the upscaler only while that is below the output size; once it reaches the full size (easy at 1080p on a fast GPU) the line reads "no upscaler" and DLSS has nothing to upscale.
 The first DLSS feature of a process loads the model and starts CUDA, about 2 s, so it is made at the title screen
-(the warm-up, `dlss: NGX initialised and ...`). With `DKB_DLSS_WARM_FULL` on (the default) the warm-up makes the
+(the warm-up, `dlss: NGX initialised and ...`). With `GALAXY_DLSS_WARM_FULL` on (the default) the warm-up makes the
 feature for the size the game's upscaler writes (the virtual display with `scene_res` set, or on 3.2.0 with
 `scene_res` and `dlss_mode` at `auto`; two thirds of it with the game's own upscaler on 3.2.0, as above) and the motion
 pass's pipeline, and keeps both for the first upscale, which
@@ -124,7 +124,7 @@ vectors, how many ran spatially, and how many started a new history.
 When anything is missing or fails (no NVIDIA GPU, no NGX core, no model next to the executable, NGX initialisation or feature
 creation fails, an input larger than the output), `galaxy.log` gets one line starting with `dlss:` that says why, and
 the game's own upscaler runs for the rest of the run.
-`DKB_DLSS_LOG=1` (`2` verbose) copies NGX's own log into `galaxy.log` as `ngx:` lines; an evaluation that fails with
+`GALAXY_DLSS_LOG=1` (`2` verbose) copies NGX's own log into `galaxy.log` as `ngx:` lines; an evaluation that fails with
 `0xbad00005` (an invalid parameter) is named there.
 
 NGX's dynamic resolution has limits per mode. DLAA, Quality, Balanced and Performance take inputs from half the size a
@@ -137,10 +137,10 @@ makes a new one. Up to 0.6.0 such an input failed NGX's evaluation (`dlss: evalu
 
 ### Pre-tonemap linear HDR DLSS (`dlss_pre_tonemap`, `dlss_pre_tonemap_dof`)
 
-By default (`dlss_pre_tonemap = 0` / `DKB_DLSS_PRE_TONEMAP=0`), DLSS replaces the game's post-tonemap compute upscaler near the end of post-processing (`runtime/vk_exec_draw.c`). Setting `dlss_pre_tonemap = 1` (live setting, active only when `upscaler = dlss`) moves DLSS to a pre-tonemap linear HDR injection point (`NVSDK_NGX_DLSS_Feature_Flags_IsHDR`) in `runtime/vk_dlss.c`, `runtime/vk_exec.c`, and `runtime/vk_sidecar.c`:
+By default (`dlss_pre_tonemap = 0` / `GALAXY_DLSS_PRE_TONEMAP=0`), DLSS replaces the game's post-tonemap compute upscaler near the end of post-processing (`runtime/vk_exec_draw.c`). Setting `dlss_pre_tonemap = 1` (live setting, active only when `upscaler = dlss`) moves DLSS to a pre-tonemap linear HDR injection point (`NVSDK_NGX_DLSS_Feature_Flags_IsHDR`) in `runtime/vk_dlss.c`, `runtime/vk_exec.c`, and `runtime/vk_sidecar.c`:
 
 - **Pre-tonemap dispatch (`VK_UPSCALE_STAGE_PRE` -> `VK_UPSCALE_STAGE_POST`):** After the final linear `R11G11B10F` scene render pass and before bloom/tonemapping, `vk_dlss_record_pre_tonemap` upscales the HDR scene buffer into an output-resolution `VK_FORMAT_R16G16B16A16_SFLOAT` sidecar (`pInOutput`).
-- **Output-resolution post-processing:** Subsequent bloom pyramid, tonemapping/color grading, and SMAA passes substitute output-resolution Vulkan sidecar targets (`vk_sidecar.c`), scale viewports/scissors/render areas proportionally, scale bloom blur (`vp_c3[7].xy`) and blit (`c17`) constants dynamically, and omit the `DKB_LOD_BIAS` upscale mip LOD bias (preserving the game's own `lod_bias`, `runtime/vk_texture.c`) upon leaving `VK_UPSCALE_STAGE_PRE`. At the legacy upscaler dispatch, the finished image copies directly into the game's spatial-upscale output image ahead of HUD/UI (`VK_UPSCALE_STAGE_UI`) so `vk_fsr3fi_note_picture` and frame generation receive the complete HUD-less frame.
+- **Output-resolution post-processing:** Subsequent bloom pyramid, tonemapping/color grading, and SMAA passes substitute output-resolution Vulkan sidecar targets (`vk_sidecar.c`), scale viewports/scissors/render areas proportionally, scale bloom blur (`vp_c3[7].xy`) and blit (`c17`) constants dynamically, and omit the `GALAXY_LOD_BIAS` upscale mip LOD bias (preserving the game's own `lod_bias`, `runtime/vk_texture.c`) upon leaving `VK_UPSCALE_STAGE_PRE`. At the legacy upscaler dispatch, the finished image copies directly into the game's spatial-upscale output image ahead of HUD/UI (`VK_UPSCALE_STAGE_UI`) so `vk_fsr3fi_note_picture` and frame generation receive the complete HUD-less frame.
 - **DoF timing (`dlss_pre_tonemap_dof = pre|post`, default `pre`):** With `pre`, depth of field executes before DLSS at render resolution. With `post`, the fullscreen DoF2 downsample and CoC blend (`0x561ff6c3dd48ba51` / `0xdca1b893e55463ef`) are deferred until after pre-tonemap DLSS, reading `pInOutput` (`vp_c3[8].xw` scaled to output texel size) and nearest-blitted output-resolution scene depth.
 - **Upscaler isolation:** `dlss_pre_tonemap = 0` or any other `upscaler` (`fsr3`, `fsr4`, `fsr`) bypasses sidecar allocation, shadow UBO scaling, and stage-scoped sampler bias changes completely. Details of pass hashes and layout offsets live in [dlss-pre-tonemap-spec.md](dlss-pre-tonemap-spec.md).
 
@@ -148,7 +148,7 @@ By default (`dlss_pre_tonemap = 0` / `DKB_DLSS_PRE_TONEMAP=0`), DLSS replaces th
 
 The motion vectors are the camera's only, so what moves on its own (Donkey Kong and the other characters, the talking
 rock creature's body, a turning prop, a moving platform) gets the vector of a still surface, and the upscaler smears
-it: a character's face doubles under FSR 3.1. `objmv = 2` (`DKB_OBJMV`, `0|1|2|3|4|ab`, read at start, the default since 0.6.0; `0` turns it off)
+it: a character's face doubles under FSR 3.1. `objmv = 2` (`GALAXY_OBJMV`, `0|1|2|3|4|ab`, read at start, the default since 0.6.0; `0` turns it off)
 gives the rigid meshes, terrain chunks and skinned characters that moved their own vectors, for DLSS, FSR 3.1 and FSR 4
 alike: all three read the same motion vector image, and only its content changes. It became the default after these runs (Ryzen 7 5700X, RTX 5060 Ti, Windows, `upscaler = fsr3`): the release suite passed with it on as with it off, and in two alternating pairs of 70 s runs in 3.2.0's open world (#411's save) the pass took 0.2 ms a frame on the replay thread and 0.03 ms of GPU time, the mean stayed at 59.0 fps and the 1% low went from 54.1 to 53.3 fps. The suite's 1.0.0 scenes run no temporal upscaler, so there it only shows that nothing else changes. The vector view (`objmv = 3`) with the camera still showed Donkey Kong, swaying plants and moving props in colour and the still scene black. The replay keeps the transform of
 each scene draw for one frame (`runtime/vk_objmv.c`, from the copy of the uniform blocks taken at the submit call):
@@ -176,7 +176,7 @@ store does not know; and a texture that scrolls over a still mesh (water), which
 `1` keeps the transforms without drawing anything (the store's cost alone), `3` also shows the vector image as colours
 in place of the picture (the hue is the direction, the brightness the length, black no motion), `4` draws every rigid,
 terrain and skinned draw with a partner, moved or not, and the skinned draws that write no depth too (a consistency
-test: a still object must get the camera's vector), and `ab` is `2` with the pass drawn in the B blocks of `DKB_AB`
+test: a still object must get the camera's vector), and `ab` is `2` with the pass drawn in the B blocks of `GALAXY_AB`
 only, to compare its cost within one run. With `0` nothing of it is made, kept or run, and the camera's vectors are as
 before. Without a temporal upscaler (`dlss`, `fsr3` or `fsr4`) the store notes no draw and the snapshot keeps no copy of
 the object blocks and palettes, and `galaxy.log` says so once ("objmv: no temporal upscaler ... the store notes no draw
@@ -203,7 +203,7 @@ upscaler; `galaxy.log` gets `fsr3:` lines (the passes ready, the sizes, a summar
 
 Without `objmv` the motion vectors are the camera's only, so a character that moves while the camera is still (a face
 turning, a mouth talking) gets the vector of no motion, FSR keeps its old pose in the history, and the face ghosts or
-smears. `reactive_mask = on` (`DKB_REACTIVE_MASK`, `off|on|view|ab`, read each frame, `off` by default) adds one compute
+smears. `reactive_mask = on` (`GALAXY_REACTIVE_MASK`, `off|on|view|ab`, read each frame, `off` by default) adds one compute
 pass at the render size before the upscale (`runtime/vk_reactive.c`, `runtime/shaders/reactive_mask.comp`): it compares
 this frame's blurred luma with the last frame's at the place the motion vector points to (and at the same pixel, which
 an ordered dither fixed to the screen matches), and marks where neither matches; with `objmv` (above) the rigid meshes
@@ -211,7 +211,7 @@ and terrain that moved have their own vectors there, so the mask is left with wh
 the mask as its transparency-and-composition mask, which tightens the clamp of the history to the current neighbourhood
 and ends its locks there; the reactive input, which throws the history away, stays unused, as in the scene of #580 it
 brought stair-stepped edges back on the moving faces. `view` shows the mask in red over the picture in grey instead of
-the picture; `ab` turns the mask on in the B blocks of `DKB_AB` only, to compare both at nearly the same moment of one
+the picture; `ab` turns the mask on in the B blocks of `GALAXY_AB` only, to compare both at nearly the same moment of one
 run. With `off` nothing of it is made or run. `galaxy.log` has a `reactive:` line at the first frame and every 1800 with
 the pass's GPU time (0.02 ms a frame at 1280x720 on a Radeon RX 7900 XTX with RADV). Only FSR 3.1 takes it: the Linux
 FSR 4 library tried (fsr4-vk 4.1.1) showed no visible change with either mask forced to 1 and rejects a dispatch with
@@ -279,7 +279,7 @@ the output size and FSR 3.1's output pass writes it into the game's output image
 to the library, as a Vulkan FSR 4 build wants one when AMD's own exposure is not used. `galaxy.log` has `fsr4: input pass in use:
 ...` at the first frame, naming the formats, the sizes, the near and far distances and whether the far plane is infinite.
 
-The colour is taken as perceptual when it is not a float or sRGB format; the setting `FSR4_LDR = 1` (`DKB_FSR4_LDR` in the
+The colour is taken as perceptual when it is not a float or sRGB format; the setting `FSR4_LDR = 1` (`GALAXY_FSR4_LDR` in the
 environment, read at start) takes it as perceptual up to 1 whatever its format, for diagnosing a washed-out or too dark picture.
 
 A context is never destroyed while a submission may still use it: when the output size changes and no slot for the old context
@@ -339,4 +339,4 @@ drawn at the output size): making it again at each area's first frame would stal
 the replay thread would race, and it is not covered by this.
 
 To check it, set `upscaler = fsr3`, play a few seconds, then choose `fsr` (or the game's own upscaler) in the menu or with
-`DKB_MENU_TEST_SET`: about two seconds later the `fsr3: not used ...` line and the `temporal: ...` one follow.
+`GALAXY_MENU_TEST_SET`: about two seconds later the `fsr3: not used ...` line and the `temporal: ...` one follow.

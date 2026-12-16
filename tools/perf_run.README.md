@@ -35,7 +35,7 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
   presses, then from tick 3000 a 600-tick cycle of forward walk (5 s), diagonal walk (2 s), camera turn right (1.5 s)
   and walk back (1.5 s), until the run ends. Ticks are 60 Hz from the first present. Stick values are +-32767.
   The walk starts after the menu sequence: at tick 1800 the game was still in an intro caption.
-- `-Realtime`: unset by default, so the run uses the game's own default (runtime/cfg.c); `0` or `1` sets `DKB_REALTIME`.
+- `-Realtime`: unset by default, so the run uses the game's own default (runtime/cfg.c); `0` or `1` sets `GALAXY_REALTIME`.
   Builds without the realtime patch set ignore it.
 - `-Measure flight|summary`. See below.
 - `-Seconds` (wall clock, default 180), `-WarmAfter` (default 60), `-SampleSeconds` (default 5), `-Label`.
@@ -45,7 +45,7 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 
 - **flight** (default): per-frame records from the flight recorder: one dump per 1200 presents, plus one per frame over
   50 ms. The dump schedule covers the first 15 x 1200 presents (about 300 s at 60 fps); frames after the last dump are not
-  recorded, so use `-Measure summary` for longer runs. `cfg.c` files `DKB_FLIGHT` under "diagnostics", so these runs are NOT diagnostics-off (gate 14 FAIL).
+  recorded, so use `-Measure summary` for longer runs. `cfg.c` files `GALAXY_FLIGHT` under "diagnostics", so these runs are NOT diagnostics-off (gate 14 FAIL).
 - **summary**: no flight recorder. Frame stats come from the game's frametime lines (every 60 s and at exit): mean, 1%
   low, counts over 25/50/100 ms, and the five worst frames with their compile waits. Coarser: per-period.
 
@@ -54,7 +54,7 @@ Summarise any bundle again: `.venv\Scripts\python.exe -I tools\perf_evidence.py 
 - Refuses to start while any `galaxy.exe` runs. Never stops a process it did not start.
 - The game is closed by `CloseMainWindow()`, the normal exit path (flushes logs). It is killed only after 60 s with no
   exit, and the run is marked `forced_close` and not reusable. In the walking verification runs one exit took over 20 s.
-- Inherited `DKB_*` and `DKB_*` variables are cleared for the run and restored afterwards.
+- Inherited `GALAXY_*` and `GALAXY_*` variables are cleared for the run and restored afterwards.
 - Profile and shader cache are per bundle. The user's save is never touched.
 
 ## Bundle contents

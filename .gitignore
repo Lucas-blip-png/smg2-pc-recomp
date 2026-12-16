@@ -67,9 +67,9 @@ __pycache__/
 *.log
 *.dmp
 *.dmp.partial
-# The driver's GPU fault dump (DKB_GPU_CHECKPOINTS=1) can hold shader code derived from the game.
+# The driver's GPU fault dump (GALAXY_GPU_CHECKPOINTS=1) can hold shader code derived from the game.
 dkb-fault-*.bin
-# The driver's compiled shader code per pipeline (DKB_GPU_CHECKPOINTS=1) is derived from the game shaders: local only.
+# The driver's compiled shader code per pipeline (GALAXY_GPU_CHECKPOINTS=1) is derived from the game shaders: local only.
 dkb-isa-*.txt
 dkb-isa-*.bin
 Thumbs.db
@@ -78,12 +78,12 @@ desktop.ini
 
 # Agent task worktrees (tools/worktree.py)
 /.worktrees/
-# The SPIR-V handed to the driver (DKB_DUMP_SPV=1) is derived from the game shaders: local only.
+# The SPIR-V handed to the driver (GALAXY_DUMP_SPV=1) is derived from the game shaders: local only.
 spv/
 *.spv
 # A pack of frame_gen_by = fsr4 (tools/fsr4fi/mkpack.py) is AMD's shaders and weights: local only.
 fsr4fi-pack/
-# The made frames DKB_FG_DUMP writes (vk_framegen.c fg_dump_write) are the game's pictures: local only.
+# The made frames GALAXY_FG_DUMP writes (vk_framegen.c fg_dump_write) are the game's pictures: local only.
 fg-dump/
-# DKB_DUMP frame dumps (vk_dump.c): pass targets of the game, never committed
+# GALAXY_DUMP frame dumps (vk_dump.c): pass targets of the game, never committed
 /dump/

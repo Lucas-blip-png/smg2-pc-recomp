@@ -141,7 +141,7 @@ static int http_get(const wchar_t *url, Sink sink, void *user, unsigned long lon
     uc.lpszUrlPath = path, uc.dwUrlPathLength = 2048;
     http_status = 0;
     if (!WinHttpCrackUrl(url, 0, 0, &uc)) return 0;
-#ifdef DKB_LAUNCHER_TEST
+#ifdef GALAXY_LAUNCHER_TEST
     if (uc.nScheme != INTERNET_SCHEME_HTTPS && wcscmp(host, L"127.0.0.1")) return 0;
 #else
     if (uc.nScheme != INTERNET_SCHEME_HTTPS) return 0;
@@ -236,7 +236,7 @@ static void job_fail(Job *job, const wchar_t *tmpl, const wchar_t *name, const w
 /* The link name of the GitHub release files, or in a test build the environment variable that replaces it */
 static const wchar_t *link(const wchar_t *test_variable, const wchar_t *release, wchar_t *buf, DWORD cap)
 {
-#ifdef DKB_LAUNCHER_TEST
+#ifdef GALAXY_LAUNCHER_TEST
     DWORD n = GetEnvironmentVariableW(test_variable, buf, cap);
     if (n && n < cap) return buf;
 #else
@@ -333,7 +333,7 @@ static int install_job(Job *job)
     swprintf(versions, PATH_CHARS, L"%ls\\versions", job->base);
     swprintf(downloads, PATH_CHARS, L"%ls\\downloads", job->base);
     status(T(CHECKING), -1);
-    const wchar_t *manifest = link(L"DKB_LAUNCHER_MANIFEST",
+    const wchar_t *manifest = link(L"GALAXY_LAUNCHER_MANIFEST",
                                    L"https://github.com/" LAUNCHER_REPO L"/releases/latest/download/galaxy-release.txt",
                                    override, PATH_CHARS);
     text.n = 0;
@@ -361,7 +361,7 @@ static int install_job(Job *job)
     escaped[k] = 0;
     wchar_t dl[PATH_CHARS];
     swprintf(url, PATH_CHARS * 2, L"%ls%ls/%ls",
-             link(L"DKB_LAUNCHER_DOWNLOAD", L"https://github.com/" LAUNCHER_REPO L"/releases/download/", dl, PATH_CHARS),
+             link(L"GALAXY_LAUNCHER_DOWNLOAD", L"https://github.com/" LAUNCHER_REPO L"/releases/download/", dl, PATH_CHARS),
              wtag, escaped);
     CreateDirectoryW(versions, NULL);
     CreateDirectoryW(downloads, NULL);
@@ -372,9 +372,9 @@ static int install_job(Job *job)
     wchar_t zip[PATH_CHARS], rel[PATH_CHARS], part[PATH_CHARS], top[PATH_CHARS], final[PATH_CHARS], check[PATH_CHARS];
     swprintf(zip, PATH_CHARS, L"%ls\\%ls.zip", downloads, wsha);
     if (!fetch_tools(job, &m, url, zip)) return 0;
-#ifdef DKB_LAUNCHER_TEST
-    wchar_t at[16];   /* DKB_LAUNCHER_CANCEL=unpack: the window closed just after the download (tests) */
-    if (GetEnvironmentVariableW(L"DKB_LAUNCHER_CANCEL", at, 16) && !wcscmp(at, L"unpack")) InterlockedExchange(&cancelled, 1);
+#ifdef GALAXY_LAUNCHER_TEST
+    wchar_t at[16];   /* GALAXY_LAUNCHER_CANCEL=unpack: the window closed just after the download (tests) */
+    if (GetEnvironmentVariableW(L"GALAXY_LAUNCHER_CANCEL", at, 16) && !wcscmp(at, L"unpack")) InterlockedExchange(&cancelled, 1);
 #endif
     if (cancelled) {   /* closed after the last block came: the checked zip is not unpacked */
         DeleteFileW(zip);

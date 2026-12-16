@@ -9,7 +9,7 @@
 // - A guest ZSTD_DDict (zstd's struct: dictBuffer, dictContent, dictSize first) becomes a host ZSTD_DDict made from a
 //   copy of its content, cached by guest address, content address, size and a fingerprint of the content.
 // - Inputs of at least AWAY_BYTES give the virtual core up while they decode (other guest threads run on it).
-// DKB_ZSTD_NATIVE=0 keeps the guest decoder (the patch set switch); DKB_ZSTD_CHECK=1 decodes each call both ways,
+// GALAXY_ZSTD_NATIVE=0 keeps the guest decoder (the patch set switch); GALAXY_ZSTD_CHECK=1 decodes each call both ways,
 // keeps the guest's result and logs every call where the two differ.
 #include <stdint.h>
 #include <stdio.h>
@@ -53,7 +53,7 @@ static struct {
 
 static int check_mode(void) {
     static int v = -1;
-    if (v < 0) v = cfg_bool("DKB_ZSTD_CHECK");
+    if (v < 0) v = cfg_bool("GALAXY_ZSTD_CHECK");
     return v;
 }
 

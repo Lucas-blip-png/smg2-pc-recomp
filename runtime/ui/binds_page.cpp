@@ -1,6 +1,6 @@
-// The remapping rows of the Controls tab (binds_page.h): edits a copy of the input tables (input_map.h), writes the DKB_BIND_* lines that
-// give the copy (DKB_BIND_MAP_* lines on the Map set, which the 3D map screen reads), and input_win.c applies them at its next poll; galaxy.ini follows a moment later (opt_save_soon). The
-// gamepad cells show and change the table of the button layout in use (DKB_PAD_LAYOUT).
+// The remapping rows of the Controls tab (binds_page.h): edits a copy of the input tables (input_map.h), writes the GALAXY_BIND_* lines that
+// give the copy (GALAXY_BIND_MAP_* lines on the Map set, which the 3D map screen reads), and input_win.c applies them at its next poll; galaxy.ini follows a moment later (opt_save_soon). The
+// gamepad cells show and change the table of the button layout in use (GALAXY_PAD_LAYOUT).
 #include <stdio.h>
 #include <string.h>
 
@@ -22,7 +22,7 @@ void rt_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 static_assert(UI_BIND_RSTICK_DOWN - UI_BIND_A == ACTION_COUNT - 1, "UI_BIND_* follow the actions");
 static_assert(UI_BIND_DESC_MINUS - UI_BIND_DESC_A == B_MINUS, "UI_BIND_DESC_* follow the actions");
-static_assert(UI_DKB_BIND_DOWN - UI_DKB_BIND_A == B_DOWN, "UI_DKB_BIND_* follow the actions");
+static_assert(UI_GALAXY_BIND_DOWN - UI_GALAXY_BIND_A == B_DOWN, "UI_GALAXY_BIND_* follow the actions");
 static_assert(UI_KEY_PAGEDOWN - UI_KEY_SPACE == KEY_PAGEDOWN - KEY_SPACE, "UI_KEY_* follow the key ids");
 static_assert(UI_PAD_TOUCHPAD - UI_PAD_SOUTH == PAD_TOUCHPAD - PAD_SOUTH && PAD_TOUCHPAD == PAD_COUNT - 1,
               "UI_PAD_* follow the pad ids");
@@ -42,7 +42,7 @@ static struct {
     bool reset;              // the next capture poll takes what is held as the start
     uint64_t start, done;    // plat_now_ns of the start and of the press, timeout or Esc (0 still waiting)
 } g_cap;
-static bool g_map;         // the page edits the map screen's bindings (DKB_BIND_MAP_*) instead of the normal ones
+static bool g_map;         // the page edits the map screen's bindings (GALAXY_BIND_MAP_*) instead of the normal ones
 static char g_note[160];     // what the last change took or swapped, after its row's description
 static int g_note_action = -1;
 static uint64_t g_note_until;
@@ -50,8 +50,8 @@ static uint64_t g_note_until;
 static const char *action_label(int a) { return menu_text((UiTextId)(UI_BIND_A + a)); }
 
 static UiTextId action_desc(int a) {
-    if (a <= B_DOWN) return (UiTextId)(UI_DKB_BIND_A + a);
-    return a <= B_SL_DOWN ? UI_DKB_BIND_MOVE : UI_DKB_BIND_CAMERA;
+    if (a <= B_DOWN) return (UiTextId)(UI_GALAXY_BIND_A + a);
+    return a <= B_SL_DOWN ? UI_GALAXY_BIND_MOVE : UI_GALAXY_BIND_CAMERA;
 }
 
 static void utf8(uint32_t c, char *out, size_t n) {
@@ -108,7 +108,7 @@ static const char *pad_label(int p) {
 static int shortcut_device_type(void) {
     static int remembered = SDL_GAMEPAD_TYPE_UNKNOWN;
     static char preference[128];
-    const char *now = cfg_value("DKB_PAD_DEVICE");
+    const char *now = cfg_value("GALAXY_PAD_DEVICE");
     InputPadInfo info;
     if (input_pad_info(&info)) remembered = info.type;
     else if (strcmp(preference, now)) remembered = SDL_GAMEPAD_TYPE_UNKNOWN;
@@ -146,7 +146,7 @@ static void shortcut_rows(const InputMap &m, int layout) {
     opt_text(UI_MENU_SHORTCUT_READONLY);
     const char *guide[] = {shortcut_label(PAD_COUNT, type)};
     opt_shortcut_row("##shortcut_settings", UI_MENU_SHORTCUT_SETTINGS, UI_MENU_SHORTCUT_SETTINGS_DESC, "F1", guide, 1);
-    if (cfg_bool("DKB_PAD_FULLSCREEN_HOLD")) {
+    if (cfg_bool("GALAXY_PAD_FULLSCREEN_HOLD")) {
         const char *fullscreen[] = {shortcut_label(PAD_START, type), shortcut_label(PAD_BACK, type)};
         opt_shortcut_row("##shortcut_fullscreen", UI_MENU_SHORTCUT_FULLSCREEN, UI_MENU_SHORTCUT_FULLSCREEN_DESC, "F11  |  Hold 0.5 s", fullscreen, 2);
     } else {
@@ -167,25 +167,25 @@ static void shortcut_rows(const InputMap &m, int layout) {
 // The layout the gamepad cells show: the one in effect, or without a gamepad the one the setting names (Xbox for auto).
 static int shown_layout(void) {
     int l = input_pad_layout();
-    return l >= 0 ? l : input_pad_layout_pick(cfg_value("DKB_PAD_LAYOUT"), 0);
+    return l >= 0 ? l : input_pad_layout_pick(cfg_value("GALAXY_PAD_LAYOUT"), 0);
 }
 
-// The page's row key of an action (no DKB_ prefix): BIND_<action>, or BIND_MAP_<action> for the map screen's set.
+// The page's row key of an action (no GALAXY_ prefix): BIND_<action>, or BIND_MAP_<action> for the map screen's set.
 static void bind_key(int a, char *out, size_t n) { snprintf(out, n, "BIND_%s%s", g_map ? "MAP_" : "", input_action_name(a)); }
 
-// The action has a DKB_BIND_MAP_ line (a map row without one follows the normal binding).
+// The action has a GALAXY_BIND_MAP_ line (a map row without one follows the normal binding).
 static bool map_has_line(int a) {
     char var[48];
-    snprintf(var, sizeof var, "DKB_BIND_MAP_%s", input_action_name(a));
+    snprintf(var, sizeof var, "GALAXY_BIND_MAP_%s", input_action_name(a));
     const char *v = cfg_get(var);
     return v && *v;
 }
 
-// Writes the DKB_BIND_MAP_ line that gives the action its bindings of m. input_map_line leaves a line out at the defaults,
+// Writes the GALAXY_BIND_MAP_ line that gives the action its bindings of m. input_map_line leaves a line out at the defaults,
 // but a map line must exist to override the normal binding, so the defaults are written out.
 static void write_map_line(const InputMap *m, int a) {
     char var[48], line[256];
-    snprintf(var, sizeof var, "DKB_BIND_MAP_%s", input_action_name(a));
+    snprintf(var, sizeof var, "GALAXY_BIND_MAP_%s", input_action_name(a));
     input_map_line(m, a, line, sizeof line);
     if (!line[0]) snprintf(line, sizeof line, a < B_SL_LEFT ? "key:default, pad:default" : "key:default");
     const char *now = cfg_get(var);
@@ -198,7 +198,7 @@ static void write_map_line(const InputMap *m, int a) {
 static void write_lines(const InputMap *m) {
     for (int a = 0; a < ACTION_COUNT; a++) {
         char var[40], line[256];
-        snprintf(var, sizeof var, "DKB_BIND_%s", input_action_name(a));
+        snprintf(var, sizeof var, "GALAXY_BIND_%s", input_action_name(a));
         input_map_line(m, a, line, sizeof line);
         const char *now = cfg_get(var);
         if (!strcmp(line, now ? now : "")) continue;
@@ -251,7 +251,7 @@ static void change(int action, int cell, int id) {
 // A map row goes back to the normal binding: its line is removed.
 static void clear_map_row(int action) {
     char var[48];
-    snprintf(var, sizeof var, "DKB_BIND_MAP_%s", input_action_name(action));
+    snprintf(var, sizeof var, "GALAXY_BIND_MAP_%s", input_action_name(action));
     const char *k = var;
     if (cfg_reset(&k, 1)) rt_log("menu: bind_map_%s = (same as play)", input_action_name(action));
     opt_save_soon();

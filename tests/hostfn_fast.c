@@ -1,6 +1,6 @@
-// Tests for runtime/hostfn.c + runtime/dispatch.c fast dispatch (DKB_HOSTFN_FAST):
+// Tests for runtime/hostfn.c + runtime/dispatch.c fast dispatch (GALAXY_HOSTFN_FAST):
 // direct range-check bypass, read-only hot_slots[], thread-local exact hostfn_calls(),
-// DKB_TRACE=host first-call logging and per-slot counting, inline kern_host_track depth + preempt,
+// GALAXY_TRACE=host first-call logging and per-slot counting, inline kern_host_track depth + preempt,
 // blocking nn::fs core-away wrapper, rt_original observer dispatch, setjmp/longjmp unwind,
 // non-hostfn rt_register_host fallback, and concurrent A/B toggling across worker threads.
 #include <setjmp.h>
@@ -289,7 +289,7 @@ int main(void) {
     CHECK(r == 999 && raw_host_hits == 1, "raw host fallback = %llu (hits %llu)", (unsigned long long)r,
           (unsigned long long)raw_host_hits);
 
-    // 4. DKB_TRACE=host: logs first call once and keeps hostfn_calls exact with no double counting.
+    // 4. GALAXY_TRACE=host: logs first call once and keeps hostfn_calls exact with no double counting.
     uint64_t calls_before_trace = hostfn_calls();
     int logs0 = stub_log_count;
     rt_trace = RT_TRACE_HOSTCALL;

@@ -26,7 +26,7 @@ class Ending(unittest.TestCase):
     def test_completed_without_perf_output(self):
         kind, detail = sc.ending(0, 'nothing\n', False)
         self.assertEqual(kind, 'completed')
-        self.assertIn('DKB_TRACE=perf', detail)
+        self.assertIn('GALAXY_TRACE=perf', detail)
 
     def test_reported_crash(self):
         text = PERF + '[host] FATAL: access violation (0xc0000005) at host 00007FF6 (dkb+0x91c9630), reading address 0x38\n'
@@ -149,16 +149,16 @@ class Files(unittest.TestCase):
             self.assertIn(str(Path(d) / s['save']), out.getvalue())   # the message names the folder to create
 
     def test_run_env_placeholder_and_trace(self):
-        s = dict(input='tools/input/dkb-title-to-save.txt', env={'DKB_FLIGHT_DIR': '{run}/flight'})
+        s = dict(input='tools/input/dkb-title-to-save.txt', env={'GALAXY_FLIGHT_DIR': '{run}/flight'})
         out = Path('build') / 'scenarios' / 'x' / 'run-1'
-        env = sc.run_env(s, {'DKB_DUMP_DIR': '{run}/dump', 'DKB_TRACE': 'fs'}, out, {'DKB_TRACE': 'gfx', 'KEEP': '1'})
-        self.assertEqual(env['DKB_DUMP_DIR'], f'{out}/dump')
-        self.assertEqual(env['DKB_FLIGHT_DIR'], f'{out}/flight')
-        self.assertEqual(env['DKB_TRACE'], 'fs,perf')   # --env replaces the caller's value, perf is added
+        env = sc.run_env(s, {'GALAXY_DUMP_DIR': '{run}/dump', 'GALAXY_TRACE': 'fs'}, out, {'GALAXY_TRACE': 'gfx', 'KEEP': '1'})
+        self.assertEqual(env['GALAXY_DUMP_DIR'], f'{out}/dump')
+        self.assertEqual(env['GALAXY_FLIGHT_DIR'], f'{out}/flight')
+        self.assertEqual(env['GALAXY_TRACE'], 'fs,perf')   # --env replaces the caller's value, perf is added
         self.assertEqual(env['KEEP'], '1')
-        self.assertTrue(env['DKB_INPUT_SCRIPT'].endswith('dkb-title-to-save.txt'))
-        self.assertEqual(env['DKB_VOLUME'], '0')   # muted by default
-        self.assertEqual(sc.run_env(s, {}, out, {'DKB_VOLUME': '40'})['DKB_VOLUME'], '40')
+        self.assertTrue(env['GALAXY_INPUT_SCRIPT'].endswith('dkb-title-to-save.txt'))
+        self.assertEqual(env['GALAXY_VOLUME'], '0')   # muted by default
+        self.assertEqual(sc.run_env(s, {}, out, {'GALAXY_VOLUME': '40'})['GALAXY_VOLUME'], '40')
 
     def test_perf_is_judged_only_when_asked(self):
         self.assertFalse(sc.perf_fails({}, 'SLOW'))
@@ -242,7 +242,7 @@ class Folder(unittest.TestCase):
             self.assertEqual(sc.save_dir(s), folder.resolve())
             self.assertTrue(sc.has_save(s))
             env = sc.run_env(s, {}, Path(d) / 'out', {})
-            self.assertEqual(Path(env['DKB_INPUT_SCRIPT']), folder.resolve() / 'input.txt')
+            self.assertEqual(Path(env['GALAXY_INPUT_SCRIPT']), folder.resolve() / 'input.txt')
             # only the save is copied into a run's profile
             prof = Path(d) / 'profile'
             shutil.copytree(sc.save_dir(s), prof, ignore=sc.save_only(s))

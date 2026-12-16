@@ -1,4 +1,4 @@
-"""tools/fnprof_diff.py on a synthetic DKB_FNPROF tsv: cumulative dumps become per-window counts."""
+"""tools/fnprof_diff.py on a synthetic GALAXY_FNPROF tsv: cumulative dumps become per-window counts."""
 import sys
 import unittest
 from pathlib import Path

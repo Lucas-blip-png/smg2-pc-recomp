@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python tests\\launcher_e2e.py [--cc CLANG] [--keep]
 
-The C launcher (a -DDKB_LAUNCHER_TEST build, no windows) does the first install of release A for real: manifest,
+The C launcher (a -DGALAXY_LAUNCHER_TEST build, no windows) does the first install of release A for real: manifest,
 download, SHA-256, tar.exe, current.txt, start of A's python\\pythonw.exe (a stub that logs its command line), with a
 junk winhttp.dll and bcrypt.dll beside it that Windows must not load. The update to B then runs the window's own code:
 an installer.gui.App on a withdrawn Tk root, set up as launcher.c starts A's window, whose release check, Update
@@ -61,7 +61,7 @@ def build_launcher(cc):
     exe = WORK / 'launcher-test.exe'
     src = [str(s) for s in make_release.launcher_sources()]
     subprocess.run([cc, '-O2', '-mwindows', '-municode', '-fuse-ld=lld',
-                    f'-Wl,--dependent-load-flag={make_release.DEPENDENT_LOAD_FLAG}', '-DDKB_LAUNCHER_TEST', '-I', str(inc),
+                    f'-Wl,--dependent-load-flag={make_release.DEPENDENT_LOAD_FLAG}', '-DGALAXY_LAUNCHER_TEST', '-I', str(inc),
                     *src, '-o', str(exe)], check=True)
     make_release.check_launcher(exe)
     return exe.read_bytes()
@@ -166,9 +166,9 @@ class Player:
         self.server = server
 
     def env(self, **extra):
-        return {**os.environ, 'DKB_LAUNCHER_LOG': str(self.log), 'STUB_LOG': str(self.stub_log),
-                'DKB_LAUNCHER_MANIFEST': self.server.url('/latest/galaxy-release.txt'),
-                'DKB_LAUNCHER_DOWNLOAD': self.server.url('/download/'), **extra}
+        return {**os.environ, 'GALAXY_LAUNCHER_LOG': str(self.log), 'STUB_LOG': str(self.stub_log),
+                'GALAXY_LAUNCHER_MANIFEST': self.server.url('/latest/galaxy-release.txt'),
+                'GALAXY_LAUNCHER_DOWNLOAD': self.server.url('/download/'), **extra}
 
     def run(self, wait=True, **extra):
         p = subprocess.Popen([str(self.exe)], cwd=str(self.dir), env=self.env(**extra))
@@ -313,7 +313,7 @@ def main():
 
     server.publish(a)
     p = Player('cancelled-first', a.launcher_bytes, server)
-    p.run(DKB_LAUNCHER_CANCEL='unpack')
+    p.run(GALAXY_LAUNCHER_CANCEL='unpack')
     check('first install: a cancel after the download unpacks, keeps and starts nothing',
           p.versions() == [] and p.downloads() == [] and p.started() == [] and p.messages() == [p.messages()[0]],
           (p.versions(), p.downloads(), p.started(), p.messages()))

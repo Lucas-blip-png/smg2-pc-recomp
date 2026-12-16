@@ -61,7 +61,7 @@ jobs:
             --ci-container
       - name: Smoke-test the AppImage
         env:
-          DKB_SETUP_HOME: ${{ runner.temp }}/dkb-setup
+          GALAXY_SETUP_HOME: ${{ runner.temp }}/dkb-setup
         run: xvfb-run -a ./build/release/Galaxy-Setup-x86_64.AppImage --appimage-extract-and-run --selftest
       - uses: actions/upload-artifact@v4
         with:

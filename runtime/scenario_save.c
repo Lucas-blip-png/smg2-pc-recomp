@@ -76,7 +76,7 @@ void scenario_end(const char *input_path, unsigned seconds) {
     struct tm *t = localtime(&now);
     if (t) strftime(date, sizeof date, "%Y-%m-%d %H:%M", t);
     snprintf(text, sizeof text,
-             "# Recorded by DKB_INPUT_RECORD; README.txt says how to run it.\n"
+             "# Recorded by GALAXY_INPUT_RECORD; README.txt says how to run it.\n"
              "description = \"recorded %s\"\nsave = \"%s\"\ninput = \"input.txt\"\nseconds = %u\n\n"
              "[checks]\nmin_fps = 50\nhitch_ms = 100\nskip_world = 5\nperf = \"SLOW\"\nhud_band = 0.15\n"
              "min_hud_bright = 0.005\n", date, stamp, seconds + 5);

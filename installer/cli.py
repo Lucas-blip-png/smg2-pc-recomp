@@ -110,7 +110,7 @@ def main(argv=None):
                     help='copy a mod .zip into <dest>/mods/ and unpack it (repeatable); nothing is rebuilt')
     ap.add_argument('--jobs', type=int, default=6, help='worker limit (default 6)')
     ap.add_argument('--no-update-check', action='store_true',
-                    help='do not ask GitHub for a newer release (also DKB_NO_UPDATE_CHECK=1)')
+                    help='do not ask GitHub for a newer release (also GALAXY_NO_UPDATE_CHECK=1)')
     args = ap.parse_args(argv)
     if args.source:
         if args.exefs or args.romfs:

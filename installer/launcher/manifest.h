@@ -1,8 +1,8 @@
 /* galaxy-release.txt, the release manifest the Bananza launcher installs from (installer/update.py parse_manifest is the
    reference; manifest.c accepts exactly what it accepts, tests/installer_update_test.py ManifestParsersTest). MIT
    (LICENSE-MIT), as launcher.c. */
-#ifndef DKB_MANIFEST_H
-#define DKB_MANIFEST_H
+#ifndef GALAXY_MANIFEST_H
+#define GALAXY_MANIFEST_H
 #include <stddef.h>
 
 #define MANIFEST_NAME_CHARS 129   /* installer/update.py NAME_RE: at most 128 characters */

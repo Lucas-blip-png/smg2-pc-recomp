@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which guest functions run only in some windows of a DKB_FNPROF run (docs/dkb-testing.md "Function profiler").
+"""Which guest functions run only in some windows of a GALAXY_FNPROF run (docs/dkb-testing.md "Function profiler").
 
 Reads the tsv the game writes (`<label>\t<module+offset>\t<cumulative count>`, one dump per window, each dump the counts
 at the end of the window it is labelled with), subtracts consecutive dumps into per-window counts, and lists the

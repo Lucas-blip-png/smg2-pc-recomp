@@ -3,7 +3,7 @@
 // linker tables, the registry behind them, and the calls between host and guest (rt_call, rt_original).
 //
 // Every registered function dispatches through hostfn_entry, which counts the call, traces the first one
-// (DKB_TRACE=host) and tail-calls the real function. The registry is fixed by hostfn_seal, which builds the dispatch
+// (GALAXY_TRACE=host) and tail-calls the real function. The registry is fixed by hostfn_seal, which builds the dispatch
 // table; guest threads start after that, so lookups need no lock.
 #include <setjmp.h>
 #include <stdio.h>
@@ -174,7 +174,7 @@ __attribute__((noinline)) static void hostfn_tracked(Cpu *c, GuestFn fn) {
 }
 
 // nn::fs: the call waits for the disk and the OS, and on the Switch it is an IPC request that blocks its thread, so
-// the thread gives its virtual core up for it. DKB_CORE_DIAG found the game's loader threads (priority 58) holding
+// the thread gives its virtual core up for it. GALAXY_CORE_DIAG found the game's loader threads (priority 58) holding
 // a core through CloseFile and CreateCacheStorage while job workers and better threads waited 2-6 ms for it.
 __attribute__((noinline)) static void hostfn_blocking(Cpu *c, GuestFn fn) {
     int away = kern_core_away();
@@ -223,8 +223,8 @@ __attribute__((noinline, cold)) static void hostfn_trace_count(Cpu *c, uint64_t 
     }
 }
 
-// Fast host-function dispatch (DKB_HOSTFN_FAST=1): reads the read-only hot_slots[] table, counts calls in a
-// thread-private cache line (falling back to per-slot atomics only when DKB_TRACE=host is on), and inlines the
+// Fast host-function dispatch (GALAXY_HOSTFN_FAST=1): reads the read-only hot_slots[] table, counts calls in a
+// thread-private cache line (falling back to per-slot atomics only when GALAXY_TRACE=host is on), and inlines the
 // common kern_host_track depth update instead of calling out-of-line hostfn_tracked.
 static void hostfn_entry_fast(Cpu *c) {
     uint64_t i = (c->pc - RT_HOSTFN_BASE) >> 4;
@@ -275,7 +275,7 @@ void hostfn_seal(void) {
         fast_applied = 0;
         if (fast_mode == 2) {
             rt_dispatch_set_hostfn(hostfn_entry_fast, 0);
-            rt_log("hostfn: fast dispatch in the B blocks of DKB_AB only (DKB_HOSTFN_FAST=ab)");
+            rt_log("hostfn: fast dispatch in the B blocks of GALAXY_AB only (GALAXY_HOSTFN_FAST=ab)");
         }
     }
 }

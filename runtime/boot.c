@@ -85,7 +85,7 @@ static void stats_line(void) {
 
 // ---- --seconds S
 // A PNG with stored (uncompressed) deflate blocks: no compression library, and the shot is only read by tools.
-// rt_write_png (declared in host.h) is shared with the DKB_DUMP frame dump (vk_dump.c).
+// rt_write_png (declared in host.h) is shared with the GALAXY_DUMP frame dump (vk_dump.c).
 static void png_chunk(FILE *f, const char *type, const uint8_t *data, uint32_t n) {
     uint8_t hdr[8] = {(uint8_t)(n >> 24), (uint8_t)(n >> 16), (uint8_t)(n >> 8), (uint8_t)n};
     memcpy(hdr + 4, type, 4);

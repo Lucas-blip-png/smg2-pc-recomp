@@ -5,7 +5,7 @@
 // ones played with GetReleasedAudioOutBuffer when the out's system event fires. Here an SDL3 stream pulls the queued
 // buffers in order; each buffer done moves to the released queue and signals the event. AudioOutBuffer keeps its SDK
 // layout ({next, buffer, bufferSize, size, offset}: the game may read it inline); progress through a buffer is kept
-// here. DKB_VOLUME scales the output; DKB_AUDIO=none (or no device) plays nothing and releases at the real-time rate.
+// here. GALAXY_VOLUME scales the output; GALAXY_AUDIO=none (or no device) plays nothing and releases at the real-time rate.
 // ponytail: one AudioOut at a time, which is what the game opens; a table if it ever opens two.
 #include <stdint.h>
 #include <string.h>
@@ -37,7 +37,7 @@ static struct {
 } A = {.lock = PLAT_MUTEX_INIT};
 
 static float volume(void) {
-    double pct = cfg_double("DKB_VOLUME");
+    double pct = cfg_double("GALAXY_VOLUME");
     return (float)((pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100);
 }
 
@@ -104,8 +104,8 @@ static void ov_open(Cpu *c) {
     A.nqueued = A.nreleased = 0, A.pos = A.played = 0;
     plat_mutex_unlock(&A.lock);
     memset(out, 0, 8);
-    const char *mode = cfg_get("DKB_AUDIO");
-    A.no_device = (mode && !strcmp(mode, "none")) || cfg_get("DKB_AUDIO_OFF");
+    const char *mode = cfg_get("GALAXY_AUDIO");
+    A.no_device = (mode && !strcmp(mode, "none")) || cfg_get("GALAXY_AUDIO_OFF");
     if (!A.no_device) {
         SDL_AudioSpec spec = {SDL_AUDIO_S16, A.channels, RATE};
         if (SDL_InitSubSystem(SDL_INIT_AUDIO))
@@ -146,7 +146,7 @@ static void ov_close(Cpu *c) {
     plat_mutex_unlock(&A.lock);
 }
 
-// The loudest sample of a buffer (0..32768). The level is measured before DKB_VOLUME, so muted runs show it too.
+// The loudest sample of a buffer (0..32768). The level is measured before GALAXY_VOLUME, so muted runs show it too.
 static int peak_of(const AudioOutBuffer *b) {
     const int16_t *s = (const int16_t *)(uintptr_t)b->buffer;
     int peak = 0;
