@@ -273,7 +273,7 @@ change passes these, all run with `.venv`:
 | `tests\diff\func.py` | whole functions as the generator emits them, loops, jump tables and calls included (calls go to a stub that checks the registers at the call) | yes |
 | `tests\flags_check.py` | the function-local flag helpers of `runtime\cpu.h` against its packed ones | no |
 | `tests\excl_mt.py` | the exclusive monitor helpers under contention and ABA, on several threads | no |
-| `tests\jcms_abi_test.py`, `tests\system_services_test.py`, `tests\nvn_version_test.py` | the Jcms peripheral stubs, the system service host bindings and the NVN minor version per target | no |
+| `tests\system_services_test.py`, `tests\nvn_version_test.py` | the system service host bindings and the NVN minor version per target | no |
 | `tests\input_script_test.py --cc <clang>` | the scripted input parser and scheduler (`runtime/input_script.c`) on synthetic clocks: ticks, timed events, holds, mixed scripts, the landing summary | no |
 | `tests\report_test.py --cc <clang>` | the bug report zip writer (`runtime/report.c`): stored entries, CRCs, the central directory, the home folder replaced by `~` | no |
 | `tests\mods_test.py --cc <clang>` | the mod manager scan (`runtime/mods.c`) on synthetic mod folders and a fake RomFS: the four layouts, the loose mod, `mod.toml`, order and disabled lists, per-path winners and counts | no |

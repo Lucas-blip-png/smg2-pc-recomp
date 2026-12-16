@@ -166,12 +166,6 @@ static void ov_bcat_initialize(Cpu *c) {
     rt_log("bcat: offline host; no delivery cache is installed");
 }
 
-static void ov_streamplay_memory(Cpu *c) {
-    // No GameShare session or streaming buffers exist on the offline host.
-    rt_log("streamplay: GameShare unavailable; no streaming work memory required");
-    ret_x(c, 0);
-}
-
 static void ov_bcat_mount(Cpu *c) {
     // BCAT's FailedOpenEntity (module 122, description 2), not a successful mount of nonexistent content.
     ret_x(c, 0x47a);
@@ -862,21 +856,11 @@ static void ov_font_size(Cpu *c) {
     ret_x(c, fonts.size[t]);
 }
 
-// ==== registration
-// ---- Switch 2 oe calls (Donkey Kong Bananza)
-// int nn::oe::GetCurrentGraphicsScale(): an enum 0-2; main+0x4686d4 maps it through a float table {3, 12, 16} and
-// ignores anything above 2. The host is a docked console with the most to give, so the highest value. Unverified
-// against hardware: what the three levels mean is not known.
-static void ov_graphics_scale(Cpu *c) { ret_x(c, 2); }
-// void nn::oe::SetGraphicsScaleChangedNotificationEnabled(bool): the scale never changes on the host
-static void ov_graphics_scale_notify(Cpu *c) { (void)c; }
 // void nn::oe::SetAlbumImageOrientation(album::ImageOrientation): there is no capture album
 static void ov_album_orientation(Cpu *c) { (void)c; }
 // void nn::oe::{Enter,Leave}ExitRequestHandlingSection(): no exit request ever arrives from a host system applet
 static void ov_exit_section(Cpu *c) { (void)c; }
 
-HOST_OVERRIDE("_ZN2nn2oe23GetCurrentGraphicsScaleEv", ov_graphics_scale);
-HOST_OVERRIDE("_ZN2nn2oe42SetGraphicsScaleChangedNotificationEnabledEb", ov_graphics_scale_notify);
 HOST_OVERRIDE("_ZN2nn2oe24SetAlbumImageOrientationENS_5album16ImageOrientationE", ov_album_orientation);
 HOST_OVERRIDE("_ZN2nn2oe31EnterExitRequestHandlingSectionEv", ov_exit_section);
 HOST_OVERRIDE("_ZN2nn2oe31LeaveExitRequestHandlingSectionEv", ov_exit_section);
@@ -918,7 +902,6 @@ HOST_OVERRIDE("_ZN2nn4nifm18IsNetworkAvailableEv", ov_nifm_unavailable);
 HOST_OVERRIDE("_ZN2nn4nifm31HandleNetworkRequestErrorResultEv", ov_nifm_unavailable);
 HOST_OVERRIDE("_ZN2nn4bcat10InitializeEv", ov_bcat_initialize);
 HOST_OVERRIDE("_ZN2nn4bcat25MountDeliveryCacheStorageEv", ov_bcat_mount);
-HOST_OVERRIDE("_ZN2nn10streamplay21GetRequiredMemorySizeENS0_14StreamPlayTypeENS0_13StreamingModeEi", ov_streamplay_memory);
 HOST_OVERRIDE("_ZN2nn5prepo10PlayReport4SaveERKNS_7account3UidE", ov_report_save);
 HOST_OVERRIDE("_ZN2nn5prepo28RequestImmediateTransmissionEv", ov_result_ok);
 HOST_OVERRIDE("_ZN2nn5prepo27AddInternetConnectionStatusEPNS0_10PlayReportEPKcS4_S4_", ov_result_ok);

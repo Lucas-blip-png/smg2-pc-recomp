@@ -1247,8 +1247,6 @@ HOST_OVERRIDE(S_MOUNT_TEMP, ov_mount_temp);
 // nn::Result MountAddOnContent(const char *mount, int addon_index): the packed add-on content next to the
 // executable, read-only, one at a time
 static void ov_mount_aoc(Cpu *c) { ret_x(c, aoc_mount(arg_p(c, 0), (uint32_t)(int32_t)arg_x(c, 1))); }
-// nn::Result UnmountAddOnContent(const char *mount)
-static void ov_unmount_aoc(Cpu *c) { ret_x(c, aoc_unmount(arg_p(c, 0))); }
 // nn::Result QueryMountAddOnContentCacheSize(u64 *out, s32 addon_index): no cache, the host reads the image. Both
 // the name and this argument list are what the run reported (sdk+0x3e8124, called from main+0x195c0dc); the earlier
 // guess that took a mount name was wrong, and it left the guest SDK asking fsp-srv for a service the host has none of.
@@ -1258,7 +1256,6 @@ static void ov_query_aoc_cache(Cpu *c) {
     ret_x(c, out ? 0 : FS_R_INVALID);
 }
 HOST_OVERRIDE("_ZN2nn2fs17MountAddOnContentEPKciPvm", ov_mount_aoc);
-HOST_OVERRIDE("_ZN2nn2fs19UnmountAddOnContentEPKc", ov_unmount_aoc);
 HOST_OVERRIDE("_ZN2nn2fs31QueryMountAddOnContentCacheSizeEPmi", ov_query_aoc_cache);
 HOST_OVERRIDE(S_UNMOUNT, ov_unmount);
 HOST_OVERRIDE(S_COMMIT, ov_commit);

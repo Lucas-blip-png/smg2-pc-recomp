@@ -83,23 +83,6 @@
 # once.
 # aspect = fit
 
-# HDR output (experimental): hdr = 1 sends the picture as HDR10 (needs HDR on in Windows, "Use HDR", or a Wayland
-# compositor with colour management; without it the picture stays SDR). The game's SDR picture is lifted in a last
-# pass: highlights above a knee are stretched towards hdr_peak_nits (your display's peak) with their hue kept;
-# hdr_game_nits is the picture's white (paper white, 203 is the HDR reference; the game's HUD follows it) and
-# hdr_ui_nits the in-game menu's white.
-# hdr is read at start, the nits at once.
-# hdr = 0
-# hdr_peak_nits = 1000
-# hdr_game_nits = 203
-# Bananza 3.2.0 only (untested on 1.0.0, where it stays off), read at start: with hdr = 1,
-# hdr_native = 1 lets the game make its own HDR10 picture (the console's HDR mode) instead of lifting the SDR one, while
-# the swapchain is HDR10; hdr_peak_nits and hdr_game_nits are what it is told the display has. The game caps its peak
-# at 1400 nits, so a higher hdr_peak_nits changes nothing there; the display is told the game's peak. Its highlights
-# reach that peak (the game's own curve stops at about 1.36 times hdr_game_nits). FSR, SMAA, the CRT filter and the colour
-# adjustment are off with hdr_native.
-# hdr_native = 0
-
 [language]
 # Language: a Windows locale such as de-DE, or a Switch code (en-US, ja, zh-Hant, ...). Default: the Windows locale.
 # locale = en-US
