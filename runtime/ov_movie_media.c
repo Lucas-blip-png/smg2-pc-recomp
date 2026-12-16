@@ -1,8 +1,7 @@
 // movie::MediaData for Super Mario Galaxy 2, which imports the movie library from the multimedia module (not loaded)
-// instead of linking it as Bananza does (ov_movie.c). The game builds a global MediaData at boot (main+0x54f40); its
+// instead of linking it. The game builds a global MediaData at boot (main+0x54f40); its
 // movie player (main+0x62b000, Hagi) fills others only from an Extractor, and the base game has no movie files. So a
 // MediaData here is an empty dictionary: 16 bytes (what its callers reserve on the stack) that every Find* misses.
-// ponytail: an empty dictionary; a real key/value store comes with the Extractor, when a movie plays (plan F4).
 #include <string.h>
 
 #include "host.h"

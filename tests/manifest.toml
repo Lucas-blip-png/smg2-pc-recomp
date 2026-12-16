@@ -247,12 +247,6 @@ needs = ["cc"]
 paths = ["runtime/ui_text.c", "runtime/ui_text.h"]
 
 [[test]]
-name = "codec-abi"
-tier = 1
-area = "audio"
-cmd = ["{python}", "tests/codec_abi_test.py", "--cc", "{cc}", "--deps", "{deps}"]
-
-[[test]]
 name = "linux-pressure"
 tier = 1
 area = "gfx"

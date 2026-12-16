@@ -113,7 +113,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       from the file select (D-pad right and A, "create a new file?" Yes, an icon) the game wrote MarioGalaxy/GameData.bin
       (12,448 bytes, 3 commits of 5-9 ms) and started the storybook prologue; the next run's file select shows file 1
       with Mario's icon. 0 validation errors. The file select also answers the D-pad without the pointer.
-- [ ] Movies: `movie::` HLE with a host H.264 decoder, as `runtime/ov_codec.c` does for `nn::codec`.
+- [x] Movies: none. The RomFS has no movie files, so the VP9 decoders and libvpx were removed.
 - **Milestone:** title screen to the end of the first galaxy.
 
 ## F5+ — Finish

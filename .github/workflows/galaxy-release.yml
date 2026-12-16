@@ -55,7 +55,7 @@ jobs:
       - name: Install the build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld ninja-build make cmake libopus-dev libvpx-dev libzstd-dev libvulkan-dev spirv-tools
+          sudo apt-get install -y clang lld ninja-build make cmake libopus-dev libzstd-dev libvulkan-dev spirv-tools
       - name: Install SDL3 (not in Ubuntu 24.04)
         run: |
           # outside the checkout: check_content scans the working tree and the SDL sources hold files over its size limit
@@ -91,7 +91,7 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
       - name: Install the build dependencies
-        run: brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus libvpx zstd spirv-tools spirv-cross
+        run: brew install llvm ninja sdl3 molten-vk vulkan-headers vulkan-loader opus zstd spirv-tools spirv-cross
       - run: python tools/check_content.py
       - run: python tools/make_release_posix.py --platform macos --pack
       - name: Check the package from its own folder

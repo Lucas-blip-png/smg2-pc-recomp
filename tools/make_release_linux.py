@@ -16,7 +16,7 @@ and Python 3.12+ with Pillow (.venv). The folder holds:
                sysroot the game's compile and link read, nothing else (recorded while building the runtime library)
     runtime/   libgalaxyrt.a (build_game.py --make-runtime-lib --sysroot), the runtime headers, romfs.c, patches.c and
                ov_zstd.c (compiled per install), dkb.png (the window icon), deps/ (Vulkan headers 1.4.363, VMA, zstd
-               built static; SDL3, Opus and libvpx come from the sysroot)
+               built static; SDL3, and Opus come from the sysroot)
     bin/       ninja, libSDL3.so.0 (the sysroot's; the game finds it beside itself);
     recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, galaxy.ini.example, VERSION
     AppRun, dkb-setup.desktop, dkb-setup.png     the AppImage entry: python/bin/python3 -m installer.gui
@@ -99,14 +99,14 @@ LLVM_MEMBERS = [f'bin/clang-{LLVM_MAJOR}', 'bin/clang', 'bin/clang++', 'bin/lld'
 # The parts of the sniper SDK a C/C++ compile and link for x86_64 can read.
 SNIPER_MEMBERS = ['usr/include', 'usr/share/pkgconfig', 'usr/lib/x86_64-linux-gnu', 'usr/lib/gcc/x86_64-linux-gnu',
                   'lib/x86_64-linux-gnu', 'lib64', 'usr/share/doc/libsdl3-0', 'usr/share/doc/libopus0',
-                  'usr/share/doc/libvpx6', 'usr/share/doc/libc6', 'usr/share/doc/gcc-10-base',
+                  'usr/share/doc/libc6', 'usr/share/doc/gcc-10-base',
                   'usr/share/doc/libvulkan1',
                   'usr/share/doc/libxft2', 'usr/share/doc/libxrender1']
 # glibc's link libraries and their scripts (lib<name>.so, .a, _nonshared.a), and the GCC runtime pieces clang links.
 GLIBC_LIBS = ['c', 'm', 'mvec', 'dl', 'pthread', 'rt', 'util']
 GCC_LIBS = {'libgcc.a', 'libgcc_eh.a', 'libgcc_s.so', 'libstdc++.a', 'libsupc++.a'}
-# The libraries of a release link (build_game.py LINK_LIBS with --deps: Opus, libvpx and zstd static).
-RELEASE_LIBS = ['-lvulkan', '-lSDL3', '-l:libopus.a', '-l:libvpx.a', '-l:libzstd.a', '-l:libstdc++.a', '-lm',
+# The libraries of a release link (build_game.py LINK_LIBS with --deps: Opus and zstd static).
+RELEASE_LIBS = ['-lvulkan', '-lSDL3', '-l:libopus.a', '-l:libzstd.a', '-l:libstdc++.a', '-lm',
                 '-lpthread', '-ldl']
 
 
@@ -404,7 +404,6 @@ def collect_licenses(out, sysroot):
         (mr.fetch('llvm-license'), 'llvm-LICENSE.txt'),
         (doc / 'libsdl3-0' / 'copyright', 'SDL3-copyright.txt'),
         (doc / 'libopus0' / 'copyright', 'opus-copyright.txt'),
-        (doc / 'libvpx6' / 'copyright', 'libvpx-copyright.txt'),
         (doc / 'libc6' / 'copyright', 'glibc-copyright.txt'),
         (doc / 'gcc-10-base' / 'copyright', 'libstdc++-copyright.txt'),
         (doc / 'libvulkan1' / 'copyright', 'vulkan-loader-copyright.txt'),
@@ -418,9 +417,6 @@ def collect_licenses(out, sysroot):
     pairs += [(ROOT / 'tools' / 'vendor' / 'macnativegames' / 'LICENSE', 'MacNativeGames-LICENSE.txt')]
     for src, name in pairs:
         shutil.copy2(src, lic / name)
-    import tarfile   # Debian's libvpx copyright carries no patent grant: the WebM PATENTS text from the pinned source tag
-    with tarfile.open(mr.fetch('libvpx-src')) as t:
-        (lic / 'libvpx-PATENTS.txt').write_bytes(t.extractfile('libvpx-1.17.0/PATENTS').read())
     head = (out / 'runtime' / 'deps' / 'include' / 'vma' / 'vk_mem_alloc.h').read_text(encoding='utf-8').split('*/')[0]
     (lic / 'vulkan-memory-allocator-LICENSE.txt').write_text(head.lstrip('/*') + '\n', encoding='utf-8')
 

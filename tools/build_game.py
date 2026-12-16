@@ -5,7 +5,7 @@ recompiled only when it, a header it includes or its flags change.
 
 On Linux the same steps make build/<version>/dkb with the clang, lld and ninja on PATH (or the clang and lld in --toolchain DIR/bin): the
 runtime's *_sdl.* and platform/linux.c take the place of its *_win.*, platform/win32.c and galaxy.rc, the libraries are
-the system's (Vulkan, SDL3, Opus, libvpx, zstd; libstdc++ static), and the executable finds a libSDL3.so.0 beside it
+the system's (Vulkan, SDL3, Opus, zstd; libstdc++ static), and the executable finds a libSDL3.so.0 beside it
 first (rpath $ORIGIN). docs/building.md lists the packages.
 
     .venv\\Scripts\\python tools\\build_game.py                     # generated/smg2v131 -> build/smg2v131/galaxy.exe
@@ -43,8 +43,8 @@ of its processes (Windows job object accounting: committed private bytes).
 
 --ninja PATH names the Ninja to run; without MSYS2 the bin/ninja.exe of the release folder (tools/make_release.py) is used.
 --toolchain DIR builds with an llvm-mingw tree (DIR/bin/clang.exe) instead of MSYS2 UCRT64 clang. Ninja still comes
-from MSYS2. The libraries and headers MSYS2 supplies (Vulkan, SDL3, Opus, libvpx, VMA) then come from --deps DIR
-(default toolchain/deps-mingw: include/, lib/ with the import libraries and libvpx.a, bin/ with the DLLs), and the C++
+from MSYS2. The libraries and headers MSYS2 supplies (Vulkan, SDL3, Opus, VMA) then come from --deps DIR
+(default toolchain/deps-mingw: include/, lib/ with the import libraries and bin/ with the DLLs), and the C++
 runtime is libc++ from llvm-mingw. Such a build never reuses another build's generated objects.
 
 Split build. --make-runtime-lib compiles only runtime/ into <out>/libgalaxyrt.a (what CI prebuilds). --runtime-lib PATH
@@ -123,13 +123,13 @@ if WIN:
     RT_FLAGS.append('-D_WIN32_WINNT=0x0A00')
     # -Xlinker passes the map path as one argument; -Wl, would split it at any comma in the build dir path
     LINK_FLAGS = ['-fuse-ld=lld', '-Wl,--stack,16777216', '-Xlinker', '"--Map=$builddir/galaxy.map"']   # the map feeds tools/prof_report.py
-    LINK_LIBS = ['-lpsapi', '-lbcrypt', '-lruntimeobject', '-lole32', '-lvulkan-1', '-luser32', '-lgdi32', '-ldwmapi', '-limm32', '-lwinmm', '-lSDL3', '-lopus', '-l:libvpx.a', '-l:libzstd.a', '-l:libstdc++.a', '-l:libwinpthread.a']   # Vulkan back end; libvpx static (movies); libzstd static (resolution.c)
+    LINK_LIBS = ['-lpsapi', '-lbcrypt', '-lruntimeobject', '-lole32', '-lvulkan-1', '-luser32', '-lgdi32', '-ldwmapi', '-limm32', '-lwinmm', '-lSDL3', '-lopus', '-l:libzstd.a', '-l:libstdc++.a', '-l:libwinpthread.a']   # Vulkan back end; libzstd static (resolution.c)
     VMA_INCLUDE = UCRT.parent / 'include' / 'vma'   # vk_mem_alloc.h; MSYS2 package vulkan-memory-allocator
 else:
     # -no-pie: the lifted modules' function tables (hundreds of thousands of pointers) need no load-time relocation.
     # $ORIGIN: a libSDL3.so.0 next to dkb comes before the system's (the release's portable folder).
     LINK_FLAGS = ['-fuse-ld=lld', '-no-pie', '-Wl,-z,noexecstack', "'-Wl,-rpath,$$ORIGIN'"]
-    LINK_LIBS = ['-lvulkan', '-lSDL3', '-lopus', '-lvpx', '-lzstd', '-l:libstdc++.a', '-lm', '-lpthread', '-ldl']
+    LINK_LIBS = ['-lvulkan', '-lSDL3', '-lopus', '-lzstd', '-l:libstdc++.a', '-lm', '-lpthread', '-ldl']
     VMA_INCLUDE = Path('/usr/include')   # vk_mem_alloc.h; Arch (AUR) vulkan-memory-allocator, Debian libvulkan-memory-allocator-dev
 if DARWIN:
     # The main executable stays where dyld puts it (0x100000000 on arm64); the guest address space is what moves
@@ -139,7 +139,7 @@ if DARWIN:
     # CoreFoundation: plat_ui_language and plat_user_locale read the system's preferred languages and locale from it.
     # Metal, QuartzCore and Foundation: the Metal back end (runtime/mtl_*.m, DKB_GPU=metal); SPIRV-Cross (Homebrew's
     # spirv-cross, static) writes its shaders' Metal source.
-    LINK_LIBS = ['-lvulkan', '-lSDL3', '-lopus', '-lvpx', '-lzstd',
+    LINK_LIBS = ['-lvulkan', '-lSDL3', '-lopus', '-lzstd',
                  '-lspirv-cross-c', '-lspirv-cross-msl', '-lspirv-cross-hlsl', '-lspirv-cross-cpp', '-lspirv-cross-reflect',
                  '-lspirv-cross-glsl', '-lspirv-cross-util', '-lspirv-cross-core', '-lc++', '-lm',
                  '-framework', 'CoreFoundation', '-framework', 'Metal', '-framework', 'QuartzCore',
@@ -173,7 +173,7 @@ def vma_include():
 
 # --toolchain: an llvm-mingw tree. The libraries, headers and DLLs MSYS2 supplies come from the deps directory instead.
 LLVM_LINK_LIBS = ['-lpsapi', '-lbcrypt', '-lruntimeobject', '-lole32', '-luser32', '-lgdi32', '-ldwmapi', '-limm32', '-lwinmm', '-lvulkan-1', '-lSDL3', '-lopus',
-                  '-l:libvpx.a', '-l:libzstd.a', '-l:libc++.a', '-l:libc++abi.a', '-l:libunwind.a', '-l:libwinpthread.a']
+                  '-l:libzstd.a', '-l:libc++.a', '-l:libc++abi.a', '-l:libunwind.a', '-l:libwinpthread.a']
 DEFAULT_DEPS = ROOT / 'toolchain' / 'deps-mingw'
 # Runtime sources compiled per install, not in the library: romfs.c includes romfs_config.h, patches.c and ov_zstd.c
 # the patches.h of the player's game version (its patch page is the page after that version's main; ov_zstd.c's host
@@ -847,7 +847,7 @@ def main():
                                                'release folder)')
     ap.add_argument('--sysroot', type=Path, help='Linux: the glibc headers and libraries to compile and link against '
                                                  'instead of the host\'s (the release\'s llvm/sysroot)')
-    ap.add_argument('--deps', type=Path, help=f'with --toolchain: include/, lib/ and bin/ of Vulkan, SDL3, Opus, libvpx '
+    ap.add_argument('--deps', type=Path, help=f'with --toolchain: include/, lib/ and bin/ of Vulkan, SDL3, Opus '
                                               f'and VMA (default {DEFAULT_DEPS.relative_to(ROOT).as_posix()})')
     ap.add_argument('--make-runtime-lib', action='store_true',
                     help=f'build only <out>/{LIB_NAME} from runtime/ (no generated C, no galaxy.exe)')
@@ -887,9 +887,9 @@ def main():
         DEPS = (args.deps or DEFAULT_DEPS).resolve()
         dlls = sorted((DEPS / 'bin').glob('*.dll')) if WIN else []
     if DEPS and not WIN:
-        # A release (--deps): Opus, libvpx and zstd go into the executable, so it needs no more than libc, Vulkan and
+        # A release (--deps): Opus and zstd go into the executable, so it needs no more than libc, Vulkan and
         # the libSDL3.so.0 beside it
-        for lib in ('opus', 'vpx', 'zstd'):
+        for lib in ('opus', 'zstd'):
             LINK_LIBS[LINK_LIBS.index(f'-l{lib}')] = f'-l:lib{lib}.a'
     if X86:
         # The prebuilt library CI makes is the v3 one whatever CPU builds it

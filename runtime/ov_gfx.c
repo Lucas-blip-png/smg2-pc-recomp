@@ -47,7 +47,7 @@ static void ov_initialize_graphics(Cpu *c) {
 }
 
 // void nv::InitCheck(): aborts unless nv::InitializeGraphics ran, and that call is the host's (above), so the SDK's own
-// flag is never set. Bananza calls it before nn::codec::video::Initialize when a tutorial guide movie starts.
+// flag is never set.
 static void ov_init_check(Cpu *c) { (void)c; }
 
 // ---- nn::vi: the identities are small zeroed blocks in the guest-visible kernel region, in case SDK code reads them

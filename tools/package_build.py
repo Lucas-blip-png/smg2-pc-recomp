@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = '.exe' if os.name == 'nt' else ''
-# A Linux source build links the system's SDL3, Opus and libvpx: the other machine needs them installed
+# A Linux source build links the system's SDL3, Opus: the other machine needs them installed
 DLLS = ('SDL3.dll', 'libopus-0.dll', 'libiconv-2.dll') if os.name == 'nt' else ()
 # Prepared state next to the exe: the RomFS index, the pipeline cache and its keys.
 STATE = ('romfs-index.bin', 'pipeline-cache.bin', 'pipeline-keys.bin')

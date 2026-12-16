@@ -15,7 +15,7 @@ cached in toolchain/release-dl/ and checked against the sha256 in PINS; a mismat
                files come out of the python.org installer's own component MSI, unpacked with msiexec /a and expand.exe;
                the installer is never run)
     llvm/      llvm-mingw, x86_64 only, the files clang and lld need to compile and link galaxy.exe
-    runtime/   every runtime source (compiled per install), deps/ (headers and import libraries of SDL3, Opus, libvpx,
+    runtime/   every runtime source (compiled per install), deps/ (headers and import libraries of SDL3, Opus,
                Vulkan and VMA)
     bin/       SDL3.dll (built here with libusb, build_sdl), libusb-1.0.dll, libopus-0.dll, ninja.exe
     recomp/, tools/, data/, installer/, licenses/, THIRD_PARTY_NOTICES.md, LICENSE, LICENSE-MIT, galaxy.ini.example
@@ -77,10 +77,6 @@ PINS = {
               '07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65'),
     'opus': (MSYS2 + 'mingw-w64-ucrt-x86_64-opus-1.6.1-2-any.pkg.tar.zst',
              'bb114bcf26225f50f874497ebfd6b8224fff2a20bda3f8ee45cd07ce5f02657b'),
-    'libvpx': (MSYS2 + 'mingw-w64-ucrt-x86_64-libvpx-1.17.0-1-any.pkg.tar.zst',
-               '8ff6919dbb88ea26ce28d22fd81d6f0d6e200cf56a4dd81ffc2d33124fe98024'),
-    'libvpx-src': ('https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.tar.gz',   # LICENSE and PATENTS only
-                   '1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a'),
     'vulkan-headers': (MSYS2 + 'mingw-w64-ucrt-x86_64-vulkan-headers-1~1.4.363.0-1-any.pkg.tar.zst',
                        'be602b2657cace531316e78b1eda4087e8f7f84ebb877f08fba198a2db06406a'),
     'vulkan-loader': (MSYS2 + 'mingw-w64-ucrt-x86_64-vulkan-loader-1~1.4.363.0-1-any.pkg.tar.zst',   # import library only
@@ -133,8 +129,6 @@ def fetch(name):
     path = DL / Path(url.split('?')[0]).name.replace('%7E', '~')
     if name in ('tcl-linux-src', 'tk-linux-src'):
         path = DL / f'{name}-9.0.4.tar.gz'   # upstream archives have identical basenames
-    if name == 'libvpx-src':
-        path = DL / 'libvpx-1.17.0.tar.gz'
     if path.is_file():
         if sha256_file(path) == want:
             return path
@@ -378,7 +372,7 @@ def build_deps(out, sdl):
     (d / 'lib').mkdir(parents=True, exist_ok=True)
     copy_tree(sdl / 'include' / 'SDL3', d / 'include' / 'SDL3')
     shutil.copy2(sdl / 'lib' / 'libSDL3.dll.a', d / 'lib')
-    for pkg, dirs, libs in (('opus', ['opus'], ['libopus.dll.a']), ('libvpx', ['vpx'], ['libvpx.a']),
+    for pkg, dirs, libs in (('opus', ['opus'], ['libopus.dll.a']),
                             ('vulkan-headers', ['vulkan', 'vk_video'], []), ('vulkan-loader', [], ['libvulkan-1.dll.a']),
                             ('vma', ['vma'], [])):
         root = unpack(pkg) / 'ucrt64'
@@ -407,9 +401,6 @@ def collect_licenses(out):
     ]
     for src, name in pairs:
         shutil.copy2(src, lic / name)
-    with tarfile.open(fetch('libvpx-src')) as t:   # the MSYS2 package carries no licence text; the notice needs both
-        for member, name in (('libvpx-1.17.0/LICENSE', 'libvpx-LICENSE.txt'), ('libvpx-1.17.0/PATENTS', 'libvpx-PATENTS.txt')):
-            (lic / name).write_bytes(t.extractfile(member).read())
     for name in ('LICENSE.TXT',):
         shutil.copy2(out / 'llvm' / name, lic / 'llvm-mingw-LICENSE.txt')
 
