@@ -102,7 +102,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Pointer shown (#27): the game takes an exactly identity orientation for an unreported sensor, and the fusion
       reports exactly that face up; live states now carry a 1e-6 rad yaw. Holding R shows the pointer, and the mouse
       (no pad gyro) moves it right and left and it holds (120 counts: 63 px of 480, held 3 s; 0 validation errors).
-      Vertical (#31): the "left instead of down" was the input script's R hold recentring mid-test; the reviewer also
+      Vertical (#30): the "left instead of down" was the input script's R hold recentring mid-test; the reviewer also
       found that yaw about the controller's own z rolls a pitched controller, so mouse yaw now turns about the reference
       up. All four directions follow the mouse and hold (right 120 counts +58 px, down 60 +28 px, left 210 -100 px,
       up 120 -57 px, of 480x270; 0 validation errors). Pad gyro untested.
@@ -118,6 +118,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       with Mario's icon. 0 validation errors. The file select also answers the D-pad without the pointer.
 - [x] Movies: none. The RomFS has no movie files, so the VP9 decoders and libvpx were removed.
 - **Milestone:** title screen to the end of the first galaxy.
+  Reached 15/12 (muted, scripted input, fresh save): new file in Normal mode (the Switch release asks Assist or
+  Normal), the storybook prologue with its 2D and 3D parts (spin = Y held about 20 frames; a 6-frame press does not
+  spin), Bowser's attack, then Sky Station Galaxy playable full screen: Mario runs, spins, collects, the HUD shows.
+  About 10 min per run at 60.0 fps mean, 1% low 52-56, no frame over 100 ms, 0 validation errors, no crash in five
+  runs. Left: the rest of the galaxy to its Power Star, played by hand.
 
 ## F5+ — Finish
 
