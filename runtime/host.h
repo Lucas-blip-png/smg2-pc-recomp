@@ -368,7 +368,6 @@ void *rt_patch_page(void);                                 // the page the patch
 void rt_guard_stats(uint64_t *checks, uint64_t *misses);   // pointer guards run and page-cache misses since the last call
 void frame_step_init(void);                                // after rt_patches_init: the real-time step's first value
 int frame_step_realtime(void);                             // the real-time step is on: presents ignore the interval
-uint64_t frame_step_cap_ns(void);                          // with the real-time step: the shortest frame in ns
 double frame_step_limit_hz(void);                         // the frame rate the limit gives (overlay); 0 unknown
 double frame_step_match_hz(void);                         // the rate "match" gives on this monitor (menu)
 int64_t frame_step_world_us(void);                         // game time since the loaded save's first frame, -1 before
