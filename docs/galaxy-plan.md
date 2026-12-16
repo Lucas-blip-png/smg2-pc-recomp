@@ -195,8 +195,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       1% low 52-56, at most 3 frames over 25 ms per minute, none over 100 ms; GPU about 5 %.
       16/12, with GALAXY_TRACE=perf and validation, ten runs to Sky Station: mean 59.99 fps, 1% window 59.3-59.7,
       worst 50-54 ms in eight; two had 3-4 windows with frames of 100-215 ms (frames 18420-18600 in one, 36480-36960
-      in the other, with Mario taking damage), all of it outside the forwarded calls (the game's own CPU time). Open:
-      what the game does there.
+      in the other, with Mario taking damage), all of it outside the forwarded calls (the game's own CPU time). Two
+      700 s runs with the sampling profiler (GALAXY_PROFILE_SLOW=80, which writes the threads' stacks of any frame
+      over 80 ms) caught none: worst 56.5 and 60.5 ms, the profiler itself costing about 5 fps of 1% low. Open: catch
+      one with the profiler on (tools/prof_report.py reads the dump).
 - [ ] Picture: resolution scale, widescreen.
       Layer crop (#52): nn::vi::SetLayerCrop is honoured. The game keeps a 1920x1080 swapchain and crops it to
       1104x816 (start-up) and 1200x960 (the storybook prologue, Peach's letter); the window showed those scenes in the
