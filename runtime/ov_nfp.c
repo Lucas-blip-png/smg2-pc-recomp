@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // nn::nfp, the console's NFC figure (amiibo) library, answered from a tag dump of the player's own (#508).
 //
-// Bananza imports thirteen nn::nfp functions and no more: Initialize, Finalize, ListDevices, GetNpadId, GetDeviceState,
+// Super Mario Galaxy 2 imports fourteen nn::nfp functions: Initialize, Finalize, ListDevices, GetNpadId, GetDeviceState,
 // AttachAvailabilityChangeEvent, AttachActivateEvent, AttachDeactivateEvent, StartDetection, StopDetection, Mount,
-// Unmount and GetModelInfo. Its reader object (main+0x1913d74 and the functions after it, 3.2.0) attaches the activate
+// Unmount, GetTagInfo and GetModelInfo. The overrides were written for Bananza, which imports the same set but
+// GetTagInfo; Bananza's reader object (main+0x1913d74 and the functions after it, 3.2.0) attaches the activate
 // and deactivate events, starts the detection, mounts the tag read-only (MountTarget 1), copies the 0x40-byte
 // ModelInfo, unmounts and waits for the deactivate event. It never asks for the tag's ID, its owner or an application
 // area, so only the figure's model is needed: eight bytes that are plain on the tag (pages 21 and 22). The rest of a

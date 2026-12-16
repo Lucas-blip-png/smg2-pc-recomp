@@ -547,8 +547,8 @@ static void ov_six_state(Cpu *c) {
     ret_x(c, 0);
 }
 
-// ---- Switch 2 SDK (Donkey Kong Bananza): public names for what TotK's SDK had under nn::hid::detail, and the
-// touch screen and Joy-Con assignment calls TotK never made.
+// ---- public names for what TotK's SDK had under nn::hid::detail (the SDKs of Bananza and of Super Mario Galaxy 2 both
+// call these), and the touch screen and Joy-Con assignment calls TotK never made.
 
 // void InitializeTouchScreen(): there is no touch screen on the host
 static void ov_touch_init(Cpu *c) {
