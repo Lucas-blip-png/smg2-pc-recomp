@@ -1283,7 +1283,10 @@ static void ov_create_instance(Cpu *c) {
 }
 
 // VkResult vkCreateDevice(VkPhysicalDevice, const VkDeviceCreateInfo *, const VkAllocationCallbacks *, VkDevice *):
-// the extensions the host device lacks are dropped (the Switch driver's own, such as VK_NN_*), each logged.
+// the extensions the host device lacks are dropped (the Switch driver's own, such as VK_NN_*), each logged. The game
+// writes some combined image sampler descriptors with a null image view, which the Switch driver reads as zero but
+// Vulkan allows only with VK_EXT_robustness2's nullDescriptor; the game asks for neither, so the host enables that one
+// feature when the device has it (reads of a null descriptor return zero, nothing else changes).
 static void ov_create_device(Cpu *c) {
     drop_allocator(c, 2, "vkCreateDevice");
     VkPhysicalDevice pd = (VkPhysicalDevice)arg_p(c, 0);
@@ -1307,6 +1310,22 @@ static void ov_create_device(Cpu *c) {
     VkPhysicalDeviceDynamicRenderingFeatures dr = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES,
                                                    .pNext = (void *)in->pNext, .dynamicRendering = VK_TRUE};
     ci.pNext = &dr;   // the menu overlay's rendering (the game's own chain follows)
+    VkPhysicalDeviceRobustness2FeaturesEXT rb = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT};
+    int has_rb = 0;
+    for (uint32_t k = 0; k < nh && !has_rb; k++) has_rb = !strcmp(have[k].extensionName, VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
+    for (uint32_t i = 0; i < n && has_rb; i++) has_rb = strcmp(ext[i], VK_EXT_ROBUSTNESS_2_EXTENSION_NAME) != 0;
+    if (has_rb && n < 64) {
+        VkPhysicalDeviceFeatures2 f2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &rb};
+        vkGetPhysicalDeviceFeatures2(pd, &f2);
+        if (rb.nullDescriptor) {
+            rb = (VkPhysicalDeviceRobustness2FeaturesEXT){.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT,
+                                                          .pNext = (void *)ci.pNext, .nullDescriptor = VK_TRUE};
+            ci.pNext = &rb;
+            ext[n++] = VK_EXT_ROBUSTNESS_2_EXTENSION_NAME;
+            ci.enabledExtensionCount = n;
+            rt_log("vk guest: null descriptors enabled (VK_EXT_robustness2 nullDescriptor)");
+        }
+    }
     VkPhysicalDeviceProperties p;
     vkGetPhysicalDeviceProperties(pd, &p);
     VkResult r = vkCreateDevice(pd, &ci, NULL, out);

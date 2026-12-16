@@ -74,6 +74,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Seen once since (16/12, one 35 s run of about 30): vkQueueSubmit expected an image in PREINITIALIZED that was
       in GENERAL. Fixed in #55: the host moves each PREINITIALIZED image to GENERAL once, ahead of the next game submit,
       and the game's barriers start from GENERAL; 0 errors in 7 short runs and 2 runs to Sky Station since.
+      A later Sky Station scene (a dialogue near frame 31000, reached in one run of eight) drew with combined image
+      sampler descriptors whose image view is null: 10 validation errors. #62 enables VK_EXT_robustness2's
+      nullDescriptor at vkCreateDevice, which makes those valid (they read zero, as on the Switch driver); the scene
+      has not been reached again to see it.
 - **Milestone (reached):** first picture (Nintendo logo or title screen) with 0 validation errors.
 
 ## F3 — Shaders
@@ -189,6 +193,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       `GALAXY_TRACE=perf`, muted): 59.0-60.7 fps per 60 frames, 16.7 ms average, single frames up to 27-40 ms.
       Prologue and Sky Station Galaxy (15/12, user's 5700X + 5060 Ti, muted): 60.0 fps mean per 60 s window,
       1% low 52-56, at most 3 frames over 25 ms per minute, none over 100 ms; GPU about 5 %.
+      16/12, with GALAXY_TRACE=perf and validation, ten runs to Sky Station: mean 59.99 fps, 1% window 59.3-59.7,
+      worst 50-54 ms in eight; two had 3-4 windows with frames of 100-215 ms (frames 18420-18600 in one, 36480-36960
+      in the other, with Mario taking damage), all of it outside the forwarded calls (the game's own CPU time). Open:
+      what the game does there.
 - [ ] Picture: resolution scale, widescreen.
       Layer crop (#52): nn::vi::SetLayerCrop is honoured. The game keeps a 1920x1080 swapchain and crops it to
       1104x816 (start-up) and 1200x960 (the storybook prologue, Peach's letter); the window showed those scenes in the
