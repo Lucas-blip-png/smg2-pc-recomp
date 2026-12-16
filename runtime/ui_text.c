@@ -197,7 +197,7 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_MOUSE_CAMERA] = "Direct mouse camera",
     [UI_MENU_MOUSE_CAMERA_DESC] = "Mouse movement turns the follow camera directly. Other camera modes interpret mouse movement as stick input.",
     [UI_MENU_MOUSE_SENS] = "Mouse sensitivity",
-    [UI_MENU_MOUSE_SENS_DESC] = "Sets how far the camera turns when you move the mouse.",
+    [UI_MENU_MOUSE_SENS_DESC] = "Sets how far the Wii pointer moves when you move the mouse (the camera, when the pointer is not in use).",
 
     [UI_BINDS_HELP_KEYS] = "Click a binding or press Enter, then press a key or mouse button. Delete or Backspace clears it. "
                            "A key already in use moves to the new action.",
@@ -494,7 +494,7 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_MOUSE_CAMERA_DESC] = "Движение мыши напрямую поворачивает камеру слежения. "
                                  "В других режимах камеры мышь имитирует правый стик.",
     [UI_MENU_MOUSE_SENS] = "Чувствительность мыши",
-    [UI_MENU_MOUSE_SENS_DESC] = "Как быстро мышь поворачивает камеру.",
+    [UI_MENU_MOUSE_SENS_DESC] = "Как далеко мышь двигает указатель Wii (или поворачивает камеру, когда указатель не используется).",
 
     [UI_BINDS_HELP_KEYS] = "Щёлкните назначение или нажмите Enter, затем нажмите клавишу или кнопку мыши. Delete или Backspace очищает ячейку. "
                            "Занятая клавиша переходит к новому действию.",
@@ -839,7 +839,7 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_MOUSE_CAMERA] = "鼠标直接控制镜头",
     [UI_MENU_MOUSE_CAMERA_DESC] = "鼠标移动直接转动跟随镜头。其他镜头模式把鼠标移动当作摇杆输入。",
     [UI_MENU_MOUSE_SENS] = "鼠标灵敏度",
-    [UI_MENU_MOUSE_SENS_DESC] = "设置移动鼠标时镜头转动的幅度。",
+    [UI_MENU_MOUSE_SENS_DESC] = "设置移动鼠标时 Wii 指针移动的幅度（不使用指针时为镜头转动）。",
     [UI_BINDS_HELP_KEYS] = "点击一个绑定或按 Enter，然后按下按键或鼠标键。Delete 或 Backspace 清除。已被使用的键会移到新的动作上。",
     [UI_BINDS_HELP_PAD] = "在绑定上按 A，然后按下手柄按键。X 清除。已被使用的键会互换。左摇杆移动，右摇杆控制镜头。",
     [UI_BINDS_COL_KEY1] = "主键",
@@ -1277,7 +1277,7 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_MOUSE_CAMERA] = "Câmera direta com o mouse",
     [UI_MENU_MOUSE_CAMERA_DESC] = "O movimento do mouse gira diretamente a câmera de seguimento. Os outros modos de câmera interpretam o movimento do mouse como entrada de analógico.",
     [UI_MENU_MOUSE_SENS] = "Sensibilidade do mouse",
-    [UI_MENU_MOUSE_SENS_DESC] = "Define quanto a câmera gira quando você move o mouse.",
+    [UI_MENU_MOUSE_SENS_DESC] = "Define quanto o ponteiro do Wii se move quando você move o mouse (a câmera, quando o ponteiro não está em uso).",
 
     [UI_BINDS_HELP_KEYS] = "Clique em uma atribuição ou pressione Enter e depois pressione uma tecla ou botão do mouse. Delete ou Backspace a limpa. "
                            "Uma tecla já em uso passa para a nova ação.",
