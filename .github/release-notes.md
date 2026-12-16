@@ -1,11 +1,20 @@
-Galaxy Recomp 0.1.0-rc1: the first test build of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. This is a pre-release for testers: expect rough edges.
+Galaxy Recomp 0.1.0-rc2: the second test build of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. This is a pre-release for testers: expect rough edges.
+
+## Fixed since 0.1.0-rc1
+
+- **The storybook prologue and Peach's letter fill the screen.** The game crops its picture to a corner for those scenes (`nn::vi::SetLayerCrop`); rc1 showed them small in the top-left corner beside the 3D scene.
+- **A Windows set to Russian, or `lang = pt` in galaxy.ini, no longer crashes the game at start.** The game ships 13 languages; one it lacks now falls back to the nearest it has (Russian and Polish to British English, Thai to American English, Portuguese to Brazilian Portuguese), and F1 > Game lists only the 13.
+- **Three CPU cores, as the Switch gives the game** (rc1 gave it the Switch 2's six).
+- **F1 > Display > Graphics card picks the GPU again** (it changed nothing in rc1).
+- **Fewer Vulkan validation errors**: an intermittent image-layout error and a later Sky Station scene's null texture descriptors.
+- **F1 lists only what works**: Music volume, Audio channels and Direct mouse camera did nothing for this game and are gone; the Russian menu has its 29 missing texts.
 
 **The packages hold no game data, and no release ever will.** You build the game on your own PC from your own dump of *Super Mario Galaxy 2* for Switch (title 0100FD8022DAA000) with **update 1.3.1**, given as ExeFS and RomFS folders. Other versions are not supported.
 
 ## What works
 
 - From the title screen through the new-file menus (Assist or Normal mode), the storybook prologue with its 2D and 3D parts, into **Sky Station Galaxy**, playable full screen.
-- 60 fps on the test machine (Ryzen 7 5700X, RTX 5060 Ti 8 GB): 60.0 fps mean over each minute, 1% low 52 to 56, with 0 Vulkan validation errors.
+- 60 fps on the test machine (Ryzen 7 5700X, RTX 5060 Ti 8 GB): 59.99 fps mean, 1% low 59.3 to 59.7, worst frame about 50 ms in most runs to Sky Station, with 0 Vulkan validation errors. A rare frame of 100 to 215 ms has been seen in 2 runs of 12.
 - Sound (the game's own mix through the PC's audio output), saves (create, save, reload), keyboard and controller input.
 - The Wii pointer: hold R to show it; with no gyro controller the mouse moves it (click the window to capture the mouse).
 - The in-game menu (F1) and the performance overlay (`perf_overlay = fps|full`).
@@ -15,7 +24,8 @@ Galaxy Recomp 0.1.0-rc1: the first test build of a static recompilation of *Supe
 - Only the first galaxy has been reached so far; the rest of the game is untested.
 - A controller's gyro for the pointer is untested; the mouse is.
 - The Linux packages build and pass their self-test in CI, but the game has not been run on Linux yet. The macOS package is a compile check only.
-- The Graphics options of F1 (render resolution, upscalers, frame generation) do not apply to this game yet.
+- There is no render-resolution or upscaler option yet; the game draws at 1920x1080 and the window scales it.
+- The game commits about 8 GB of memory (not all of it RAM); 16 GB of RAM with a system-managed page file is enough.
 
 ## Download
 
