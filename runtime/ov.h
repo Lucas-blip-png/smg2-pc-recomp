@@ -17,5 +17,3 @@ int ov_nfp_tags(const char *folder, const char **paths, const char **names, int 
 // ---- ov_system.c
 int ov_handheld(void);                     // GALAXY_OPERATION_MODE=handheld (default docked); fatal on another value
 const char *ov_language(void);             // the game's language, a Switch language code ("en-US", "zh-Hans", ...)
-const char *ov_shared_font_dir(char *buf, size_t n);   // GALAXY_SHARED_FONTS, else <romfs>/../../firmware/shared-fonts
-uint64_t ov_bfttf_size(const uint8_t *p, uint64_t len); // decoded font size of a BFTTF image, 0 if it is not one

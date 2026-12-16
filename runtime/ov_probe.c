@@ -137,6 +137,49 @@ static Ov ovs[] = {
     {"vi.CreateLayer", "_ZN2nn2vi11CreateLayerEPPNS0_5LayerEPNS0_7DisplayE"},
     {"vi.GetNativeWindow", "_ZN2nn2vi15GetNativeWindowEPPvPNS0_5LayerE"},
     {"vi.SetLayerCrop", "_ZN2nn2vi12SetLayerCropEPNS0_5LayerEiiii"},
+    {"oe.EnterExitRequestHandlingSection", "_ZN2nn2oe31EnterExitRequestHandlingSectionEv"},
+    {"oe.LeaveExitRequestHandlingSection", "_ZN2nn2oe31LeaveExitRequestHandlingSectionEv"},
+    {"oe.EnableRecording", "_ZN2nn2oe15EnableRecordingEv"},
+    {"oe.DisableRecording", "_ZN2nn2oe16DisableRecordingEv"},
+    {"account.PushOpenUsers", "_ZN2nn7account13PushOpenUsersEv"},
+    {"account.PopOpenUsers", "_ZN2nn7account12PopOpenUsersEPiPNS0_10UserHandleEi"},
+    {"account.ListAllUsers", "_ZN2nn7account12ListAllUsersEPiPNS0_3UidEi"},
+    {"nfp.Unmount", "_ZN2nn3nfp7UnmountERKNS0_12DeviceHandleE"},
+    {"hid.GetNpadJoyHoldType", "_ZN2nn3hid18GetNpadJoyHoldTypeEv"},
+    {"hid.SetNpadJoyAssignmentModeSingle", "_ZN2nn3hid30SetNpadJoyAssignmentModeSingleERKj"},
+    {"hid.SetNpadJoyAssignmentModeDual", "_ZN2nn3hid28SetNpadJoyAssignmentModeDualERKj"},
+    {"hid.BindNpadStyleSetUpdateEvent",
+     "_ZN2nn3hid27BindNpadStyleSetUpdateEventERKjPNS_2os15SystemEventTypeENS3_14EventClearModeE"},
+    {"hid.InitializeTouchScreen.ii", "_ZN2nn3hid21InitializeTouchScreenEii"},
+    {"hid.GetTouchScreenStates16", "_ZN2nn3hid20GetTouchScreenStatesILm16EEEiPNS0_16TouchScreenStateIXT_EEEi"},
+    {"hid.GetTouchScreenState1", "_ZN2nn3hid19GetTouchScreenStateILm1EEEvPNS0_16TouchScreenStateIXT_EEE"},
+    {"hid.public.StartSixAxisSensor", "_ZN2nn3hid18StartSixAxisSensorERKNS0_19SixAxisSensorHandleE"},
+    {"hid.public.StopSixAxisSensor", "_ZN2nn3hid17StopSixAxisSensorERKNS0_19SixAxisSensorHandleE"},
+    {"hid.public.GetSixAxisSensorState",
+     "_ZN2nn3hid21GetSixAxisSensorStateEPNS0_18SixAxisSensorStateERKNS0_19SixAxisSensorHandleE"},
+    {"hid.IsSixAxisSensorAtRest", "_ZN2nn3hid21IsSixAxisSensorAtRestERKNS0_19SixAxisSensorHandleE"},
+    {"hid.GetGyroscopeZeroDriftMode", "_ZN2nn3hid25GetGyroscopeZeroDriftModeERKNS0_19SixAxisSensorHandleE"},
+    {"hid.SetGyroscopeZeroDriftMode",
+     "_ZN2nn3hid25SetGyroscopeZeroDriftModeERKNS0_19SixAxisSensorHandleERKNS0_22GyroscopeZeroDriftModeE"},
+    {"hid.public.SendVibrationValue",
+     "_ZN2nn3hid18SendVibrationValueERKNS0_21VibrationDeviceHandleERKNS0_14VibrationValueE"},
+    {"hid.public.InitializeVibrationDevice", "_ZN2nn3hid25InitializeVibrationDeviceERKNS0_21VibrationDeviceHandleE"},
+    {"hid.public.GetVibrationDeviceInfo",
+     "_ZN2nn3hid22GetVibrationDeviceInfoEPNS0_19VibrationDeviceInfoERKNS0_21VibrationDeviceHandleE"},
+    {"audio.InitializeAudioOutParameter", "_ZN2nn5audio27InitializeAudioOutParameterEPNS0_17AudioOutParameterE"},
+    {"audio.OpenDefaultAudioOut",
+     "_ZN2nn5audio19OpenDefaultAudioOutEPNS0_8AudioOutEPNS_2os11SystemEventERKNS0_17AudioOutParameterE"},
+    {"audio.StartAudioOut", "_ZN2nn5audio13StartAudioOutEPNS0_8AudioOutE"},
+    {"audio.StopAudioOut", "_ZN2nn5audio12StopAudioOutEPNS0_8AudioOutE"},
+    {"audio.CloseAudioOut", "_ZN2nn5audio13CloseAudioOutEPNS0_8AudioOutE"},
+    {"audio.AppendAudioOutBuffer", "_ZN2nn5audio20AppendAudioOutBufferEPNS0_8AudioOutEPNS0_14AudioOutBufferE"},
+    {"audio.GetReleasedAudioOutBuffer", "_ZN2nn5audio25GetReleasedAudioOutBufferEPNS0_8AudioOutE"},
+    {"audio.SetAudioOutBufferInfo", "_ZN2nn5audio21SetAudioOutBufferInfoEPNS0_14AudioOutBufferEPvmm"},
+    {"audio.GetAudioOutBufferDataPointer", "_ZN2nn5audio28GetAudioOutBufferDataPointerEPKNS0_14AudioOutBufferE"},
+    {"audio.AcquireAudioDeviceNotificationForOutput",
+     "_ZN2nn5audio39AcquireAudioDeviceNotificationForOutputEPNS_2os11SystemEventE"},
+    {"audio.GetActiveAudioDeviceChannelCountForOutput", "_ZN2nn5audio41GetActiveAudioDeviceChannelCountForOutputEv"},
+    {"audio.SetAudioDeviceOutputVolume", "_ZN2nn5audio26SetAudioDeviceOutputVolumeEPKNS0_15AudioDeviceNameEf"},
     {"vi.GetDisplayVsyncEvent", "_ZN2nn2vi20GetDisplayVsyncEventEPNS_2os15SystemEventTypeEPNS0_7DisplayE"},
 };
 #define NOV ((int)(sizeof ovs / sizeof *ovs))
@@ -637,6 +680,8 @@ static void probe_feedback(uint32_t pid, uint32_t style) {
            vh[0], vh[1], sh[0], quarter);
 }
 
+static void probe_galaxy_services(uint32_t pid, uint32_t style);
+
 static void probe_input(void) {
     uint32_t pid = ov_handheld() ? 0x20 : 0, other = ov_handheld() ? 0 : 0x20, ids[2] = {0, 0x20};
     uint32_t style = ov_handheld() ? 2 : 1;
@@ -667,6 +712,7 @@ static void probe_input(void) {
     CHECK(CALL("hid.ShowControllerSupport", U(res), U(arg)) == 0 && res[0] == 1, "controller support applet");
     CALL("hid.InitializeMouse", 0);
     probe_feedback(pid, style);
+    probe_galaxy_services(pid, style);
     printf("hid: one connected %s controller (id %#x), no buttons\n",
            ov_handheld() ? "handheld" : "full-key", pid);
 }
@@ -697,6 +743,94 @@ static void probe_media_gfx(void) {
     CHECK(vsync, "the vsync event does not work as an auto-clear system event");
     printf("codec/nv/vi: Opus work buffer size, allocators and work memory recorded, display %p layer %p window %p, layer crop, "
            "vsync event %s\n", display, layer, window, vsync ? "bound (auto-clear)" : "FAILED");
+}
+
+
+// ---- what Super Mario Galaxy 2 calls that DKB's games did not: the public hid names, touch, AudioOut, account, oe
+static void probe_galaxy_services(uint32_t pid, uint32_t style) {
+    CALL("oe.EnterExitRequestHandlingSection", 0);
+    CALL("oe.LeaveExitRequestHandlingSection", 0);
+    CALL("oe.EnableRecording", 0);
+    CALL("oe.DisableRecording", 0);
+    int32_t n = -1;
+    uint64_t users[4][2] = {{0}};
+    CHECK(CALL("account.ListAllUsers", U(&n), U(users), 4) == 0 && n == 1, "ListAllUsers: %d users", n);
+    CHECK(CALL("account.PushOpenUsers", 0) == 0, "PushOpenUsers");
+    n = -1;
+    CHECK(CALL("account.PopOpenUsers", U(&n), U(users), 4) == 0 && (n == 0 || n == 1), "PopOpenUsers: %d", n);
+    uint8_t handle[8] = {0};
+    CHECK((uint32_t)CALL("nfp.Unmount", U(handle)) == 0x8073, "nfp Unmount without a device");
+
+    CALL("hid.SetNpadJoyHoldType", 1);
+    CHECK(CALL("hid.GetNpadJoyHoldType", 0) == 1, "GetNpadJoyHoldType after setting 1");
+    CHECK(CALL("hid.SetNpadJoyAssignmentModeSingle", U(&pid)) == 0 && CALL("hid.SetNpadJoyAssignmentModeDual", U(&pid)) == 0,
+          "Joy-Con assignment modes");
+    uint64_t ev = U(guest_alloc(0x100));
+    static uint64_t try_wait;
+    if (!try_wait && !(try_wait = ldr_symbol(TRY_WAIT_SYSTEM_EVENT))) rt_fatal("probe-services: no %s", TRY_WAIT_SYSTEM_EVENT);
+    CALL("hid.BindNpadStyleSetUpdateEvent", U(&pid), ev, 1);
+    CHECK((uint8_t)rt_call(gc, try_wait, 1, ev) == 1, "the style-set event is signalled at the bind");
+    CALL("hid.InitializeTouchScreen.ii", 0, 0);
+    uint8_t touch[0x10 + 16 * 0x28], one[0x38];
+    memset(touch, 0x55, sizeof touch), memset(one, 0x55, sizeof one);
+    CHECK((int32_t)CALL("hid.GetTouchScreenStates16", U(touch), 1) == 1, "GetTouchScreenStates<16> gives one state");
+    int32_t touches = -1;
+    memcpy(&touches, touch + 8, 4);
+    CALL("hid.GetTouchScreenState1", U(one));
+    int32_t touches1 = -1;
+    memcpy(&touches1, one + 8, 4);
+    CHECK(touches == 0 && touches1 == 0, "touch states report %d and %d touches", touches, touches1);
+
+    uint32_t six = ov_handheld() ? 4 : 3, sh = 0, vh[2] = {0};
+    CHECK((int32_t)CALL("hid.GetSixAxisSensorHandles", U(&sh), 1, U(&pid), style) == 1 && sh == (0x20000 | six | pid << 8),
+          "six-axis handle %#x", sh);
+    uint8_t state[0x60];
+    CHECK(CALL("hid.public.StartSixAxisSensor", U(&sh)) == 0, "StartSixAxisSensor");
+    CHECK(CALL("hid.public.GetSixAxisSensorState", U(state), U(&sh)) == 0, "GetSixAxisSensorState");
+    CHECK((uint8_t)CALL("hid.IsSixAxisSensorAtRest", U(&sh)) == 1, "IsSixAxisSensorAtRest");
+    uint32_t drift = 0;
+    CALL("hid.SetGyroscopeZeroDriftMode", U(&sh), U(&drift));
+    CHECK((uint32_t)CALL("hid.GetGyroscopeZeroDriftMode", U(&sh)) == 1, "GetGyroscopeZeroDriftMode: Standard");
+    CHECK(CALL("hid.public.StopSixAxisSensor", U(&sh)) == 0, "StopSixAxisSensor");
+    CHECK((int32_t)CALL("hid.GetVibrationDeviceHandles", U(vh), 2, U(&pid), style) == 2, "vibration handles");
+    uint32_t info[2] = {9, 9};
+    float zero_value[4] = {0, 160, 0, 320};
+    CHECK(CALL("hid.public.InitializeVibrationDevice", U(&vh[0])) == 0, "InitializeVibrationDevice");
+    CHECK(CALL("hid.public.GetVibrationDeviceInfo", U(info), U(&vh[0])) == 0 && info[0] == 1 && info[1] == 1,
+          "GetVibrationDeviceInfo: type %u side %u", info[0], info[1]);
+    CHECK(CALL("hid.public.SendVibrationValue", U(&vh[0]), U(zero_value)) == 0, "SendVibrationValue");
+
+    // AudioOut without a device (GALAXY_AUDIO=none): the host's clock releases a 25 ms buffer after it starts
+    char *keep_audio = cfg_get("GALAXY_AUDIO") ? strdup(cfg_get("GALAXY_AUDIO")) : NULL;
+    set_env("GALAXY_AUDIO", "none");
+    uint8_t param[8], *out = guest_alloc(0x40), *pcm = guest_alloc(4800);
+    uint64_t aev = U(guest_alloc(0x100)), dev_ev = U(guest_alloc(0x100));
+    uint64_t *buf = guest_alloc(0x28);
+    memset(param, 0x55, sizeof param);
+    CALL("audio.InitializeAudioOutParameter", U(param));
+    CHECK(!memcmp(param, "\0\0\0\0\0\0\0\0", 8), "AudioOutParameter defaults");
+    CHECK(CALL("audio.OpenDefaultAudioOut", U(out), aev, U(param)) == 0, "OpenDefaultAudioOut");
+    memset(pcm, 0, 4800);
+    CALL("audio.SetAudioOutBufferInfo", U(buf), U(pcm), 4800, 4800);
+    CHECK(CALL("audio.GetAudioOutBufferDataPointer", U(buf)) == U(pcm), "GetAudioOutBufferDataPointer");
+    CHECK((uint8_t)CALL("audio.AppendAudioOutBuffer", U(out), U(buf)) == 1, "AppendAudioOutBuffer");
+    CHECK(CALL("audio.StartAudioOut", U(out)) == 0, "StartAudioOut");
+    uint64_t got = 0;
+    for (int i = 0; i < 100 && !got; i++) {
+        plat_sleep_ms(5);
+        got = CALL("audio.GetReleasedAudioOutBuffer", U(out));
+    }
+    CHECK(got == U(buf), "the buffer was not released within 500 ms (%#llx)", (unsigned long long)got);
+    CHECK((uint8_t)rt_call(gc, try_wait, 1, aev) == 1, "the AudioOut event is signalled when a buffer is released");
+    CALL("audio.StopAudioOut", U(out));
+    CALL("audio.CloseAudioOut", U(out));
+    set_env("GALAXY_AUDIO", keep_audio);
+    free(keep_audio);
+    CHECK(CALL("audio.AcquireAudioDeviceNotificationForOutput", dev_ev) == 0, "AcquireAudioDeviceNotificationForOutput");
+    CHECK(CALL("audio.GetActiveAudioDeviceChannelCountForOutput", 0) == 2, "two output channels");
+    CHECK(CALL("audio.SetAudioDeviceOutputVolume", U("MainAudioOut"), 0) == 0, "SetAudioDeviceOutputVolume");
+    printf("galaxy: account, oe exit-request and recording, nfp unmount, hid hold type, assignment, style event, touch, "
+           "public six-axis and vibration names, AudioOut open/append/release/close without a device\n");
 }
 
 // ---- the menu's input gate: Minus+Plus is consumed, a menu that is open leaves the game a neutral pad

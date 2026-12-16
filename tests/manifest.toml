@@ -368,7 +368,6 @@ tier = 3
 area = "os"
 cmd = ["{game_exe}", "--probe-services"]
 exclusive = true
-known_failure = "36 overrides Galaxy binds have no probe case yet: nn::audio AudioOut, hid six-axis, touch and vibration, oe exit-request and recording, account open users (docs/galaxy-plan.md)"
 
 [[test]]
 name = "exe-probe-gfx-abi"

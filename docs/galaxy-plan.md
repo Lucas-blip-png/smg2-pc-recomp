@@ -167,15 +167,17 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         and release tooling leave with the installer item.
   - [x] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_` (#40: 140 files, 1584 lines;
         the history docs and tools/vendor keep theirs).
-  - [ ] `--probe-services` for Galaxy. Was Bananza's: 215 failures, then a fatal for nvnBootstrapLoader.
+  - [x] `--probe-services` for Galaxy. Was Bananza's: 215 failures, then a fatal for nvnBootstrapLoader.
         Overrides no relocation of Galaxy's modules takes (`--probe-loader`, 263 installed throughout): 83. #59
         removed the 20 named in no module; #60 the 50 more that only sdk exports (oe, prepo, time, pl shared fonts,
         hid GetNpadStates/keyboard/mouse, hardware Opus, nfp GetState, swkbd, nv devtools allocator, nifm, bcat, aoc,
         account) with the probe cases that called them, the jcms-abi and system_services tests, and 29 Russian menu
         texts that were missing (Amiibo, controller device, shortcuts). The probe now runs to the end: 36 of 2170
-        checks fail, every one an override Galaxy binds with no probe case yet (12 nn::audio AudioOut, 16 hid
-        six-axis/touch/vibration, nfp Unmount, 4 oe, 3 account); 87 of 87 probed overrides bound and called, vi
-        SetLayerCrop among them. Left: those cases, and the 12 nn::fs and _longjmp no relocation takes.
+        checks fail, every one an override Galaxy binds with no probe case yet. #61 adds those cases (AudioOut
+        without a device: open, append, release with its event, close; the public hid six-axis and vibration names,
+        touch, hold type, Joy-Con assignment, the style-set event; nfp Unmount; oe exit-request and recording;
+        account open users) and the probe passes: 123 of 123 probed overrides bound and called (tier 3
+        exe-probe-services no longer a known failure). Left: the 12 nn::fs and _longjmp no relocation takes.
   - [ ] Rewrite what still says Bananza or DKB in comments and docs. Done (15/12): the leftover DKB files, hashes and
         default build paths (#41), the installer module and release key (#42), testing.md (#43), the NVN-era docs
         and requirements.md (#44), architecture.md (#45), F1 > Controls' button texts in four languages (#46) and

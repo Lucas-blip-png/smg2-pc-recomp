@@ -188,7 +188,7 @@ void oe_set_focus(int in_focus) {
 }
 static void ov_focus_state(Cpu *c) { ret_x(c, (uint64_t)focus_state); }
 
-static volatile int32_t notify_resume, notify_operation, notify_performance;
+static volatile int32_t notify_operation, notify_performance;
 static void ov_operation_enabled(Cpu *c) { plat_xchg32(&notify_operation, (int32_t)(arg_x(c, 0) & 0xff)); }
 static void ov_performance_enabled(Cpu *c) { plat_xchg32(&notify_performance, (int32_t)(arg_x(c, 0) & 0xff)); }
 
@@ -197,9 +197,6 @@ static PlatMutex lock = PLAT_MUTEX_INIT;
 static PlatCond message_cv = PLAT_COND_INIT;
 static uint32_t messages[32];
 static unsigned head, tail;
-static float balance[2] = {1.0f, 1.0f};
-static uint64_t start_ticks;
-__attribute__((constructor)) static void started(void) { start_ticks = rt_ticks(); }
 
 void oe_push_message(uint32_t message) {
     plat_mutex_lock(&lock);
@@ -622,43 +619,6 @@ static void ov_user_difference(Cpu *c) {
     ret_x(c, (uint64_t)((b->user.offset - a->user.offset) * 1000000000ll));
 }
 
-// ==== nn::pl shared fonts (shared_font.c). TotK asks for them only from its font loader, only with Simplified Chinese,
-// Korean or Traditional Chinese text, and only for type 0; tools/extract_fonts.py writes
-// them from the user's firmware. Each type is read on first use into guest-visible memory as the BFTTF file the pl
-// shared memory holds; Address is 8 bytes past the file start (after the BFTTF header) and Size the decoded font size,
-// as in MNG. The load state is always Loaded: the game spins until it is, so missing files stop with a named fatal at
-// Address/Size instead of a hang. GALAXY_SHARED_FONTS=<dir> overrides <romfs>/../../firmware/shared-fonts.
-#define SHARED_FONT_TYPES 6
-#define BFTTF_MAGIC 0x7f9a0218u
-static const char *const font_files[SHARED_FONT_TYPES] = {
-    "0-standard.bfttf", "1-chinese-simplified.bfttf", "2-chinese-simplified-extension.bfttf",
-    "3-chinese-traditional.bfttf", "4-korean.bfttf", "5-nintendo-extension.bfttf"};
-static struct { PlatMutex lock; const uint8_t *file[SHARED_FONT_TYPES]; uint64_t size[SHARED_FONT_TYPES]; } fonts;
-
-const char *ov_shared_font_dir(char *buf, size_t n) {
-    const char *e = cfg_get("GALAXY_SHARED_FONTS");
-    if (e && *e) snprintf(buf, n, "%s", e);
-    else {
-        char exe[PLAT_PATH_MAX], probe[PLAT_PATH_MAX + 40];   // shared-fonts next to galaxy.exe (tools/package_build.py), else the repo's
-        int len = plat_exe_path(exe, sizeof exe);
-        char *cut = len && len < sizeof exe ? plat_last_sep(exe) : NULL;
-        if (cut) *cut = 0;
-        snprintf(probe, sizeof probe, "%s/shared-fonts/0-standard.bfttf", exe);
-        if (cut && plat_file_exists(probe)) snprintf(buf, n, "%s/shared-fonts", exe);
-        else snprintf(buf, n, "%s/../../firmware/shared-fonts", rt_config()->romfs);
-    }
-    return buf;
-}
-
-static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
-
-// The decoded font size of a BFTTF image, 0 if it is not one: big-endian words XORed with key = word0 ^ BFTTF_MAGIC,
-// word1 = font size, then an sfnt (TrueType or OpenType) font (MNG extract_shared_fonts.py bfttf_size).
-uint64_t ov_bfttf_size(const uint8_t *p, uint64_t len) {
-    if (len < 12) return 0;
-    uint32_t key = be32(p) ^ BFTTF_MAGIC, size = be32(p + 4) ^ key, first = be32(p + 8) ^ key;
-    return (uint64_t)size + 8 == len && (first == 0x00010000u || first == 0x4f54544fu) ? size : 0;
-}
 
 // void nn::oe::{Enter,Leave}ExitRequestHandlingSection(): no exit request ever arrives from a host system applet
 static void ov_exit_section(Cpu *c) { (void)c; }
