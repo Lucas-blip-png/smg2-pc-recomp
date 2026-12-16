@@ -199,6 +199,13 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       700 s runs with the sampling profiler (GALAXY_PROFILE_SLOW=80, which writes the threads' stacks of any frame
       over 80 ms) caught none: worst 56.5 and 60.5 ms, the profiler itself costing about 5 fps of 1% low. Open: catch
       one with the profiler on (tools/prof_report.py reads the dump).
+- [ ] Memory: the process commits 8.2 GB (GALAXY_MEM_REPORT, 16/12): modules 2706 MiB (main's bss), other private
+      5018-5375 MiB, image 439-460. Of the private part, one 2702 MiB run is runtime/dispatch.c's flat table (4 bytes
+      per 4 guest bytes from main's first function to sdk's last, so it spans main's 2.8 GB bss; about 13 MB of it is
+      code). It is commit charge, not RAM (the gap is never written). The game's own Vulkan allocations are about 1.7
+      GB (1369 MiB device-local, 288 MiB host-visible), its heap 7 MiB whatever the pool says. Open: commit only the
+      table's code slices (rt_dispatch_lookup reads a slot for any pc inside the span, so the gap needs a guard or
+      a zero page mapped over it), which would bring the commit to about 5.5 GB for 16 GB machines.
 - [ ] Picture: resolution scale, widescreen.
       Layer crop (#52): nn::vi::SetLayerCrop is honoured. The game keeps a 1920x1080 swapchain and crops it to
       1104x816 (start-up) and 1200x960 (the storybook prologue, Peach's letter); the window showed those scenes in the
