@@ -179,7 +179,15 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 - [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
       and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Open: running the game on
       a Linux machine (none here; WSL has no distribution).
-- [ ] Installer and RecompLauncher entry.
+- [ ] Installer and RecompLauncher entry. 0.1.0-rc1 published as a GitHub pre-release (15/12, #37: Windows zip,
+      launcher, manifest, Linux tarball and AppImage, macOS zip). Setup from the dump: 106 s, 2.7 GB, the installed
+      game runs with 0 validation errors. RecompLauncher's own steps, run by hand on a release folder from
+      make_release.py (16/12): `Galaxy-Setup.exe --prepare --source=<folder with exefs/ and romfs/> --dest
+      <install>/game` exits 0 in 107 s and writes `.galaxy-setup-done`; `--play <install>/game` starts the game,
+      the script's presses land, 0 validation errors. The setup refuses junctions in the source on purpose.
+      Open: the launcher installs only a full release; a pre-release reaches it only as a beta its team opens
+      (its DEVELOPERS.md, "Betas"), so the in-app install waits for the user to ask for a beta or publish a full
+      release.
 - [ ] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
       dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
       errors with both open. Open: the Controls tab still lists DKB's bindings, and the Graphics options (render
