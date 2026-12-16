@@ -893,7 +893,7 @@ static void tab_controls(float scale) {
         }
         if (ImGui::BeginTabItem(mouse_keys)) {
             opt_begin("##mouse_keyboard_settings", scale);
-            opt_toggle("GALAXY_MOUSE_CAMERA", UI_MENU_MOUSE_CAMERA, UI_MENU_MOUSE_CAMERA_DESC);
+            // No direct mouse camera row: it switched Bananza's patch set mousecamera, which Galaxy's table lacks
             opt_slider("GALAXY_MOUSE_SENS", UI_MENU_MOUSE_SENS, 0, 10, UI_MENU_MOUSE_SENS_DESC, 0.1f, "%.1f");
             binds_rows(scale, false);
             opt_end();
