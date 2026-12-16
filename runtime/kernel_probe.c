@@ -429,7 +429,7 @@ static void test_cores(Cpu *c) {
     CHECK(ok || !gate, "virtual cores");
 }
 
-// ---- directed core hand-off (kernel.c, GALAXY_SCHED_HANDOFF): threads on core 3 alone. A holder L (priority 50) hands
+// ---- directed core hand-off (kernel.c, GALAXY_SCHED_HANDOFF): threads on core 2 alone. A holder L (priority 50) hands
 // a mutex to a waiter H (40). Case 1: L releases it with ArbitrateUnlock, then runs host code without an SVC for
 // 40 ms, where nothing stops it (the asynchronous preemption only interrupts lifted code); with the hand-off H gets the
 // core as the SVC returns, without it at L's next SVC, 40 ms later. Case 2: L releases it inside
@@ -476,9 +476,9 @@ static void ho_busy(Cpu *c) {
     exit_thread(c);
 }
 
-static uint32_t on_core3(Cpu *c, uint64_t entry, void *arg, int prio) {
+static uint32_t on_core2(Cpu *c, uint64_t entry, void *arg, int prio) {
     uint32_t h = create(c, entry, arg, prio, -2);
-    CHECK(sv(c, 0x0F, h, 3, 1u << 3, 0) == 0, "SetThreadCoreMask %#x to core 3", h);
+    CHECK(sv(c, 0x0F, h, 2, 1u << 2, 0) == 0, "SetThreadCoreMask %#x to core 2", h);
     return h;
 }
 
@@ -488,12 +488,12 @@ static double ho_case(Cpu *c, int mode) {
     g_ho_t0 = g_ho_at = g_ho_xs = 0;
     uint32_t hx = 0;
     if (mode == 2) {   // X first, so that it is asleep before L takes the core
-        hx = on_core3(c, a_ho_busy, NULL, 55);
+        hx = on_core2(c, a_ho_busy, NULL, 55);
         start(c, hx);
         while (!g_ho_xs) sleep_ms(c, 1);
     }
     HoJob jl = {.lock = &g_hol, .key = &g_hok, .mode = mode}, jh = jl;
-    uint32_t hl = on_core3(c, a_ho_holder, &jl, 50), hh = on_core3(c, a_ho_waiter, &jh, 40);
+    uint32_t hl = on_core2(c, a_ho_holder, &jl, 50), hh = on_core2(c, a_ho_waiter, &jh, 40);
     jl.tag = hl;
     jh.tag = hh;
     start(c, hl);

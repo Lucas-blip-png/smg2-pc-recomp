@@ -28,7 +28,7 @@
 #define H_CUR_THREAD KERN_H_CURRENT_THREAD
 
 #define MAX_H 4096
-#define NCORE 6                          // Switch 2 applications run on cores 0-5 (Bananza main.npdm ACI0 ThreadInfo)
+#define NCORE 3                          // Switch applications run on cores 0-2 (Galaxy main.npdm ACI0 ThreadInfo)
 #define HOST_STACK (256ull << 20)        // reserved, committed on demand
 #define TLR_SIZE 0x200
 #define THREAD_OBJ_SIZE 0x400            // "current thread object" at TLR+0x1F8 (d2r-mobile thread.c)
@@ -387,9 +387,9 @@ static int cores_enabled(void) {
         if (g_ho_mode)
             rt_log("kernel: directed core hand-off at SVC return %s (GALAXY_SCHED_HANDOFF)",
                    g_ho_mode == 2 ? "in the B blocks of GALAXY_AB" : "on");
-        // Unset, it is 20 us on Windows with the core gate on, at most cpus - NCORE - 2 threads polling at once (16
-        // usable logical processors: 8; 12: 4; 10: 2; 8 or fewer: off), so the six core holders and the render, window
-        // and audio threads keep their processors. Breaking terrain on 3.2.0 (#570) passes a guest mutex between the
+        // Unset, it is 20 us on Windows with the core gate on, at most cpus - NCORE - 2 threads polling at once and at
+        // most half the processors (16 usable logical processors: 8; 12: 6; 10: 5; 8: 3; 5 or fewer: off), so the
+        // three core holders and the render, window and audio threads keep their processors. Breaking terrain on 3.2.0 (#570) passes a guest mutex between the
         // priority-53 thread and another one 2,200-3,400 times in a frame, two host wake-ups per pass, 17-22 ms of the
         // main thread's wait. With 20, over 1,900 frames of punching on a 5700X (16 LP; four runs with 20, two
         // without), frames with over 1,000 critical-path lock hand-offs went from 2-3 per run to none (worst 34.6 ms
