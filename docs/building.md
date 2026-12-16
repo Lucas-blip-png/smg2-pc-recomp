@@ -206,7 +206,7 @@ rewritten to a compute stage of one invocation per triangle, reads them, makes i
 positions it emits; then those triangles are drawn into the depth target with the draw's own depth state. A run of
 such draws shares one end of the render pass (`gs_flush`, `GALAXY_GS_BATCH`): its vertex passes are made in the open
 pass, then every dispatch, then every depth pass in the pass opened again. That is what draws the destructible terrain
-on Metal; see docs/maxwell.md "No geometry stage". `GALAXY_GS_FALLBACK=0` skips those
+on Metal. `GALAXY_GS_FALLBACK=0` skips those
 draws once with a log line, as before.
 
 Upscaler: the game's own compute upscaler (the dispatch that scales the graded frame to the output size; one variant

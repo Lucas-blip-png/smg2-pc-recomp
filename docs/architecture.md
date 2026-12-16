@@ -156,8 +156,7 @@ Every guest thread is a host thread. TotK assumes Horizon's scheduler: three app
   `window_filter.h` `wf_plan`). No colour adjustment, SMAA or CRT filter, which expect an SDR picture. The game's
   tonemap stops its highlights at about 1.36 times paper white,
   whatever peak it is told; `spirv_hdr_shoulder.c` (`GALAXY_HDR_SHOULDER=0` turns it off) rewrites its composite stage
-  so they reach the peak, leaving everything below the shoulder's knee as the game grades it. Findings and
-  measurements: [hdr-native-plan.md](hdr-native-plan.md).
+  so they reach the peak, leaving everything below the shoulder's knee as the game grades it.
 - DLSS (`upscaler = dlss`, experimental, NVIDIA only, `vk_dlss.c`): the game's upscaler dispatch is replaced by NVIDIA
   NGX DLSS on the same images, spatial only for now.
 - Intel XeSS (`upscaler = xess`, Windows, `vk_xess.c`): Intel's `libxess.dll`, loaded at run time from the
@@ -169,8 +168,6 @@ Every guest thread is a host thread. TotK assumes Horizon's scheduler: three app
 - ASTC textures are uploaded as they are where the device reports `textureCompressionASTC_LDR`, and decoded by a compute shader everywhere else (`vk_astc.c`, `GALAXY_ASTC`). The CPU decoder (`tex_astc*.c`) is the fallback and the test oracle.
 - Draw state. A draw whose program, bound state and textures repeat reuses the previous draw's shaders and skips rebuilding its descriptor sets; descriptor sets are written through update templates (`vk_exec_draw.c`, `vk_pipeline.c`).
 - Allocation: Vulkan Memory Allocator. Debugging: Vulkan validation layers, per-pass frame dumps (`GALAXY_DUMP`, `vk_dump.c`) and a flight recorder (`GALAXY_FLIGHT`). RenderDoc cannot capture, because it hides `VK_EXT_external_memory_host` from the application.
-
-Maxwell behaviour the back end has to match, and the TotK bugs other ports fixed: [maxwell.md](maxwell.md).
 
 Why Vulkan rather than D3D12 or wgpu:
 
