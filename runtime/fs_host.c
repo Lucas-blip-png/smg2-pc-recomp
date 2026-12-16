@@ -1160,7 +1160,7 @@ static void ov_mount_save(Cpu *c) { ret_x(c, mount_save(arg_p(c, 0), arg_p(c, 1)
 static void ov_mount_save_ro(Cpu *c) { ret_x(c, mount_save_ro(arg_p(c, 0), arg_x(c, 1), arg_p(c, 2))); }
 static void ov_save_exists(Cpu *c) { ret_x(c, save_exists(arg_x(c, 0), arg_p(c, 1))); }
 // Result nn::fs::EnsureSaveData(const account::Uid &): the host save folder needs no creating ahead of the mount
-// (mount_save makes its working copy), so the local user's save "exists" already. Bananza calls it before mounting.
+// (mount_save makes its working copy), so the local user's save "exists" already.
 static void ov_ensure_save(Cpu *c) {
     ready();
     ret_x(c, my_uid(arg_p(c, 0)) ? 0 : FS_R_TARGET_NOT_FOUND);

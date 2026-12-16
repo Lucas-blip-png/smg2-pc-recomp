@@ -20,9 +20,10 @@
 #define PAGE 0x1000ull
 #define GiB (1ull << 30)
 #define LOW_SEARCH_FROM 0x100000000ull
-// Switch 2 sizes (Donkey Kong Bananza): the game sizes its heap from TotalMemorySize (GetInfo 6), so the pool and the
-// heap block are the Switch 2's, not the Switch 1's 0xCD500000 and 4 GiB. The heap is committed as the game asks
-// (SetHeapSize), and Windows commit charge only grows with it.
+// Sizes from Bananza, which sizes its heap from TotalMemorySize (GetInfo 6), so the pool and the heap block are the
+// Switch 2's, not the Switch 1's 0xCD500000 and 4 GiB. Galaxy keeps its data in its 2.7 GB bss and asks for a 7 MiB
+// heap whatever the pool says (measured with GALAXY_MEM_REPORT and GALAXY_APP_POOL=0xCD500000: the same 8.2 GB commit).
+// The heap is committed as the game asks (SetHeapSize), and Windows commit charge only grows with it.
 #ifdef __APPLE__
 // macOS maps nothing between 63 GiB and 448 GiB (a kernel guard region), so the stack and heap block, the alias
 // region and the module window all share the 64 GiB from 448 GiB to 2^39, in whatever holes libmalloc has left. The
