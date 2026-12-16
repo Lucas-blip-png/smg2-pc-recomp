@@ -574,8 +574,15 @@ static int six_fill(MotionState *s, int max, const uint32_t *h, const char *fn) 
     if (!n) {
         static const MotionState rest = {.acc = {0, 0, -1}, .dir = {1, 0, 0, 0, 1, 0, 0, 0, 1}};
         for (int i = 0; i < max; i++) s[i] = rest;
-    } else
+    } else {
         for (int i = n; i < max; i++) s[i] = s[n - 1];
+        // Galaxy's Wii pointer (main+0x5b8f70) takes an orientation that is exactly the identity for a sensor that has
+        // not reported and hides the pointer, and the fusion gives exactly that for a controller lying still face up.
+        // A yaw of 1e-6 rad keeps live states from looking unreported; the rest state above stays the identity.
+        for (int i = 0; i < max; i++)
+            if (s[i].dir[0] == 1 && s[i].dir[1] == 0 && s[i].dir[3] == 0 && s[i].dir[4] == 1 && s[i].dir[8] == 1)
+                s[i].dir[1] = 1e-6f, s[i].dir[3] = -1e-6f;
+    }
     static volatile int32_t first_rest, first_live;
     if (!n && running) once(&first_rest, "hid: six-axis read with no motion samples: at rest (%u states)", (uint32_t)max);
     if (n) once(&first_live, "hid: first six-axis read with live motion (%u samples)", (uint32_t)n);

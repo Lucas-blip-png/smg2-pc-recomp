@@ -166,6 +166,7 @@ MotionFusion *motion_new(void);
 MotionFusion *motion_global(void);   // player 1's gamepad, fed by input.c
 MotionFusion *motion_global2(void);  // player 2's gamepad in co-op (Pauline), fed by the same motion thread
 void motion_feed(MotionFusion *m, const double acc_g[3], const double gyro_rad_s[3], uint64_t now_ns);
+void motion_feed_mouse(MotionFusion *m, const double gyro_rad_s[3], uint64_t now_ns);   // the mouse as the gyro
 int motion_read(MotionFusion *m, MotionState *out, int max, uint64_t now_ns);   // newest first; 0 = none in 200 ms
 void motion_restart(MotionFusion *m);   // angle and direction start over at the next sample
 // Start a bias measurement at now_ns: samples while the controller rests, then the bias or a rejection (MOTION_CALIB_*).
