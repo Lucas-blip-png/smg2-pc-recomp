@@ -1,188 +1,97 @@
 # Installer
 
+The setup turns the player's own copy of *Super Mario Galaxy 2* into a playable folder. The release carries no game
+data and no code derived from the game: the setup lifts and compiles the game on the player's machine.
+
 ## Super Mario Galaxy 2, update 1.3.1
 
-The installer takes the game as an already dumped ExeFS folder (`main`, `subsdk2`, `sdk`, `main.npdm`) and a RomFS
-folder with the base and update 1.3.1 merged. No keys are requested. One build is supported, pinned by the SHA-256 of
-its ExeFS: update 1.3.1 (`smg2v131`, `tools/data/expected-smg2v131.json`); any other ExeFS fails this check before
-the installer creates output or logs.
+The setup takes the ExeFS of update 1.3.1 (`main`, `subsdk2`, `sdk`, `main.npdm`) and the RomFS with the base and the
+update merged, as folders (`--exefs`, `--romfs`, or `--source` for a folder holding `exefs/` and `romfs/`). No keys
+are needed. One build is supported, pinned by the SHA-256 of its ExeFS (`smg2v131`,
+`tools/data/expected-smg2v131.json`); any other ExeFS fails this check before the setup creates output or logs.
 
-### .nup input
+## What the player does
 
-A `.nup` is the container Eglantine and Eden load: loose ExeFS and RomFS trees for the base, its updates and add-on
-content, every file raw or zstd-compressed and listed with its size and SHA-256 in a table of contents whose own
-SHA-256 is in the superblock. `tools/extract_nup.py` reads it (an independent reader of Eglantine's
-`core/file_sys/nup_container.cpp` format).
+1. Unpacks `Galaxy-Setup-<version>-windows.zip` anywhere and starts `Galaxy-Setup.exe` (or starts
+   `Galaxy-Launcher.exe`, below).
+2. Picks the ExeFS and RomFS folders, the game language and the install folder.
+3. Waits: about two minutes on an 8-core CPU. The window shows each step and its progress.
+4. Plays `galaxy.exe` from the install folder.
 
-- What is installed follows Eglantine's loader (`core/loader/nup.cpp`, `AppLoader_NUP`): with `--nup-package latest`,
-  the default, the ExeFS of the newest update package (the base's when the update has none) and the base RomFS with
-  the update's RomFS laid over it (NUP; an NX update replaces both trees, see below), a file of the update replacing the one at the same path and folders merging
-  (`NupContainer::MergeShadowDirs`). A standalone update package without a base gives its own trees.
-  `--nup-package base` installs 1.0.0 from a container that also holds an update; its add-on content is still
-  installed (`extract_nup.py --aoc` writes every add-on package whatever `--select` is).
-- The base, the update and the add-on content may be separate `.nup` files: repeat `--nup` (`--nup base.nup --nup
-  update.nup --nup dlc.nup`), or select them together in the window's picker (the field then lists them joined by
-  `|`). `extract_nup.py` takes several files too and presents their packages as one container (`Combined`), so the
-  choice above is made over all of them: the base from the file that holds one, the newest update from any, add-on
-  content from all. It refuses two bases, a package given twice, and an update or add-on content whose title id does
-  not belong to the base's program (`dkb.nup_invalid`). The record of the install keeps the first file as `nup` and
-  the others as `nup_extra`; the data step's key includes a digest of each selected add-on's packed file list (path,
-  size, SHA-256), so changed add-on content runs it again, while renaming or moving a file does not. RecompLauncher's
-  Easy Setup passes the base archive with `--source` and each separately selected update or DLC archive with
-  `--nup`. An extracted ExeFS/RomFS folder must already contain the desired update.
-- Preflight reads only the table of contents: the target by the recorded SHA-256 of `main`, every pinned ExeFS hash
-  against its record, and the RomFS file list (path, size, SHA-256) in the form a loose folder gives, so the identity
-  of the data step is the same as for the same files in a folder. An update that is neither target stops with
-  `dkb.nup_version`, which names its version. When a selected file is zstd-compressed, the Python that runs the
-  tools must decompress zstd (`compression.zstd` of Python 3.14, which the Windows release ships, the `zstandard`
-  module or a `zstd` program), or setup stops with `dkb.nup_zstd`.
-- The data step runs `extract_nup.py --select <latest|base> --pack`, which writes the ExeFS and packs the RomFS straight
-  from the container into `romfs.bin` and `index.json` in `tools/dkb_pack_romfs.py`'s layout (no loose 19 GB copy),
-  checking every file against its SHA-256 record. The image is then read back against the preflight list as for loose
-  input. The container is not hashed as a whole; a change after preflight shows up as a failed record check.
-
-### .nx input
-
-`--nup` (and the window's picker) also takes a `.nx` archive, the [NXFormat](https://github.com/fab918/nxformat) container
-(MIT, `docs/SPEC.md`). `tools/extract_nx.py`, written from the specification, presents it to `extract_nup.py` like a
-`.nup`: each snapshot of the first application is a package (base, update, or add-on content that carries its title id),
-read from the `exefs/` and `romfs/` folders of the snapshot's tree. The file is told apart by its `NXAR` magic, so the
-choices, checks, output folders and `--nup-package` behave as in the `.nup` section above. Blocks are RAW or zstd (the
-same `dkb.nup_zstd` rule); there is no encryption. The header CRC-32C and the catalog, manifest and block-index SHA-256
-are checked at open and each file's SHA-256 when it is read; the per-16-KiB block CRCs are not. Source resources of
-NX 0.3 are ignored. An NX update supplies the complete ExeFS and RomFS for its version. Files deleted from that version
-stay absent. The format of the selected update determines this behavior when the base and update are separate files.
-
-Run from this checkout with Python 3.12 or later, with the generator's dependencies (`tools/requirements.txt`). The
-window also needs tkinter. The source checkout must contain the full runtime; the older TotK prebuilt runtime
-library cannot build Bananza. A Windows tool package supplies:
+The install folder (`main.c` `portable_paths()` reads this layout; it stays portable):
 
 ```
-<tools>/llvm/bin/clang.exe, llvm-ar.exe, llvm-windres.exe
-<tools>/runtime/deps/include/, lib/       Vulkan, VMA, SDL3, Opus and zstd dependencies
-<tools>/bin/ninja.exe, SDL3.dll, libusb-1.0.dll (optional), libopus-0.dll
+<install folder>/
+  galaxy.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll
+  galaxy.ini                     language; the other keys as commented defaults (galaxy.ini.example)
+  exefs/                         main.npdm and the three lifted modules, copied from the player's folder
+  romfs/romfs.bin, index.json    the packed RomFS (or none, with --romfs-in-place)
+  romfs-index.bin                the RomFS index the game reads
+  profile/                       saves
+  mods/                          RomFS mods (docs/mods.md)
+  logs/                          galaxy.log of the last run, galaxy.1.log to galaxy.4.log of the runs before it
+  renhdrum.dll and its licenses  optional (--renhdrum off skips it)
+  galaxy-install.json            what built this folder: release version, input hashes, finished steps
 ```
 
-The package contains tools only, and may be kept separately from this checkout. No machine-specific path is built
-into the installer. `--toolchain`, `--deps`, `--ninja` and `--dll-dir` override individual paths. Without `--package`,
-the installer checks this checkout's existing toolchain layout. It never installs tools globally.
+A measured install from the dump: 106 s on a Ryzen 7 5700X with `--jobs 6`, 2.7 GB.
+
+## Setup steps
+
+`installer/galaxy.py`, run by `installer/runner.py`:
+
+1. **check**: before writing anything, the ExeFS hashes, free space on the install and temp disks, an x86-64-v2 or
+   newer CPU (the game builds for x86-64-v3 with AVX2 when the CPU has it) and a Vulkan 1.3 GPU. Each failure is one clear message.
+2. **dkb_data**: copies the ExeFS and packs the RomFS into `romfs/romfs.bin` with its index (or records the folder to
+   read in place), checking every file.
+3. **lift**: the ExeFS to C (`recomp/gen.py`, `recomp/patches-smg2v131.txt`) in the temp folder, with any code patches
+   of the installed mods (`installer/exefs_patch.py`).
+4. **compile**: the generated C and the whole runtime, from source, into `galaxy.exe` (`tools/build_game.py`).
+5. **dkb_renhdrum**: RenHDrum's library and its license files (`installer/renhdrum.py`); a failed download only warns.
+6. **dkb_verify**: writes `galaxy.ini` with the chosen language and runs `galaxy.exe --selftest`.
+7. **cleanup**: removes the temp folder's generated C and objects.
+
+Each step records a key over its inputs; a step with the recorded key and intact output is skipped, so resume after a
+cancel or failure and update to a newer release are one rule.
+
+## Command line
 
 ```
-python -m installer --game galaxy --nup "<dump>/game.nup" --dest "<install folder>" --package "<tools>" --jobs 6
-python -m installer --game galaxy --exefs "<dump>/base/exefs" --romfs "<dump>/base/romfs" --dest "<install folder>" --package "<tools>" --jobs 6
+python -m installer --exefs DIR --romfs DIR --dest DIR [--lang CODE] [--jobs N] [--romfs-in-place] [--renhdrum on|off]
+python -m installer --source DIR --dest DIR      a folder holding exefs/ and romfs/
+python -m installer --dest DIR                   resume or update a recorded install
+python -m installer --dest DIR --verify|--clean|--uninstall [--delete-saves]
 ```
 
-`--romfs-in-place` (the window's "Use the RomFS where it is") skips the 9 GB packed copy: the install gets only
-`romfs/index.json`, and `romfs_dir` in `galaxy.ini` points the game at the extracted RomFS folder, which it reads file by
-file (runtime/romfs.c, loose mode). The folder must then stay where it is; if it moves, the game stops at start or at
-the first missing file and names the path. With `--nup` the same option reads the files straight out of the `.nup` files: the install gets `romfs/index.json` and `romfs/romfs-nup.bin` (the map of each file's place in the containers), `romfs_nup` in `galaxy.ini` points the game at the map, and the `.nup` files must stay where they are (the game checks their size and table of contents at start). An `.nx` archive cannot be read in place. Otherwise it needs a folder of loose files, not a packed image. A resume
-without folders keeps the choice; giving the folders again without the option packs the copy and removes the key. Whether packed or in place, setup refuses a RomFS folder with fewer files than the detected version has (`romfs_file_count_update_only` in `tools/data/expected-<version>.json` when present, the update alone without the 1.0.0-only files it removes, else `romfs_file_count`; add-ons not counted) by more than 1 % as an incomplete extraction, warns when it is short by less, and warns on more than `romfs_file_count`.
+- stdout: one JSON event per line (`installer/events.py`): `start`, `plan`, `step`, `progress`, `space`, `warning`,
+  `error`, `end`. Messages are ids with parameters; `installer/text/<lang>.json` holds their text. With `--prepare`
+  (RecompLauncher) it prints `progress <0..1> <text>` lines instead.
+- Exit codes: 0 done, 1 failed, 2 bad command line, 3 cancelled.
+- Window: `python -m installer.gui` (`installer/gui.py` draws, `installer/guilogic.py` decides); `--selftest` builds
+  every screen in each language and closes itself.
+- Tests: `tests/installer_test.py` (bookkeeping), `tests/installer_galaxy_test.py` (the steps),
+  `tests/installer_gui_test.py` (the window); `tools/test.py --area installer` runs them.
 
-The shader translator is reused when its `.id` matches the current translator sources. Pass `--translator
-<path>/dkb_xlate.exe` to choose a prebuilt translator, keeping `dkb_xlate.id` beside it. Otherwise the installer
-builds it with `tools/build_xlate.py` in its owned temporary folder. That path needs the .NET 10 SDK and, on Windows,
-the Visual Studio C++ build tools and Windows SDK for NativeAOT. `--dotnet <portable-sdk>/dotnet.exe` selects a local
-SDK; the checkout's `toolchain/dotnet` and PATH are also checked. These settings affect child processes only.
+## Release layout
 
-The native window uses the same CLI, steps and cancellation mechanism:
-
-```
-python -m installer.gui --package "<tools>"
-```
-
-Its pickers select a `.nup` file or the ExeFS and RomFS folders, the optional tool package, language and destination.
-The window always installs the newest supported content of a `.nup`; `--nup-package base` is a command-line option. The individual tool overrides,
-including `--translator` and `--dotnet`, also work on this command. `--game totk` selects the inherited TotK window.
-
-The Bananza steps are:
-
-1. Hash the supported ExeFS and all loose RomFS input files (for a `.nup`, read their records from its table of
-   contents), reject overlapping or linked input/output paths,
-   validate the tool paths and translator identity, then check disk space, AVX2 and Vulkan 1.3.
-2. Stage ExeFS and run `tools/dkb_pack_romfs.py` for loose input, or `tools/extract_nup.py --pack` for a `.nup`. Read the packed image back, check its image checksum
-   and every file against the initial content snapshot, then copy verified files into the destination. A prepacked
-   input's checksum and bounds are checked too. This verifies packing integrity; a loose dump has no NCA hash tree
-   to authenticate its original contents.
-3. Prepare the matching shader translator.
-4. Generate `main,sdk` into the temporary folder with the target's patch table: `recomp/patches-dkb100.txt`, whose
-   missing applied patches stop the build, or the deliberately empty `recomp/patches-dkb458752.txt`. `subsdk0` is not
-   generated.
-5. Build the target (`dkb100` or `dkb458752`) from the current runtime sources with `tools/build_game.py`, without `--runtime-lib`, then copy the
-   executable, runtime libraries and RomFS index into place. The default worker limit is six; `--jobs` changes it.
-6. Translate the game's shaders: `tools/dkb_shader_census.py` writes the list of shader stages in the packed RomFS into
-   `seed-nvn2.bin`, `galaxy.exe --translate-shaders` lowers and translates them into the shader cache beside the executable
-   (a few minutes, about 3 GB), and the pack is deleted. Last, `tools/pack_shader_cache.py` folds the cache's loose files (four per shader, about 118,000 on 3.2.0) into `shader-cache/shader-cache.pack`, so the folder copies and deletes in seconds instead of half an hour on Windows; a failure there is a warning. Without this step the first visit to each area waits for its
-   shaders. Then `galaxy.exe --warm-shaders` builds the driver's pipeline libraries; if that fails or the driver crashes
-   (seen in `nvgpucomp64.dll` on NVIDIA 621.01) the installer warns and goes on, records `libraries: false` and does not
-   retry, since the libraries only speed up the first draws. A translation failure fails the step.
-7. Generate backgrounds and both centered/edge HUD variants for all six ultrawide presets, including 3440x1440.
-   `tools/dkb_wide_layout.py` checks packed resource bounds and expected layout geometry in the owned temporary
-   `build/` folder before copying overlays beside `romfs-index.bin`. Each overlay's manifest is published last.
-   Missing or changed overlays are repaired on resume without relifting or compiling the game; changes to either
-   layout tool also invalidate this step. Python 3.14+ uses `compression.zstd`; older development Python needs
-   `zstandard` from `tools/requirements-installer.txt`. If generation fails (including an unrecognized resource layout),
-   setup warns with the generator log path and continues without publishing new overlays; existing overlays remain
-   unchanged. The next setup run retries generation. Installer path/ownership failures and cancellation still stop setup.
-   The verified game version selects the layout rules: 3.2.0 removes one confirmation
-   dialog background pane and stores its title effects in `static.Product.200`. Overlay preparation preserves the
-   player's resolution and HUD settings.
-8. Write the selected language while preserving existing settings, run the installed executable's `--selftest`, and
-   remove only owned staging/build directories. Logs remain in the temporary folder. The setup itself does not start
-   the game; the window's finish screen has a Play button that does, once the folder checks out as finished. Play and `--play` pass `GALAXY_TOOLS_VERSION` (the setup tools' release) to the game, which logs and shows a start-up notice when it was built by a different version (a setup run that stopped before the compile step leaves the old game in place).
-
-The portable output contains `galaxy.exe`, its runtime DLLs, `dkb_xlate.exe` and `.id`, `exefs/`, packed `romfs/`,
-`romfs-index.bin`, `galaxy.ini`, `galaxy-install.json`, the `shader-cache/` folder of step 6, and twelve
-`romfs-patches-<width>x<height>[-hud-edges]/` folders. An existing `totk.ini` is migrated to `galaxy.ini`.
-Saves and further shader caches are created beside the executable when it runs. Source dumps stay untouched.
-
-Setup owns those twelve preset overlay folders and overwrites matching hand-made overlays when generation succeeds.
-Keep custom overlays in a separate folder and select it with `GALAXY_ROMFS_PATCHES` to avoid that overwrite.
-
-Only an empty destination or a Bananza install with matching ownership metadata is accepted. Temporary work has its
-own ownership marker; an unrelated nonempty temporary directory is refused. OS-held locks prevent simultaneous
-setups from writing the same destination or workspace and are released after process exit, including a crash.
-Cancellation stops the installer's child process tree, leaves completed steps recorded atomically, and never deletes
-source files, saves or other user settings. Partial files are not recorded as completed steps.
-
-Resume with the same command, or `python -m installer --game galaxy --dest "<install folder>"`. Recorded source and
-tool paths are reused, and intact completed steps are skipped. With no source reselection, an ordinary rerun or update
-can reuse the installed packed RomFS checkpoint while its image size and mtime, index SHA-256, format fingerprint and
-file-count checks remain current. The original dump is not re-read at its recorded path, so replacing that dump in
-place (even a 1.0.0 dump with 3.2.0) does not update the installed snapshot. For an in-place RomFS, setup reads the
-saved index and checks every indexed source path is still a regular file with its recorded size; it does not hash file
-contents, so same-size edits are not detected. Use `--verify` to hash the kept output, or select the source folders
-again to force a full source inventory and content hash. A loose in-place RomFS still needs its original folder.
-Changed input, generator, required patch table, runtime, dependencies or translator identity invalidates the
-corresponding steps. `--temp` selects a workspace base, separate from the destination and sources. Re-running setup
-preserves `profile/`.
-
-A finished Bananza install keeps its generated C and objects in the work folder so a later run does not lift or compile
-again. `python -m installer --dest "<install folder>" --clean` (add `--temp` if setup used it) deletes that folder, only
-when its owner file says it belongs to that destination, and prints its path and the freed size; it exits 1 when there
-is nothing to delete or the folder is not ours. The install folder is never touched. The finish screen shows the same
-folder and size with a Delete build files button.
-
-`python -m installer --dest "<install folder>" --uninstall` removes the whole install: the work folder and everything in the
-install folder except `profile/` (saves), `galaxy.ini` and `mods/`, which stay. A command line cannot ask, so `--delete-saves` with it
-removes those too and the install folder itself. It refuses a folder without this setup's record and any link inside it,
-before deleting anything, and exits 1 while a setup runs. The finish screen has an Uninstall button that asks for
-confirmation, then asks separately whether to delete the saves (default No).
-
-To reinstall after keeping player files, choose the same destination and provide a `.nup` or dump folders for the same
-game version. Setup recognizes the record left by uninstall and reuses `profile/`, `galaxy.ini` and `mods/`. For a folder
-left by an older uninstaller without that record, install in an empty folder and copy the player files there afterward.
-
-CLI exit codes and JSON events are the same as below. Lightweight checks, with no game files:
+`tools/make_release.py --game galaxy` assembles the Windows folder and `--zip` packs it as
+`Galaxy-Setup-<version>-windows.zip`:
 
 ```
-python tests/installer_galaxy_test.py
-python -m installer.gui --game galaxy --selftest
+Galaxy-Setup.exe      starts python/pythonw.exe -m installer.gui (installer/launcher/launcher.c, no console)
+installer/            the setup: steps, CLI, window, text catalogs
+python/               Python 3.14.9 embeddable with the installer's packages (+ tkinter for the window)
+recomp/, tools/       the lifter and the build scripts the steps run
+llvm/                 llvm-mingw, x86_64-only subset (Apache-2.0 with LLVM exception; mingw-w64 parts permissive)
+runtime/              every runtime source and header; the setup compiles the runtime at install time
+bin/                  SDL3.dll, libusb-1.0.dll, libopus-0.dll, ninja.exe
+THIRD_PARTY_NOTICES.md, LICENSE, LICENSE-MIT, galaxy.ini.example, VERSION
 ```
 
-A full generation/build and a title-screen run from the finished folder are separate end-to-end checks. Synthetic
-installer tests do not establish game compatibility. No completed install, game-derived output or cache belongs in a
-release or pull request. Release assembly in `tools/make_release*.py` still describes the inherited TotK package; a
-Bananza release must include the complete runtime source/dependencies rather than its old runtime archive.
+Beside the zip it writes `Galaxy-Launcher.exe` and `galaxy-release.txt`, the manifest the launcher installs from.
+SDL3 is built from the upstream source release with the folder's llvm-mingw (`make_release.py` `build_sdl`). Every
+bundled third-party piece has a row in `THIRD_PARTY_NOTICES.md`, and `make_release.py` runs `tools/check_content.py`
+over the folder before it finishes.
 
 ## Launcher and updates (Windows)
 
@@ -191,23 +100,23 @@ the zip's `Galaxy-Setup.exe`: beside a `python\` folder it starts the setup wind
 on, anywhere else it is the launcher. It is built from three files in `installer/launcher/`:
 
 - `launcher.c` (MIT, from TotK Recomp): the setup, the start of the installed version (`current.txt`, else
-  `previous.txt`), the arguments and the catalog strings. `TotK-Setup.exe` is this file alone.
+  `previous.txt`), the arguments and the catalog strings. 
 - `manifest.c` (MIT): reads `galaxy-release.txt`, accepting exactly what `installer/update.py parse_manifest` accepts
   (`ManifestParsersTest` feeds both the same files).
 - `fetch.c` (GPL-3.0-or-later): the first install, that is the download, the checks, the unpack and the progress
   window. It is adapted from Longshot's and Project ReLink's setup programs (`THIRD_PARTY_NOTICES.md`), and only the
-  Bananza build compiles it (`tools/make_release.py launcher_sources`).
+  Galaxy build compiles it (`tools/make_release.py launcher_sources`).
 
 What the player does:
 
-1. Puts `Galaxy-Launcher.exe` in a folder of its own (for example `C:\Games\DKB\`) and starts it.
+1. Puts `Galaxy-Launcher.exe` in a folder of its own (for example `C:\Games\Galaxy\`) and starts it.
 2. The first start asks before it downloads anything, then reads `galaxy-release.txt` of the latest release, downloads
    the tools zip it names (the same `Galaxy-Setup-<version>-windows.zip`), checks its size and SHA-256 and unpacks it
    with Windows' own `tar.exe`. A file that does not match is deleted and nothing is unpacked or run. Closing the
    progress window cancels: during the download at once, during the unpack once `tar.exe` is done; either way nothing
    is kept or started. A second launcher started meanwhile waits for the first one's install and then starts it.
-3. The setup window opens with the install folder proposed beside the launcher's folder (`DKB-Bananza`); the player
-   picks the `.nup` or the ExeFS and RomFS folders, as with the zip, and the setup builds the game.
+3. The setup window opens with the install folder proposed beside the launcher's folder; the player
+   picks the ExeFS and RomFS folders, as with the zip, and the setup builds the game.
 4. From then on the launcher opens on its home screen: Play (starts `galaxy.exe` from the install folder and closes the
    launcher), Open folder, Install or rebuild (the form), and the release check.
 
@@ -223,7 +132,7 @@ Galaxy-Recomp/
   logs/launcher.log        what each check, download, verification and update did
 ```
 
-The game folder stays as described above: saves in `profile/`, `galaxy.ini`, the shader cache, all beside `galaxy.exe`.
+The game folder stays as described above: saves in `profile/`, `galaxy.ini`, the packed RomFS, all beside `galaxy.exe`.
 
 **The check.** At each start the window asks GitHub's API for the latest release of this repository (when the API
 does not answer, for instance past its 60 requests an hour, it reads `galaxy-release.txt` from the release's download
@@ -269,9 +178,9 @@ asks once. `--no-update-check` and `GALAXY_NO_UPDATE_CHECK=1` turn it off as wel
 A failure in the tools part (steps 1 to 4) changes nothing that runs: the installed version and the game folder are
 as they were. A failure or cancel of the setup run in step 6 leaves what the setup's resume handles. Before a rerun
 step finishes (the runner records a step only once it is done, and compile copies `galaxy.exe` in at its end) the old
-game still plays and Play stays. After a rerun compile or translator step, until the final check (`dkb_verify`) has
+game still plays and Play stays. After a rerun compile step, until the final check (`dkb_verify`) has
 run again, the home screen shows the game as not built (`guilogic.install_state`) and Install or rebuild finishes it
-from the steps already done. Steps the check does not depend on (shaders, wide layouts, prompts) never hold Play back. The previous version folder stays until the next update and is the one the launcher starts when the current one
+from the steps already done. Steps the check does not depend on (RenHDrum) never hold Play back. The previous version folder stays until the next update and is the one the launcher starts when the current one
 has lost its Python (an antivirus removing files). Older version folders are removed when a new version confirms its
 start; a folder still in use stays and goes at a later start.
 
@@ -322,240 +231,24 @@ back run as a click runs them, its requests going through `update.http_open`, an
 once, a window that never confirms, a kill between the two pointer files, and going back. GitHub's TLS and redirects
 are the part it does not cover.
 
-## Inherited TotK installer
+## Linux and macOS packages
 
-The remainder documents the preserved TotK container workflow (`--game totk`).
+Preview: they build and pass their checks in CI, but the game has not been run from them yet.
 
-A public release that turns the player's own game files into a playable TotK folder. The release carries no game
-data and no code derived from the game: the installer builds the game on the player's machine. The installed folder
-holds only the game; the installer and its tools stay outside it.
-
-## What the player does
-
-1. Downloads `TotK-Setup-<version>-windows.zip` from GitHub Releases (none is published yet), unpacks it anywhere and
-   starts `TotK-Setup.exe`.
-2. Picks:
-   - the base game (XCI or NSP) and the 1.2.1 or 1.4.3 update (NSP);
-   - their `prod.keys`;
-   - the game language and the install folder.
-3. Waits for the setup, one time. The window shows each step and its progress.
-4. Plays `galaxy.exe` from the install folder. The installer and the source NSP or XCI can be deleted.
-
-The install folder (`main.c` `portable_paths()` reads this layout; it stays portable):
-
-```
-<install folder>/
-  galaxy.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll, dkb_xlate.exe
-  galaxy.ini                       language; the other keys as commented defaults (galaxy.ini.example)
-  exefs/, romfs/                 extracted from the player's files
-  profile/                       saves
-  logs/                          galaxy.log of the last run, galaxy.1.log to galaxy.4.log of the runs before it
-  shader and pipeline caches     prepared by the setup; shader-cache/shader-cache.pack holds the translations
-  totk-install.json              what built this folder: release version, input hashes, finished steps
-```
-
-## Updating the port
-
-The player runs a newer installer on the same folder. It reads `totk-install.json`, keeps `romfs/`, `exefs/`,
-`profile/` and `galaxy.ini` after checking their hashes, rebuilds `galaxy.exe` and re-prepares the shaders. A newer
-release that changes nothing game-derived skips the rebuild.
-
-Given an update file other than the recorded one (1.2.1, then 1.4.3), the installer extracts and builds again from it and
-keeps `profile/`. Saves carry over both ways: 1.4.3 converts a 1.2.1 save on load, and 1.2.1 loads the saves 1.4.3 wrote.
-
-## Setup steps
-
-1. **Check** before writing anything: the files open with the keys, the update is 1.2.1 or 1.4.3 (by hash, as
-   `tools/extract.py`), the keys are new enough for the update, enough space is free on the target disk (about 36 GiB at the peak of a
-   first install, 20 GiB after it), the CPU has
-   AVX2 (`-march=x86-64-v3`), a Vulkan 1.3 GPU exists. Each failure is one clear message. On Windows the Bananza
-   installer also warns, without stopping, when the commit limit (RAM plus page file, from `hostcheck.c`) is under 24 GiB.
-2. **Extract** ExeFS and RomFS into the install folder and verify the hashes.
-3. **Lift** the ExeFS to C (`recomp/gen.py`, `recomp/patches-v121.txt` or `patches-v143.txt`) into a temp folder next
-   to the installer.
-4. **Compile** the generated C, `modules.c`, `romfs.c`, `patches.c` and `ov_zstd.c` (they bake the per-install layout, RomFS
-   hashes and the game version's patch page) and link
-   them with the prebuilt runtime library into `galaxy.exe` (`build_game.py --runtime-lib`; about 3 min on 24 cores).
-5. **Prepare** the RomFS patches and the shaders (`tools/make_romfs_patches.py`, `tools/prepare_shaders.py`,
-   `galaxy.exe --prepare-shaders`) in the install folder, then fold the shader cache's loose files (four per shader, about
-   117,000) into `shader-cache/shader-cache.pack` (`tools/pack_shader_cache.py`). galaxy.exe reads the pack first and
-   writes the translations it makes in play as loose files; running the tool again with the game closed folds those in.
-   The patches are written twice: `romfs-patches` and `romfs-patches-xbox` (`--xbox-prompts`, the A/B and X/Y prompts
-   swapped for `pad_layout = xbox_prompts`).
-6. **Clean up** the temp folder (generated C and objects, about 1.3 GB).
-
-A cancelled or failed setup resumes from the last finished step (`totk-install.json`).
-
-## Command line
-
-`installer/` (stdlib only; `installer/layout.py` maps the release folder and, in a repository, the dev toolchain):
-
-```
-python -m installer --base FILE --update FILE --keys FILE --lang CODE --dest DIR [--root DIR] [--temp DIR] [--verify]
-```
-
-- On a folder with `totk-install.json` only `--dest` is needed; the game files only when the extraction must run again.
-- Bananza: `--dest DIR --fsr4fi-pack` makes the FSR 4 frame generation pack `fsr4fi-pack` in DIR from
-  `amd_fidelityfx_framegeneration_vk.dll` in the `fsr_dir` folder or in DIR, as the launcher does before play
-  (`installer/fsr4fi.py` `pack_main`), prints the outcome in one line (after a line saying it makes the pack, when it
-  does) and exits: 0 when the pack is ready or made or there is no file to make it from, 1 otherwise. DIR is any folder holding the game (`dkb`): in one setup installed the record of the
-  pack goes into `galaxy-install.json`, in another (the game built with `tools/build_game.py`) into the pack as
-  `setup-made.json`, which a later setup into DIR goes by. A folder without the game is refused.
-- stdout: one JSON event per line, types `start`, `plan`, `step` (started, done, skipped), `progress` (step, phase,
-  done/total/unit), `space` (bytes needed and free on the install disk and the temp disk), `warning`, `error`, `end` (`installer/events.py`). Messages are ids with parameters;
-  `installer/text/en.json` holds their English text. The human-readable log goes to `<temp>/logs/`.
-- Exit codes: 0 done, 1 failed, 2 bad command line, 3 cancelled. The window cancels with Ctrl+Break to the
-  installer's process group.
-- Each step records a key over its inputs (runner.py). A step with the recorded key and intact output is skipped, so
-  resume and update are one rule; output kept from another release is re-hashed first.
-- Peak space on the install disk is about 36 GiB, not 22: the extraction copies both Program NCAs (16.3 GiB) next to
-  the merged RomFS (15.9 GiB) before it deletes them. The check computes the exact figure.
-- Window (`python -m installer.gui`, `installer/gui.py` draws, `installer/guilogic.py` decides): form, step list with
-  progress, space line, collapsible log, Cancel (Ctrl+Break to the CLI's process group, then it waits for the exit),
-  finish screen with Open folder. English, Russian or Chinese, chosen from the Windows display language (its primary
-  language id, so both Chinese ids select the Simplified catalog), switchable in the window; every sentence is an id
-  in `installer/text/<en|ru|zh>.json`. A folder with `totk-install.json` needs only the folder.
-  `--selftest [--shots DIR]` builds every screen in each language and closes itself.
-  The look follows the in-game menu (bark browns, banana yellow, cream text, red and green accents) as a ttk theme on
-  clam with a drawn banana-bunch header; no game art or fonts. Text colours keep at least 4.5:1 on their background.
-- `tests/installer_gui_test.py`: event model, form, catalogs, cancel, the self-closing window and one end-to-end run
-  of the CLI in `--verify` mode (needs `build/install-test` and `build/extracted/v121`; see its docstring).
-- `tests/installer_test.py`: bookkeeping with fake steps. `tests/installer_e2e.py`: a dev-mode run with the files of
-  `config.local.toml`.
-
-## Release layout
-
-The unpacked release; `tools/make_release.py` assembles it and `--zip` packs it:
-
-```
-TotK-Setup.exe        starts python/pythonw.exe -m installer.gui (installer/launcher/launcher.c, no console)
-installer/            the installer: steps, CLI, window, en/ru text catalog
-python/               Python 3.14.9 embeddable + numpy, lz4, cryptography, cffi, pycparser (+ tkinter for the window)
-recomp/, tools/       the lifter and the build, extraction and shader scripts the steps run (copied from the repo)
-llvm/                 llvm-mingw, x86_64-only subset (Apache-2.0 with LLVM exception; mingw-w64 parts permissive)
-runtime/              libgalaxyrt.a and the headers the generated code and modules.c/romfs.c/patches.c include
-bin/                  dkb_xlate.exe, hactool.exe, SDL3.dll, libusb-1.0.dll, libopus-0.dll, ninja.exe
-data/                 shader_list.tsv (MacNativeGames, MIT)
-THIRD_PARTY_NOTICES.md
-LICENSE, LICENSE-MIT  the project's terms (GPL-3.0-or-later; MIT for the files that came from TotK Recomp)
-galaxy.ini.example, VERSION  the default ini; the release string (the repository's VERSION plus the commit)
-```
-
-`make_release.py --game galaxy` makes the Bananza folder (`Galaxy-Setup-<version>-windows.zip` with `--zip`) from the
-same layout, with these differences: the launcher is `Galaxy-Setup.exe` (its two messages are the `dkb.launcher.*` ids);
-`runtime/` holds every runtime source instead of `libgalaxyrt.a`, because the installer compiles the whole runtime at
-install time; `bin/` has no `hactool.exe` (Bananza reads plain ExeFS and RomFS folders or a `.nup`); `tools/` adds
-`build_xlate.py`, `dkb_pack_romfs.py`, `dkb_shader_census.py`, `extract_nup.py`, `vendor/ryujinx` and `xlate` (the translator is built
-at install); the lifted tree is `dkb100` instead of `v121`/`v143`.
-
-- SDL3 is built from the upstream source release with the folder's llvm-mingw (`make_release.py` `build_sdl`, which
-  needs CMake), not taken from MSYS2 or the upstream Windows release: MSYS2's DLL imports the LGPL libiconv, and
-  neither has libusb, which SDL needs to start the Switch 2 controllers over USB (#496). The build loads
-  `libusb-1.0.dll` (MSYS2, LGPL-2.1, unmodified, beside it) at run time; `make_release.py` stops when the
-  configuration has no libusb or when either DLL imports anything but Windows' own DLLs.
-- Every bundled third-party piece gets a row in `THIRD_PARTY_NOTICES.md`.
-- The release contains nothing game-derived; `make_release.py` runs `tools/check_content.py` over the folder before it
-  finishes.
-
-## Linux release
-
-TotK only. The AppImage described here is TotK's (`--game totk`); Bananza has the source packages below and the
-self-contained image built with `--game galaxy` (see above).
-
-### Bananza Linux and macOS packages
-
-Preview. `Galaxy-Setup-<version>-linux-x86_64.tar.gz` and `Galaxy-Setup-<version>-macos-arm64.zip` are built by
-`tools/make_release_posix.py --platform linux|macos --pack` in `.github/workflows/galaxy-release.yml`, next to the Windows
-zip. They carry no binaries and no game data: the player already has the system packages, and the build runs on their
-machine. The folder holds `installer/`, `recomp/`, `tools/` (with the translator and its vendored sources), every
-`runtime/` source and header, `data/`, `licenses/`, `THIRD_PARTY_NOTICES.md`, `LICENSE*`, `VERSION` (version and commit, as
-on Windows), `galaxy.ini.example`, `README-SETUP.txt`, `recomplauncher.json`, `play.sh` and `setup.sh` (Linux) or
-`setup.command` (macOS).
-
-The flow: unzip (the executable bit is kept), run `./setup.sh --check` to list what is missing (clang, lld, ninja, SDL3,
-Opus, zstd, Vulkan headers, spirv-tools, .NET 10 SDK, uv, Git; Linux 6.7 or later, or macOS 14.4 or later on
-arm64) with the apt, dnf, pacman or brew command that installs it, then `./setup.sh --exefs DIR --romfs DIR --dest DIR`.
-Without `--check` the script creates `.venv` with uv (Python 3.12), installs `tools/requirements-installer.txt` and runs
-`python -m installer --game galaxy` with the same arguments. It never uses sudo. The CI jobs run `--check` and
-`python -m installer --help` inside the assembled folder; they never see game files. The folder has no `python/`, so the
-installer runs in its repository mode: system clang, ninja and libraries, temp folder `build/install-temp`. Status: on
-Linux the build from source is verified on AMD and NVIDIA; macOS boots to the mode select without the destructible
-terrain ([building.md](building.md)).
-
-RecompLauncher installs the same package and reads its `recomplauncher.json` (from `tools/release/`, the launcher's
-docs/DEVELOPERS.md in elripalda/RecompLauncher describes the format). The launcher asks the player for their copy, a
-.nup file or a folder with `exefs/` and `romfs/`, and runs the profile's prepare step: `setup.sh --prepare --source
-<copy> --dest <package folder>/game`. `--source` stands for `--nup`, or `--exefs` and `--romfs`, depending on what the
-path is. `--prepare` prints the `progress <0..1> <text>` lines the launcher shows under its setup step instead of JSON
-events (`events.py`, `LauncherReporter`): every step of the plan gets an equal share of the bar, and an error's text is
-the last line. The launcher then starts `play.sh`, which runs `game/galaxy` from its folder (and says so when it is not
-built yet), and backs up `game/profile/`. It runs the step again after it installs a newer package, which resumes or
-updates the recorded install as a second `setup.sh` run would. A missing system package stops the step with exit code 1
-before Python starts; `./setup.sh --check` in a terminal names it.
-
-`tools/make_release_linux.py` builds the same setup for Linux and packs it as `TotK-Setup-x86_64.AppImage` (the static
-type-2 runtime: no libfuse2 needed on the host). The player makes it executable and starts it; on a Steam Deck, from
-Desktop Mode. Building the release also needs `make` and `pkg-config`. The bundled Tcl/Tk 9.0.4 is rebuilt with
-Xft against the sniper sysroot so Russian text uses system TrueType fonts. The setup builds the game into the folder they pick, as on Windows, and the game is `dkb` there with
-`libSDL3.so.0` beside it. The folder inside the AppImage:
-
-The same script with `--game galaxy` builds the Bananza folder (`Galaxy-Setup-x86_64.AppImage`): the same `python/`, `llvm/`
-and sysroot, no hactool, `runtime/libgalaxyrt.a` built from `generated/dkb100`, and the Bananza installer, which links that
-library instead of compiling `runtime/` from source. It needs a lifted game (or `--stub`, which builds the library
-against `tools/ci/stub/smg2v131`) and .NET 10 at pack time. The release workflow (`.github/workflows/galaxy-release.yml`)
-builds it with `--stub` and publishes only the AppImage (`--tarball` still packs the folder as a `.tar.gz`, but the release no longer uploads it); the AppImage entry is `python/bin/python3 -m installer.gui` and `--check` and `--prove` apply as above.
-
-```
-AppRun                starts python/bin/python3 -m installer.gui (no bytecode written into the read-only mount)
-totk-setup.desktop, totk-setup.png
-installer/, recomp/, tools/, data/, licenses/, THIRD_PARTY_NOTICES.md, galaxy.ini.example, VERSION   as on Windows
-python/               python-build-standalone 3.14 (with tkinter) + the installer's packages; a .pth puts the folder,
-                      tools/ and recomp/ on sys.path
-llvm/                 LLVM 23 (clang, lld, llvm-ar) and llvm/sysroot: the files of the Steam Runtime 3 "sniper" SDK the
-                      game's compile and link read (about 130 files)
-runtime/              libgalaxyrt.a, headers, the install-side sources, totk.png; deps/ with the Vulkan headers, VMA and a
-                      static zstd
-bin/                  dkb_xlate, hactool, ninja, libSDL3.so.0; Bananza: spirv-as, spirv-dis (SPIRV-Tools 2026.1, built
-                      from source here; they make the FSR 4 frame generation pack, installer/fsr4fi.py)
-```
-
-- What we compile is built against the sniper sysroot (glibc 2.31): the game, hostcheck, hactool and the translator
-  need no newer glibc. The game links Opus, zstd and libstdc++ statically and needs only glibc, the system's
-  Vulkan loader and the SDL3 beside it. The setup itself needs glibc 2.34 (Ubuntu 22.04, Debian 12, Fedora 35,
-  SteamOS 3): the official LLVM binaries and the `cryptography` wheel are built against it. `make_release_linux.py`
-  checks every ELF file in the folder against that floor (`check_glibc`), and the setup's check step stops with one
-  message on an older system.
-- The setup's temp folder (`--temp` changes it) is `.setup-temp` inside the install folder for TotK. For Bananza it is
-  `.dkb-setup` inside the install folder (AppImage, #402; a `--temp` inside the install folder is still refused), or
-  `build/install-temp` in a source package. The AppImage is mounted
-  read-only, and a Steam Deck's `/home` is often too full for the generated C while the game goes to the SD card.
-- The game keeps Mesa's shader cache in `mesa-cache` beside `dkb` unless `MESA_SHADER_CACHE_DIR` is set, for the
-  same reason: RADV fills its default folder in `~/.cache` up to 1 GB. The game raises that cap to 10 GiB
-  (`MESA_SHADER_CACHE_MAX_SIZE`, and `__GL_SHADER_DISK_CACHE_SIZE` for NVIDIA's driver) unless the variable is already
-  set, so that the stage libraries the setup warmed are not evicted.
-- The window follows `LANG` for English or Russian, cancels through SIGTERM to the CLI's process group (the CLI handles
-  it as Ctrl+Break on Windows) and opens the finished folder with `xdg-open`.
-- Requirements beyond Windows': Linux 6.7 or later (the write watch, `docs/building.md`) and glibc 2.34.
-- Building the release needs one game version extracted and lifted (`tools/extract.py`, `recomp/gen.py`, either
-  version): the runtime library includes the generated `layout.h`, whose shared part (`MOD_COUNT`, `MOD_MAIN_BASE`)
-  is the same for both. `tools/make_release.py` takes `generated/v121`, else `generated/v143`.
+- `Galaxy-Setup-<version>-linux-x86_64.tar.gz` and `-macos-arm64.zip` (`tools/make_release_posix.py`): sources only.
+  `./setup.sh --check` lists the system packages that are missing with the command that installs them; then
+  `./setup.sh --exefs DIR --romfs DIR --dest DIR` creates `.venv` with uv and runs the same setup with the system's
+  clang and ninja. It never uses sudo.
+- `Galaxy-Setup-<version>-x86_64.AppImage` (`tools/make_release_linux.py --game galaxy`): self-contained, with
+  Python, LLVM and a Steam Runtime "sniper" sysroot (glibc 2.31 for what it compiles; the setup itself needs glibc
+  2.34). The release workflow builds it against `tools/ci/stub/smg2v131` and runs its window self-test under xvfb.
+- RecompLauncher installs the source package and reads its `recomplauncher.json` (`tools/release/`): it asks for a
+  folder holding `exefs/` and `romfs/`, runs `setup.sh --prepare --source <copy> --dest <package folder>/game`, then
+  starts `play.sh`, which runs `game/galaxy`, and backs up `game/profile/`.
 
 ## Constraints
 
-- The installer steps contain no Win32 calls: Linux runs the same steps with its own compiler ("Linux release").
-- The keys file path is passed to the tools; key values never appear in the UI, logs or files.
-- The window is a front end over the CLI (`python -m installer --base ... --update ... --keys ... --lang ... --dest
-  ...`), which prints one JSON progress event per line. Tests and CI use the CLI.
-- Paths may hold any Unicode characters (a Cyrillic user name puts the temp and install folders under it). Every exe
-  the setup runs or builds reads its arguments and paths as UTF-8 through an `activeCodePage` manifest: hactool
-  (our patch, [building.md](building.md)), galaxy.exe (`runtime/galaxy.rc`), ninja (upstream). The Python steps write
-  their files and logs as UTF-8, and `build_game.py` quotes paths with spaces on its Ninja command lines.
-- A game file whose data fails its hash checks or ends early stops the setup with `check.input_damaged`, which names
-  the file and asks to copy it again (`extract.DamagedFile`). A failed merge checks the base Program NCA alone to tell
-  which file is damaged.
+- The setup steps contain no Win32 calls: Linux and macOS run the same steps with their own compiler.
+- Paths may hold any Unicode characters. Every exe the setup runs or builds reads its arguments as UTF-8, and
+  `build_game.py` quotes paths with spaces on its Ninja command lines.
 - Unsigned exe: SmartScreen warns on first start.
-
-## Later
-
-- Re-warm the driver cache on start after a move, GPU or driver change.
-- NSZ and XCZ input.
