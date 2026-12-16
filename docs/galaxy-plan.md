@@ -78,7 +78,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 - [x] Every shader module of the first stage accepted by the host driver (`spirv-val` + validation layers): the
       validation layer checks each one, 0 errors through the title screen after the SPIR-V fixes in
       `runtime/vk_guest.c` (`spirv_fix_layout`, `spirv_fix_dual_src`).
-- [ ] Pipeline cache: the game's NVIDIA caches are not passed to the host; our own cache lives in the install.
+- [x] Pipeline cache: not needed. The game's vkCreatePipelineCache data is the Switch's NVIDIA cache, which the host
+      driver ignores (header mismatch). Measured 15/12 through the prologue into Sky Station with the driver's disk
+      cache off (`__GL_SHADER_DISK_CACHE=0`) and on: the same 60.0 fps mean, the same 1% lows (51.9-55.6) and the same
+      worst frames at the same frame numbers (21438: 40-41 ms, 24148: 51-52 ms), so the hitches are the game's own
+      loads, not pipeline builds.
       Seen meanwhile: 4 runs (out of about 40) stopped after the swapchain was made, with no logo by 30 s, most of
       them right after a rebuild. Not the driver's shader cache: 5 runs with `__GL_SHADER_DISK_CACHE=0` and 9 more
       (one right after a rebuild) with the stall watchdog at 20 s all reached the logo. When it comes back, the
