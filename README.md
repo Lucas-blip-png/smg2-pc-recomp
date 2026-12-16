@@ -102,21 +102,22 @@ the ExeFS of update 1.3.1 and the RomFS (base merged with the update) from your 
 .venv\Scripts\python tools\build_game.py --version smg2v131 --expected tools\data\expected-smg2v131.json --exefs <exefs> --romfs <romfs>
 ```
 
-Everything the build writes stays under `build\` and `generated\`, which git ignores. There is no installer for the
-game yet; it comes with the first release.
+Everything the build writes stays under `build\` and `generated\`, which git ignores. The release zip carries the
+installer (`Galaxy-Setup.exe`), which runs these steps for you.
 
 ## FAQ
 
-**Can I play it?** Not yet. It reaches the title screen and stops there: controls, saves and movies are still open.
-Follow the [roadmap](https://github.com/Lucas-blip-png/smg2-pc-recomp/issues/4).
+**Can I play it?** As a tester: the prologue and the start of Sky Station Galaxy play; the rest of the game is
+untested. Follow the [roadmap](https://github.com/Lucas-blip-png/smg2-pc-recomp/issues/4).
 
-**Is there a download?** No. When there is a release, it will carry an installer, never the game: the executable is
-made from the game's own code, so everyone builds it from their own dump.
+**Is there a download?** The [0.1.0-rc1 pre-release](https://github.com/Lucas-blip-png/smg2-pc-recomp/releases/tag/v0.1.0-rc1)
+carries the installer, never the game: the executable is made from the game's own code, so everyone builds it from
+their own dump.
 
 **Which version of the game?** The Nintendo Switch release (title 0100FD8022DAA000), with update 1.3.1. Other
 versions are refused by their hashes ([tools/data/expected-smg2v131.json](tools/data/expected-smg2v131.json)).
 
-**Linux?** Planned, as for DKB Recomp, which builds and runs on Linux already.
+**Linux?** The Linux packages build and pass their self-test in CI; the game has not been run on Linux yet.
 
 **Why GPL?** DKB Recomp, which this is built on, carries Eglantine's GPL shader lowering. Files that came from TotK
 Recomp keep their MIT terms.
