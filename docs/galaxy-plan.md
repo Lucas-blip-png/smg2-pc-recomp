@@ -176,6 +176,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Prologue and Sky Station Galaxy (15/12, user's 5700X + 5060 Ti, muted): 60.0 fps mean per 60 s window,
       1% low 52-56, at most 3 frames over 25 ms per minute, none over 100 ms; GPU about 5 %.
 - [ ] Picture: resolution scale, widescreen.
+      Layer crop (#52): nn::vi::SetLayerCrop is honoured. The game keeps a 1920x1080 swapchain and crops it to
+      1104x816 (start-up) and 1200x960 (the storybook prologue, Peach's letter); the window showed those scenes in the
+      top-left corner over the 3D scene, now scaled to the whole picture as the Switch does. 0 validation errors.
 - [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
       and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Open: running the game on
       a Linux machine (none here; WSL has no distribution).

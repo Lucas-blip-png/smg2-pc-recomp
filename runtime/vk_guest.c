@@ -12,7 +12,8 @@
 //   - device extensions the host device lacks are dropped, each logged;
 //   - the swapchain is virtual: the game gets images of the size it asks for (1920x1080 docked), which a Win32
 //     surface cannot give unless the window has that size, and each present blits the presented image into the real
-//     swapchain of the window, letterboxed (gfx_fit_rect). The overlay and the F1 menu will draw at that point.
+//     swapchain of the window, letterboxed (gfx_fit_rect); a layer crop (nn::vi::SetLayerCrop) picks the part blitted.
+//     The overlay and the F1 menu draw at that point.
 // GALAXY_VK_VALIDATION=1 adds the Khronos validation layer; its errors are logged and counted in gfx_stats.
 #include <stdint.h>
 #include <stdlib.h>
@@ -773,6 +774,26 @@ static void ov_acquire(Cpu *c) {
 // One present of image i of s: after the game's semaphores, its image (in PRESENT_SRC, where the game's last pass
 // left it) is blitted, letterboxed, into an acquired image of the window's swapchain, which is then presented. With no
 // window swapchain (minimised) only the waits run. Under the queue lock.
+// The layer crop (nn::vi::SetLayerCrop, ov_gfx.c): x, y, w, h packed as four int16, 0 before the game set one. A crop
+// applies from the next present on, as the Switch display takes it at its next frame.
+static uint64_t g_crop;
+void vk_guest_layer_crop(int x, int y, int w, int h) {
+    uint64_t v = (uint64_t)(uint16_t)x << 48 | (uint64_t)(uint16_t)y << 32 | (uint64_t)(uint16_t)w << 16 | (uint16_t)h;
+    if (__atomic_exchange_n(&g_crop, v, __ATOMIC_RELAXED) != v) rt_log("vk guest: layer crop %d,%d %dx%d", x, y, w, h);
+}
+// The part of image s that the display shows: the layer crop clamped to the image, or the whole image without one
+static void crop_rect(const GuestSwap *s, int out[4]) {
+    uint64_t v = __atomic_load_n(&g_crop, __ATOMIC_RELAXED);
+    int x = (int16_t)(v >> 48), y = (int16_t)(v >> 32), w = (int16_t)(v >> 16), h = (int16_t)v;
+    int ew = (int)s->extent.width, eh = (int)s->extent.height;
+    if (x < 0) w += x, x = 0;
+    if (y < 0) h += y, y = 0;
+    if (x + w > ew) w = ew - x;
+    if (y + h > eh) h = eh - y;
+    if (w <= 0 || h <= 0) x = y = 0, w = ew, h = eh;
+    out[0] = x, out[1] = y, out[2] = w, out[3] = h;
+}
+
 static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaphore *wait) {
     if (gfx_window_take_dirty()) real_destroy();
     if (!G.real) real_create();
@@ -788,8 +809,10 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
     // The F1 menu and the perf overlay: laid out before recording (the first open starts ImGui's Vulkan back end and
     // uploads the font), drawn over the blitted picture
     const char *shot = NULL;
+    int crop[4];
+    crop_rect(s, crop);
     MenuTarget mt = {G.inst, G.pd, G.dev, G.family, G.queue, G.real_format, G.real_extent.width, G.real_extent.height,
-                     (int)s->extent.width, (int)s->extent.height, 1, NULL};
+                     crop[2], crop[3], 1, NULL};
     int overlay = show && menu_overlay_frame(__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), &mt, &shot);
     VkCommandBuffer cb = s->cmd[i];
     check(vkResetFences(G.dev, 1, &s->done[i]), "resetting a fence");
@@ -813,11 +836,12 @@ static void present_one(GuestSwap *s, uint32_t i, uint32_t nwait, const VkSemaph
                 VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                 VK_PIPELINE_STAGE_TRANSFER_BIT);
         int rect[4];
+        // The crop is scaled to the whole layer, as the Switch display does: the window shows the image's own aspect
         gfx_fit_rect((int)s->extent.width, (int)s->extent.height, (int)G.real_extent.width, (int)G.real_extent.height,
                      rect);
         VkImageBlit blit = {
             .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-            .srcOffsets = {{0, 0, 0}, {(int32_t)s->extent.width, (int32_t)s->extent.height, 1}},
+            .srcOffsets = {{crop[0], crop[1], 0}, {crop[0] + crop[2], crop[1] + crop[3], 1}},
             .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
             .dstOffsets = {{rect[0], rect[1], 0}, {rect[0] + rect[2], rect[1] + rect[3], 1}}};
         vkCmdBlitImage(cb, s->img[i], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
