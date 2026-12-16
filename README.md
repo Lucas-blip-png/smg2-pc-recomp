@@ -22,19 +22,25 @@ time and compiled into one executable, and its Vulkan calls go straight to your 
 
 ## Status
 
-**Boots to the title screen; not playable yet, and there is no release.** On an RTX 5060 Ti the game runs from
-`nnMain` through its startup logo to the title screen at 1920x1080, about 52 frames a second, with its audio running
-muted in tests. What works so far:
+**Playable into the first galaxy; a first test build, [0.1.0-rc1](https://github.com/Lucas-blip-png/smg2-pc-recomp/releases/tag/v0.1.0-rc1),
+is out as a pre-release.** From the title screen through the new-file menus and the storybook prologue (its 2D and 3D
+parts) into Sky Station Galaxy, played full screen. On a Ryzen 7 5700X with an RTX 5060 Ti: 60.0 fps mean over each
+minute, 1% low 52 to 56, 0 Vulkan validation errors. What works:
 
 - The CPU: `main`, `sdk` and `subsdk2` of update 1.3.1 (46,564 + 39,761 + 58 functions) lifted by DKB Recomp's
   lifter, unchanged.
-- The OS: DKB Recomp's Horizon host, with the 2.8 GB bss, the services the game asks for, `nn::audio` AudioOut and 42
-  spin-wait gates for loops that poll another thread's writes.
+- The OS: DKB Recomp's Horizon host, with the 2.8 GB bss, the services the game asks for and 42 spin-wait gates for
+  loops that poll another thread's writes.
 - The GPU: each of the game's 99 `vk*` imports forwarded to the host's Vulkan loader, the game's swapchain made
-  virtual and blitted into the window.
+  virtual and drawn into the window.
+- Sound through `nn::audio` AudioOut, saves, keyboard and controller input, and the Wii pointer (hold R; the mouse
+  moves it when no controller gyro is there).
+- The in-game menu (F1) and the performance overlay.
+- The installer builds the game from your ExeFS and RomFS folders in about two minutes; the Linux packages build and
+  pass their self-test in CI.
 
-Next is 0 Vulkan validation errors, then the game's shaders, controls, saves and movies, up to the end of the first
-galaxy at a steady 60 fps. The [roadmap](https://github.com/Lucas-blip-png/smg2-pc-recomp/issues/4) tracks it, and
+Next is the rest of the first galaxy played by hand, the game on Linux, and the RecompLauncher install. The
+[roadmap](https://github.com/Lucas-blip-png/smg2-pc-recomp/issues/4) tracks it, and
 [docs/galaxy-plan.md](docs/galaxy-plan.md) has the plan and the findings with numbers.
 
 ## How it works
