@@ -29,7 +29,7 @@ This repository is public. Game data lives outside it and every derived file sta
 - Generated C is never edited by hand: change the generator (`recomp/`).
 - Every lifter change passes the differential tests against Unicorn ([docs/building.md](docs/building.md), "Checks"). After changing `recomp/jumptables.py`, `tests\jumptables_check.py` reports 0 disagreements on 1.2.1 and 1.4.3.
 - `recomp/layout.py` alone decides module bases.
-- Graphics bugs: [docs/maxwell.md](docs/maxwell.md) lists the Maxwell behaviour the Vulkan path must match and the TotK bugs other ports fixed.
+- Graphics bugs: the game draws with its own Vulkan calls (`runtime/vk_guest.c` forwards them), so compare with Dolphin for GX behaviour and with the validation layer (`GALAXY_VK_VALIDATION=1`) before suspecting the driver.
 - Galaxy bugs: read how DKB Recomp and TotK Recomp solved the same part first. For Hagi and GX behaviour, Dolphin is the reference (GPL, read only); for engine names, the Super Mario Galaxy decompilation (Petari, SMGCommunity).
 - Comments say what the code does and why, in words that stand on their own. Cite our code by file plus function (a line number may follow as a hint) and upstream code by project, file and function: `refs/` moves, so its line numbers rot. Commit hashes belong to the attribution of copied code.
 
