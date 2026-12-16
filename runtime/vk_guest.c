@@ -61,7 +61,38 @@ static void forward(Cpu *c, PFN_vkVoidFunction fn, int alloc_at, const char *nam
 
 // ---- instance and physical device
 FWD(vkDestroyInstance, 1)
-FWD(vkEnumeratePhysicalDevices, -1)
+// VkResult vkEnumeratePhysicalDevices(instance, pCount, pDevices): the game takes the device it is given first, so
+// GALAXY_GPU_INDEX (F1 > Display > Graphics card; vkEnumeratePhysicalDevices order, as ui/menu.cpp list_gpus counts)
+// makes that device the only one; unset, or past the last device, the game sees them all.
+static void ov_enumerate_physical_devices(Cpu *c) {
+    VkInstance inst = arg_p(c, 0);
+    uint32_t *count = arg_p(c, 1);
+    VkPhysicalDevice *out = arg_p(c, 2);
+    const char *e = cfg_value("GALAXY_GPU_INDEX");
+    VkPhysicalDevice all[16];
+    uint32_t n = 16;
+    VkResult r = *e ? vkEnumeratePhysicalDevices(inst, &n, all) : VK_ERROR_INITIALIZATION_FAILED;
+    long want = *e ? strtol(e, NULL, 10) : -1;
+    if (r >= 0 && want >= 0 && want < (long)n) {
+        static int told;
+        if (!told++) {
+            VkPhysicalDeviceProperties p;
+            vkGetPhysicalDeviceProperties(all[want], &p);
+            rt_log("vk guest: gpu_index %ld: the game is given %s alone", want, p.deviceName);
+        }
+        if (out && *count) out[0] = all[want];
+        r = out && !*count ? VK_INCOMPLETE : VK_SUCCESS;
+        *count = out ? (*count ? 1 : 0) : 1;
+        ret_x(c, (uint64_t)(int64_t)r);
+        return;
+    }
+    if (*e && r >= 0) {
+        static int told;
+        if (!told++) rt_log("vk guest: gpu_index %s names no device (%u found); the game picks among them all", e, n);
+    }
+    ret_x(c, (uint64_t)(int64_t)vkEnumeratePhysicalDevices(inst, count, out));
+}
+HOST_OVERRIDE("vkEnumeratePhysicalDevices", ov_enumerate_physical_devices);
 FWD(vkGetPhysicalDeviceFeatures, -1)
 FWD(vkGetPhysicalDeviceMemoryProperties, -1)
 FWD(vkGetPhysicalDeviceProperties, -1)

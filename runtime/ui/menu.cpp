@@ -520,7 +520,8 @@ enum { MAX_GPUS = 8 };
 static char g_gpu_names[MAX_GPUS][VK_MAX_PHYSICAL_DEVICE_NAME_SIZE];
 static int g_gpu_n = -1;   // -1: not listed yet
 
-// The Vulkan devices in vkEnumeratePhysicalDevices order, which GALAXY_GPU_INDEX counts in (vk_device.c pick_device).
+// The Vulkan devices in vkEnumeratePhysicalDevices order, which GALAXY_GPU_INDEX counts in (vk_guest.c
+// ov_enumerate_physical_devices).
 static void list_gpus(VkInstance inst) {
     if (g_gpu_n >= 0) return;
     if (!inst) {   // Metal: the one system GPU, so the row offers only Auto
