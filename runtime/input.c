@@ -428,6 +428,28 @@ static int mouse_direct_mode(void) {
     return on;
 }
 
+// Galaxy's Wii pointer reads the six-axis sensor. Once the game has started it (input_motion_start) and no gamepad
+// gyro feeds the fusion, the captured mouse turns the controller instead: right is a turn to the right (about z, out of
+// the face), down a tilt of the top edge down (about x), with the controller lying face up. Fed on every poll, so the
+// sensor never reads stale while the mouse is still. Returns 1 when the mouse went to the pointer. Under `lock`.
+static int mouse_pointer(uint64_t now) {
+    static uint64_t last;
+    if (!motion_thread || (pad && sensor_ok) || !ikb_captured() || !input_motion_enabled()) {
+        last = 0;
+        return 0;
+    }
+    int32_t dx, dy;
+    ikb_mouse_take(&dx, &dy);
+    double dt = last && now > last ? (double)(now - last) / 1e9 : 0.004;
+    if (dt < 0.001) dt = 0.001;   // two polls in one frame: the counts still turn the controller by the same angle
+    last = now;
+    // Radians per raw count at sensitivity 1: about 1000 counts sweep the pointer across the screen.
+    double k = mouse_sens_get() * 0.0006 / dt;
+    const double gyro[3] = {-dy * k, 0, -dx * k};
+    motion_feed_mouse(motion_global(), gyro, now);
+    return 1;
+}
+
 // The mouse camera as a right-stick sample, held for the whole presented frame. Under `lock`.
 static void mouse_camera(int32_t out[2]) {
     static uint64_t frame = ~0ull, t0;
@@ -436,6 +458,7 @@ static void mouse_camera(int32_t out[2]) {
     uint64_t now = plat_now_ns();
     int32_t dx, dy;
     uint64_t current_frame = __atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED);
+    if (mouse_pointer(now)) { out[0] = out[1] = 0; return; }
     if (mouse_direct_frame != ~0ull && current_frame - mouse_direct_frame <= 2 && ikb_captured()) {
         // The native orbit consumes raw motion itself. Do not also turn it into stick input.
         held[0] = held[1] = 0;

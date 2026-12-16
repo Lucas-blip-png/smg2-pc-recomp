@@ -339,9 +339,31 @@ static int calib_sample(MotionFusion *m, const double g[3], double *spread) {
     return 1;
 }
 
+static void feed(MotionFusion *m, const double acc[3], const double gyro_raw[3], uint64_t now, int calib_on, int auto_on,
+                 const double shown[3]);
+
 void motion_feed(MotionFusion *m, const double acc[3], const double gyro_raw[3], uint64_t now) {
     // Read before the lock: a settings change takes cfg.c's lock.
-    const int calib_on = motion_calibration_enabled(), auto_on = motion_auto_bias_enabled();
+    feed(m, acc, gyro_raw, now, motion_calibration_enabled(), motion_auto_bias_enabled(), acc);
+}
+
+// The mouse as the gyro: no bias and no drift estimate (a mouse moved at an even speed looks like a controller at rest
+// with a steady drift, which the estimate would learn and take off again), and an accelerometer that reads the fusion's
+// own down, so the gravity pull adds no turn and the controller stays where the mouse left it. The state still reports
+// the acceleration of a controller lying face up: Galaxy's pointer splits the aim into pitch and yaw by the reported
+// down, and a down that turns with the mouse cancels the pitch and turns it into yaw.
+void motion_feed_mouse(MotionFusion *m, const double gyro[3], uint64_t now) {
+    static const double face_up[3] = {0, 0, -1};
+    double acc[3] = {0, 0, -1};   // the first sample starts face up
+    plat_mutex_lock(&m->lock);
+    if (!m->restart)
+        for (int j = 0; j < 3; j++) acc[j] = -m->R[2][j];
+    plat_mutex_unlock(&m->lock);
+    feed(m, acc, gyro, now, 0, 0, face_up);
+}
+
+static void feed(MotionFusion *m, const double acc[3], const double gyro_raw[3], uint64_t now, int calib_on, int auto_on,
+                 const double shown[3]) {
     double saved[3] = {0, 0, 0}, spread = 0, drift[3] = {0, 0, 0};
     char saved_pad[sizeof m->calib_pad] = "";
     int ended = 0, timed_out = 0, samples = 0, settled = 0;
@@ -393,7 +415,7 @@ void motion_feed(MotionFusion *m, const double acc[3], const double gyro_raw[3],
     for (int i = 0; i < 3; i++) {
         double rps = gyro[i] / (2 * M_PI);
         m->angle[i] += rps * dt;
-        s->acc[i] = (float)acc[i];
+        s->acc[i] = (float)shown[i];
         s->gyro[i] = (float)rps;
         s->angle[i] = (float)m->angle[i];
         for (int j = 0; j < 3; j++) s->dir[i * 3 + j] = (float)m->R[j][i];   // direction i = controller axis i in the reference frame
