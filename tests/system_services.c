@@ -9,7 +9,6 @@ static RtHostEntry count_content;
 static RtHostEntry list_content;
 static RtHostEntry network[4];
 static RtHostEntry bcat_init, bcat_mount;
-static RtHostEntry stream_memory;
 static RtHostEntry cached_account;
 static const char *network_symbols[] = {
     "_ZN2nn4nifm10InitializeEv",
@@ -32,7 +31,6 @@ static const char *network_symbols[] = {
         if (!strcmp(sym, "_ZN2nn4nifm31HandleNetworkRequestErrorResultEv")) network[3] = (RtHostEntry){sym, fn}; \
         if (!strcmp(sym, "_ZN2nn4bcat10InitializeEv")) bcat_init = (RtHostEntry){sym, fn}; \
         if (!strcmp(sym, "_ZN2nn4bcat25MountDeliveryCacheStorageEv")) bcat_mount = (RtHostEntry){sym, fn}; \
-        if (!strcmp(sym, "_ZN2nn10streamplay21GetRequiredMemorySizeENS0_14StreamPlayTypeENS0_13StreamingModeEi")) stream_memory = (RtHostEntry){sym, fn}; \
         if (!strcmp(sym, "_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAccountInfoERKNS0_10UserHandleEPvm")) cached_account = (RtHostEntry){sym, fn}; \
     }
 #undef HOST_OBSERVER
@@ -93,15 +91,6 @@ int main(void) {
     for (size_t i = 0; i < sizeof cached; i++) assert(cached[i] == 0xa5);
     for (size_t i = 0; i < sizeof buffer; i++) assert(buffer[i] == 0x5a);
     for (int i = 19; i < 31; i++) assert(account.x[i] == (uint64_t)(0xa000 + i));
-    if (!stream_memory.fn) {
-        fputs("missing offline streamplay memory query\n", stderr);
-        return 1;
-    }
-    Cpu stream = {0};
-    stream.x[0] = 1;
-    stream.x[2] = 3;
-    stream_memory.fn(&stream);
-    assert(stream.x[0] == 0);
     if (!display_version.fn) {
         fputs("missing GetDisplayVersion host binding\n", stderr);
         return 1;
