@@ -167,11 +167,14 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         and release tooling leave with the installer item.
   - [x] Rename the `DKB_` prefix (settings, environment, tests, docs, scripts) to `GALAXY_` (#40: 140 files, 1584 lines;
         the history docs and tools/vendor keep theirs).
-  - [ ] `--probe-services` for Galaxy. It is still Bananza's: 215 failures, then a fatal for nvnBootstrapLoader. 34
-        overrides match no relocation of Galaxy's modules (16 oe/prepo/time/pl in ov_system.c, 9 hid in ov_input.c,
-        6 hardware Opus in ov_media.c, nfp GetState, swkbd ShowKeyboard, nv SetGraphicsDevtoolsAllocator; the loader
-        binds overrides only through relocations, so they never run) and about 40 probe calls test them. Remove both
-        together, with the probe's Galaxy cases (languages, operation mode, controllers, nfp, vi crop).
+  - [ ] `--probe-services` for Galaxy. It is still Bananza's: 215 failures, then a fatal for nvnBootstrapLoader.
+        Its own binding check (a scan of the bound host-function addresses) reports 34 of its overrides as matching
+        no relocation, but none of the 34 is imported, all are exported by sdk, and `--probe-loader` counts them as
+        used: sdk's relocations against its own symbols (function-pointer tables) take overrides too, so they may
+        run. `--probe-loader` lists 49 overrides no relocation takes (13 nn::fs save, cache and add-on content, 11
+        nn::vi HDR/VRR and nv::InitCheck, 9 hid six-axis/touch/Jcms, 15 oe/nifm/bcat/streamplay/aoc/account, and
+        _longjmp). Check each against the loader before removing it, then give the probe Galaxy's own cases
+        (languages, operation mode, controllers, nfp, the vi crop).
   - [ ] Rewrite what still says Bananza or DKB in comments and docs. Done (15/12): the leftover DKB files, hashes and
         default build paths (#41), the installer module and release key (#42), testing.md (#43), the NVN-era docs
         and requirements.md (#44), architecture.md (#45), F1 > Controls' button texts in four languages (#46) and
