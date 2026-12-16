@@ -5,7 +5,7 @@
    python\pythonw.exe -m installer.gui with this exe's folder as the working directory and passes its own arguments on.
    That is all the TotK build does.
 
-   Built with -DGALAXY_LAUNCHER (Bananza, tools/make_release.py build_launcher), anywhere else it is the launcher, the one
+   Built with -DGALAXY_LAUNCHER (Galaxy, tools/make_release.py build_launcher), anywhere else it is the launcher, the one
    file a player downloads (Galaxy-Launcher.exe on the release page). It keeps everything in Galaxy-Recomp beside itself
    (installer/update.py describes each file) and starts versions\<current.txt>\python\pythonw.exe -m installer.gui
    --launcher <this exe> --base <Galaxy-Recomp> and its own arguments; when that folder lacks its Python (an antivirus
@@ -22,7 +22,7 @@
    GALAXY_LAUNCHER_LOG set shows no window: every message goes to that file and every question is answered yes.
    Build (tools/make_release.py build_launcher): llvm/bin/llvm-windres -I runtime -O coff launcher.rc -o launcher_rc.o,
    then llvm/bin/clang -O2 -mwindows -municode -Wl,--dependent-load-flag=0x800 launcher.c launcher_rc.o -o
-   TotK-Setup.exe, and for Bananza clang ... -DGALAXY_LAUNCHER launcher.c manifest.c fetch.c launcher_rc.o -lwinhttp
+   TotK-Setup.exe, and for Galaxy clang ... -DGALAXY_LAUNCHER launcher.c manifest.c fetch.c launcher_rc.o -lwinhttp
    -lbcrypt -lcomctl32 -o Galaxy-Setup.exe. The flag (LOAD_LIBRARY_SEARCH_SYSTEM32) makes Windows load winhttp.dll and
    bcrypt.dll, which are not KnownDLLs, from System32 only, never from the folder the exe was downloaded to. */
 #ifndef UNICODE

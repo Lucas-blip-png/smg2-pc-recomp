@@ -568,7 +568,7 @@ def preflight(layout, options, dest, temp, rep):
                 pipeline=pipeline, romfs_data_format=romfs_data_format)
 
 
-class BananzaContext(Context):
+class GalaxyContext(Context):
     patch_key = None   # set by Lift.key: the fingerprint of the mods' code patches (installer/exefs_patch.py), None without
 
     def save(self):
@@ -1357,7 +1357,7 @@ def main(options):
         log.parent.mkdir(parents=True, exist_ok=True)
         rep.log_file = log.open('a', encoding='utf-8', buffering=1)
         rep.log_path = log
-        ctx = BananzaContext(layout, dest, temp, rep, options, state=info['old'], verify=options.verify)
+        ctx = GalaxyContext(layout, dest, temp, rep, options, state=info['old'], verify=options.verify)
         ctx.info = info
         ctx.state.update(game=info['game'], destination=str(dest), sources=info['sources'])
         ctx.state['build_tools'] = {'toolchain': str(layout.llvm), 'deps': str(layout.deps) if layout.deps else None,

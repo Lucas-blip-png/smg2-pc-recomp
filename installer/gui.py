@@ -180,9 +180,9 @@ class App:
         self.bound = []                  # (widget, option, id, params) retranslated on a language switch
         self.vars = {n: tk.StringVar() for n in ('exefs', 'romfs', 'package', 'dest')}
         self.vars['lang'] = tk.StringVar()
-        self.renhdrum_var = tk.BooleanVar(value=True)   # Bananza: RenHDrum wanted (the default)
+        self.renhdrum_var = tk.BooleanVar(value=True)   # Galaxy: RenHDrum wanted (the default)
         self.renhdrum_touched = False                # ticked or cleared here: the install's record no longer sets it
-        self.in_place_var = tk.BooleanVar(value=False)   # Bananza: read the RomFS folder in place, no packed copy
+        self.in_place_var = tk.BooleanVar(value=False)   # Galaxy: read the RomFS folder in place, no packed copy
         self.in_place_touched = False                    # ticked or cleared here: the install's record no longer sets it
         self.lang_code = default_game_language(ui_lang)
         self.screen = None
@@ -741,7 +741,7 @@ class App:
             return
         self.root.destroy()
 
-    # ---- amiibo files (Bananza) ----------------------------------------------------------------------------------
+    # ---- amiibo files (Galaxy) ----------------------------------------------------------------------------------
 
     def amiibo_row(self, parent, dest):
         """A row for the player's own amiibo tag files (installer/amiibo.py): how many the game folder holds, and
@@ -1047,7 +1047,7 @@ class App:
             self.uninstall_button.pack_forget()
 
     def build_folder(self):
-        """The kept work folder of the Bananza install just made, or None when there is none."""
+        """The kept work folder of the Galaxy install just made, or None when there is none."""
         if not self.model.dest:
             return None
         try:

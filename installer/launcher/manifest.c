@@ -1,4 +1,4 @@
-/* galaxy-release.txt for the Bananza launcher's first install (manifest.h). MIT (LICENSE-MIT), as launcher.c.
+/* galaxy-release.txt for the Galaxy launcher's first install (manifest.h). MIT (LICENSE-MIT), as launcher.c.
 
    The format and the reference reader are installer/update.py parse_manifest; this reader accepts exactly what that one
    accepts, so a manifest the window would refuse never reaches a download here (tests/installer_update_test.py

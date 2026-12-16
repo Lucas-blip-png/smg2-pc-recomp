@@ -8,7 +8,7 @@ when the next step runs. `always` steps (check, cleanup) run every time.
 
 Update mode is the same rule with a newer release: the extraction's key depends only on the expected hashes, so a
 release that changes the lifter or the runtime keeps romfs/ and exefs/ and rebuilds from lift on. Before keeping the
-output of a step recorded by another release (or with --verify), the check step calls Step.verify. For Bananza's Data
+output of a step recorded by another release (or with --verify), the check step calls Step.verify. For Galaxy's Data
 step, an ordinary update can reuse a current installed RomFS checkpoint: packed mode checks the installed image's size
 and mtime, the index SHA-256, and the format/count metadata; in-place mode checks the saved index and the type and size
 of each indexed source file. This deliberately does not re-read the original packed dump at its recorded path (even

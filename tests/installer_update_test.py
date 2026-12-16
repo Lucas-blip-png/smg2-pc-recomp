@@ -836,9 +836,9 @@ class WindowLogicTest(unittest.TestCase):
 
     def test_settings_round_trip_and_opt_out(self):
         self.assertEqual(self.g.Settings.load(self.base), self.g.Settings())   # nothing saved: check at start
-        self.g.Settings(dest='D:\\Игры\\DKB Bananza', check_updates=False).save(self.base)
+        self.g.Settings(dest='D:\\Игры\\Galaxy Recomp', check_updates=False).save(self.base)
         loaded = self.g.Settings.load(self.base)
-        self.assertEqual((loaded.dest, loaded.check_updates), ('D:\\Игры\\DKB Bananza', False))
+        self.assertEqual((loaded.dest, loaded.check_updates), ('D:\\Игры\\Galaxy Recomp', False))
         (self.base / self.g.SETTINGS).write_text('{broken', encoding='utf-8')
         self.assertEqual(self.g.Settings.load(self.base), self.g.Settings())
         (self.base / self.g.SETTINGS).write_text('{"dest": 5, "check_updates": "no"}', encoding='utf-8')
