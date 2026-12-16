@@ -876,14 +876,14 @@ class WindowLogicTest(unittest.TestCase):
     def test_verify_inputs_are_the_check_steps_key(self):
         """install_state counts exactly the steps whose keys the runner puts into dkb_verify's key: those after which
         the runner runs the check again."""
-        from installer import bananza
+        from installer import galaxy
 
         class Seen(dict):
             def __getitem__(self, name):
                 self.setdefault('seen', set()).add(name)
                 return name
         keys = Seen()
-        bananza.Prepare().key(type('Ctx', (), {'keys': keys, 'state': {'lang': 'en-US'}})())
+        galaxy.Prepare().key(type('Ctx', (), {'keys': keys, 'state': {'lang': 'en-US'}})())
         self.assertEqual(dict.get(keys, 'seen'), set(self.g.VERIFY_INPUTS))
 
     def test_update_line(self):

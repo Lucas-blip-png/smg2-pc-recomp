@@ -6,7 +6,7 @@
 The folder holds every runtime source, the lifter and the CLI installer, but no game data and no
 binaries: the player already has the system packages, and setup.sh / setup.command (README-SETUP.txt) check them, create a
 Python environment and run `python -m installer`, which builds everything on their machine. The folder is
-the Windows one of tools/make_release.py --game dkb minus the toolchain and the launcher, so this script reuses its source
+the Windows one of tools/make_release.py --game galaxy minus the toolchain and the launcher, so this script reuses its source
 copy, its version string and its check_content pass. Needs only Python 3.12+ and git.
 """
 import argparse
@@ -82,7 +82,7 @@ def main():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
-    mr.GAME = 'dkb'
+    mr.GAME = 'galaxy'
     mr.build_sources(out)   # recomp/, tools/, data/, installer/, galaxy.ini.example, notices, VERSION
     mr.runtime_sources(out)   # every runtime source, headers and galaxy.ico
     for f in EXTRA_TOOLS:

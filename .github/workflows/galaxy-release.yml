@@ -31,7 +31,7 @@ jobs:
           python-version: "3.14"
       - uses: astral-sh/setup-uv@v5   # make_release.py installs the installer's wheels with uv
       - run: python tools/check_content.py
-      - run: python tools/make_release.py --game dkb --zip   # also runs check_content over the folder
+      - run: python tools/make_release.py --game galaxy --zip   # also runs check_content over the folder
       - uses: actions/upload-artifact@v4
         with:
           name: Galaxy-Setup-windows
@@ -123,7 +123,7 @@ jobs:
         run: python tools/make_release_linux.py --fetch-toolchain --out build/ci-toolchain
       - name: Build the self-contained AppImage in the pinned container (as in galaxy-linux.yml)
         run: |
-          python tools/make_release_linux.py --game dkb --stub             --out build/release/Galaxy-Setup-linux             --appimage "build/release/Galaxy-Setup-$(cat VERSION)+$(git rev-parse --short HEAD)-x86_64.AppImage"             --ci-container
+          python tools/make_release_linux.py --game galaxy --stub             --out build/release/Galaxy-Setup-linux             --appimage "build/release/Galaxy-Setup-$(cat VERSION)+$(git rev-parse --short HEAD)-x86_64.AppImage"             --ci-container
       - name: Smoke-test the AppImage
         env:
           GALAXY_SETUP_HOME: ${{ runner.temp }}/dkb-setup

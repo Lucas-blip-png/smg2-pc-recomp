@@ -2,7 +2,7 @@
 
     .venv-py314\\Scripts\\python tools\\make_release.py [--out build/release/Galaxy-Setup] [--zip]
 
-Needs generated/smg2v131 (--game dkb, the only game, is the default): --out defaults to
+Needs generated/smg2v131 (--game galaxy, the only game, is the default): --out defaults to
 build/release/Galaxy-Setup and a bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it
 Galaxy-Launcher.exe and galaxy-release.txt, the manifest the launcher updates from (write_launcher_release). The folder
 carries every runtime source instead of libgalaxyrt.a and has no hactool.
@@ -105,10 +105,10 @@ TOOLS_FILES = ['build_game.py', 'check_content.py', 'hostmem.py', 'romfs_index.p
 TOOLS_DIRS = ['data']   # data/: expected hashes
 RUNTIME_SUFFIXES = {'.h', '.inc', '.ico'}   # .ico: the installer window icon
 
-# Bananza builds the whole runtime from source at install time (installer/bananza.py, build_game.py --full-build), so
+# Bananza builds the whole runtime from source at install time (installer/galaxy.py, build_game.py --full-build), so
 # the folder carries every runtime source instead of libgalaxyrt.a.
-GAME = 'dkb'
-GAMES = {'dkb': dict(lifted=('smg2v131',), name='Galaxy-Setup')}
+GAME = 'galaxy'
+GAMES = {'galaxy': dict(lifted=('smg2v131',), name='Galaxy-Setup')}
 GALAXY_TOOLS_FILES = ['dkb_pack_romfs.py']
 
 PROBES = ['--probe-kernel', '--probe-vkexec', '--probe-nvn-tex', '--probe-shader']
@@ -641,7 +641,7 @@ def write_zip(out, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--game', choices=sorted(GAMES), default='dkb',
+    ap.add_argument('--game', choices=sorted(GAMES), default='galaxy',
                     help='dkb: generated/smg2v131, Galaxy-Setup.exe, runtime built from source at install')
     ap.add_argument('--out', type=Path, help='release folder (replaced); default build/release/Galaxy-Setup')
     ap.add_argument('--zip', type=Path, nargs='?', const=True,

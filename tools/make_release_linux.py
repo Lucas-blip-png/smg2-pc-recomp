@@ -50,9 +50,9 @@ WORK = mr.WORK
 CHECK = MAIN_ROOT / 'build' / 'release-linux-check'
 
 # mr.GAMES (tools/make_release.py) has the lifted version and the name of the game.
-GAMES = {'dkb': dict(icon='dkb', title='Galaxy Recomp Setup',
+GAMES = {'galaxy': dict(icon='dkb', title='Galaxy Recomp Setup',
                      comment='Builds Donkey Kong Bananza for this PC from your own dump')}
-GAME = 'dkb'
+GAME = 'galaxy'
 STUB = False
 STUB_GEN = None
 
@@ -602,8 +602,8 @@ def prove(out):
     version = mr.lifted_version()
     gen = MAIN_ROOT / 'generated' / version
     ext = MAIN_ROOT / 'build' / 'extracted' / version
-    chk = CHECK / 'game-dkb'
-    exe = chk / 'dkb'
+    chk = CHECK / 'game-galaxy'
+    exe = chk / 'galaxy'
     env = dict(os.environ, PATH=os.pathsep.join([str(out / 'llvm' / 'bin'), str(out / 'bin'), '/usr/bin', '/bin']))
     t0 = time.time()
     args = [out / 'python' / 'bin' / 'python3', out / 'tools' / 'build_game.py', '--toolchain', out / 'llvm',
@@ -634,7 +634,7 @@ def prove(out):
 def main():
     global GAME, STUB, STUB_GEN
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--game', choices=('dkb',), default='dkb',
+    ap.add_argument('--game', choices=('galaxy',), default='galaxy',
                     help='dkb (the only game): generated/smg2v131, the Galaxy installer, Galaxy-Setup and no hactool')
     ap.add_argument('--out', type=Path, required=True, help='release folder (replaced)')
     ap.add_argument('--appimage', type=Path, help='also pack the folder as this AppImage')

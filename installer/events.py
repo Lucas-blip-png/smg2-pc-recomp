@@ -23,7 +23,7 @@ from pathlib import Path
 
 CATALOG = Path(__file__).resolve().parent / 'text' / 'en.json'
 PROGRESS_EVERY = 0.5   # seconds between two progress events of one phase
-# Errors that mean the player's copy is not a Super Mario Galaxy 2 1.3.1 dump the setup can read (installer/bananza.py
+# Errors that mean the player's copy is not a Super Mario Galaxy 2 1.3.1 dump the setup can read (installer/galaxy.py
 # preflight); LauncherReporter reports them as `wrong-input game`.
 COPY_ERRORS = ('dkb.exefs_invalid', 'dkb.romfs_empty', 'dkb.romfs_incomplete', 'dkb.pack_invalid',
                'dkb.need_folders')

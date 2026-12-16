@@ -68,8 +68,8 @@ into the installer. `--toolchain`, `--deps`, `--ninja` and `--dll-dir` override 
 the installer checks this checkout's existing toolchain layout. It never installs tools globally.
 
 ```
-python -m installer --game bananza --nup "<dump>/game.nup" --dest "<install folder>" --package "<tools>" --jobs 6
-python -m installer --game bananza --exefs "<dump>/base/exefs" --romfs "<dump>/base/romfs" --dest "<install folder>" --package "<tools>" --jobs 6
+python -m installer --game galaxy --nup "<dump>/game.nup" --dest "<install folder>" --package "<tools>" --jobs 6
+python -m installer --game galaxy --exefs "<dump>/base/exefs" --romfs "<dump>/base/romfs" --dest "<install folder>" --package "<tools>" --jobs 6
 ```
 
 `--romfs-in-place` (the window's "Use the RomFS where it is") skips the 9 GB packed copy: the install gets only
@@ -144,7 +144,7 @@ setups from writing the same destination or workspace and are released after pro
 Cancellation stops the installer's child process tree, leaves completed steps recorded atomically, and never deletes
 source files, saves or other user settings. Partial files are not recorded as completed steps.
 
-Resume with the same command, or `python -m installer --game bananza --dest "<install folder>"`. Recorded source and
+Resume with the same command, or `python -m installer --game galaxy --dest "<install folder>"`. Recorded source and
 tool paths are reused, and intact completed steps are skipped. With no source reselection, an ordinary rerun or update
 can reuse the installed packed RomFS checkpoint while its image size and mtime, index SHA-256, format fingerprint and
 file-count checks remain current. The original dump is not re-read at its recorded path, so replacing that dump in
@@ -175,8 +175,8 @@ left by an older uninstaller without that record, install in an empty folder and
 CLI exit codes and JSON events are the same as below. Lightweight checks, with no game files:
 
 ```
-python tests/installer_bananza_test.py
-python -m installer.gui --game bananza --selftest
+python tests/installer_galaxy_test.py
+python -m installer.gui --game galaxy --selftest
 ```
 
 A full generation/build and a title-screen run from the finished folder are separate end-to-end checks. Synthetic
@@ -285,7 +285,7 @@ the next check offers the newer version again, unpacked already.
 writes nothing to the registry, the Start menu or AppData; the GPU driver's own shader cache stays in the driver's
 folder.
 
-**Publishing.** `tools/make_release.py --game dkb --zip` writes `Galaxy-Launcher.exe` and `galaxy-release.txt` beside the
+**Publishing.** `tools/make_release.py --game galaxy --zip` writes `Galaxy-Launcher.exe` and `galaxy-release.txt` beside the
 zip (`write_launcher_release`). The manifest is plain text, so the C launcher reads it without a JSON parser:
 
 ```
@@ -441,7 +441,7 @@ LICENSE, LICENSE-MIT  the project's terms (GPL-3.0-or-later; MIT for the files t
 galaxy.ini.example, VERSION  the default ini; the release string (the repository's VERSION plus the commit)
 ```
 
-`make_release.py --game dkb` makes the Bananza folder (`Galaxy-Setup-<version>-windows.zip` with `--zip`) from the
+`make_release.py --game galaxy` makes the Bananza folder (`Galaxy-Setup-<version>-windows.zip` with `--zip`) from the
 same layout, with these differences: the launcher is `Galaxy-Setup.exe` (its two messages are the `dkb.launcher.*` ids);
 `runtime/` holds every runtime source instead of `libgalaxyrt.a`, because the installer compiles the whole runtime at
 install time; `bin/` has no `hactool.exe` (Bananza reads plain ExeFS and RomFS folders or a `.nup`); `tools/` adds
@@ -460,7 +460,7 @@ at install); the lifted tree is `dkb100` instead of `v121`/`v143`.
 ## Linux release
 
 TotK only. The AppImage described here is TotK's (`--game totk`); Bananza has the source packages below and the
-self-contained image built with `--game dkb` (see above).
+self-contained image built with `--game galaxy` (see above).
 
 ### Bananza Linux and macOS packages
 
@@ -476,7 +476,7 @@ The flow: unzip (the executable bit is kept), run `./setup.sh --check` to list w
 Opus, zstd, Vulkan headers, spirv-tools, .NET 10 SDK, uv, Git; Linux 6.7 or later, or macOS 14.4 or later on
 arm64) with the apt, dnf, pacman or brew command that installs it, then `./setup.sh --exefs DIR --romfs DIR --dest DIR`.
 Without `--check` the script creates `.venv` with uv (Python 3.12), installs `tools/requirements-installer.txt` and runs
-`python -m installer --game bananza` with the same arguments. It never uses sudo. The CI jobs run `--check` and
+`python -m installer --game galaxy` with the same arguments. It never uses sudo. The CI jobs run `--check` and
 `python -m installer --help` inside the assembled folder; they never see game files. The folder has no `python/`, so the
 installer runs in its repository mode: system clang, ninja and libraries, temp folder `build/install-temp`. Status: on
 Linux the build from source is verified on AMD and NVIDIA; macOS boots to the mode select without the destructible
@@ -499,7 +499,7 @@ Desktop Mode. Building the release also needs `make` and `pkg-config`. The bundl
 Xft against the sniper sysroot so Russian text uses system TrueType fonts. The setup builds the game into the folder they pick, as on Windows, and the game is `dkb` there with
 `libSDL3.so.0` beside it. The folder inside the AppImage:
 
-The same script with `--game dkb` builds the Bananza folder (`Galaxy-Setup-x86_64.AppImage`): the same `python/`, `llvm/`
+The same script with `--game galaxy` builds the Bananza folder (`Galaxy-Setup-x86_64.AppImage`): the same `python/`, `llvm/`
 and sysroot, no hactool, `runtime/libgalaxyrt.a` built from `generated/dkb100`, and the Bananza installer, which links that
 library instead of compiling `runtime/` from source. It needs a lifted game (or `--stub`, which builds the library
 against `tools/ci/stub/smg2v131`) and .NET 10 at pack time. The release workflow (`.github/workflows/galaxy-release.yml`)

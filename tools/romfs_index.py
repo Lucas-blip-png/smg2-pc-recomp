@@ -11,7 +11,7 @@ writes it, and <romfs>/romfs.bin, whose size must match. Output, both in the bui
                       the UTF-8 bytes of the path, which is the order strcmp sees
     romfs_config.h    ROMFS_IMAGE_SIZE, ROMFS_IMAGE_SHA256, ROMFS_INDEX_SHA256, ROMFS_FILE_COUNT
 
-A manifest with "loose" (the setup's "use the RomFS where it is", installer/bananza.py Data.in_place) has no romfs.bin:
+A manifest with "loose" (the setup's "use the RomFS where it is", installer/galaxy.py Data.in_place) has no romfs.bin:
 its offsets are where the files would sit in a packed image, and the runtime reads each file from that folder
 (romfs_dir, runtime/romfs.c). open_image gives the setup's RomFS tools one way to read either kind.
 

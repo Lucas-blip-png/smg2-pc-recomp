@@ -365,7 +365,7 @@ def write_junit(path, results, tests):
     by = {t['name']: t for t in tests}
     counts = {s: sum(r['status'] == s for r in results.values()) for s in ('FAIL', 'TIMEOUT', 'SKIP')}
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             f'<testsuite name="dkb" tests="{len(results)}" failures="{counts["FAIL"]}" errors="{counts["TIMEOUT"]}" '
+             f'<testsuite name="galaxy" tests="{len(results)}" failures="{counts["FAIL"]}" errors="{counts["TIMEOUT"]}" '
              f'skipped="{counts["SKIP"]}">']
     for name, r in results.items():
         t = by[name]

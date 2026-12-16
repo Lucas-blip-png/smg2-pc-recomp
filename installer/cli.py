@@ -50,10 +50,10 @@ def source_inputs(source):
 
 
 def forget_prepared(argv):
-    """A --prepare run removes RecompLauncher's prepare.done marker (installer/bananza.py PREPARE_DONE) before it reads
+    """A --prepare run removes RecompLauncher's prepare.done marker (installer/galaxy.py PREPARE_DONE) before it reads
     the rest of the command line: a run refused here, by argparse or by Parser.error, must not leave the marker of an
     older build, or the launcher counts the game as set up and Play starts that build. --dest is read by hand because
-    the full parse can be what fails; like argparse, the last one counts. bananza.main removes the marker again and
+    the full parse can be what fails; like argparse, the last one counts. galaxy.main removes the marker again and
     reports it when that fails."""
     dest = None
     for i, arg in enumerate(argv):
@@ -62,7 +62,7 @@ def forget_prepared(argv):
         elif arg.startswith('--dest='):
             dest = arg[len('--dest='):]
     if dest:
-        from .bananza import PREPARE_DONE
+        from .galaxy import PREPARE_DONE
         try:
             (Path(dest) / PREPARE_DONE).unlink(missing_ok=True)
         except OSError:
@@ -123,13 +123,13 @@ def main(argv=None):
     if args.delete_saves and not args.uninstall:
         ap.error('--delete-saves needs --uninstall')
     if args.add_mod:
-        from .bananza import add_mod_main
+        from .galaxy import add_mod_main
         return add_mod_main(args)
     if args.uninstall:
-        from .bananza import uninstall_main
+        from .galaxy import uninstall_main
         return uninstall_main(args)
     if args.clean:
-        from .bananza import clean_main
+        from .galaxy import clean_main
         return clean_main(args)
 
     # Only for a person at a terminal: the window checks by itself, and its CLI subprocess and the tests are not a tty.
@@ -138,5 +138,5 @@ def main(argv=None):
         if found:
             Reporter().warning('warn.update_available', tag=found[0], url=found[1])
 
-    from .bananza import main as bananza_main
+    from .galaxy import main as bananza_main
     return bananza_main(args)

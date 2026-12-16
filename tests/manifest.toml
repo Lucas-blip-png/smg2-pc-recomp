@@ -48,10 +48,10 @@ area = "installer"
 cmd = ["{python}", "tests/installer_test.py"]
 
 [[test]]
-name = "installer-bananza"
+name = "installer-galaxy"
 tier = 0
 area = "installer"
-cmd = ["{python}", "tests/installer_bananza_test.py"]
+cmd = ["{python}", "tests/installer_galaxy_test.py"]
 
 [[test]]
 name = "installer-exefs-patch"

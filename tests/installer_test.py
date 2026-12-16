@@ -414,7 +414,7 @@ class SourceTest(unittest.TestCase):
             (Path(d) / 'exefs').mkdir()
             (Path(d) / 'romfs').mkdir()
             args = [a.replace('{input:game}', d).replace('{install}', d) for a in profile['prepare']['args']]
-            with patch('installer.bananza.main', return_value=0) as setup:
+            with patch('installer.galaxy.main', return_value=0) as setup:
                 self.assertEqual(cli_main(args), 0)
             options = setup.call_args.args[0]
             self.assertTrue(options.prepare)
@@ -423,8 +423,8 @@ class SourceTest(unittest.TestCase):
 
     def test_launcher_profile_rebuilds_from_the_kept_install(self):
         # prepare.keeps_copy: the copy is one argument (left out without it), the build folder is the first
-        # folders.game, and prepare.done is the marker a --prepare run writes last (installer/bananza.py PREPARE_DONE).
-        from installer.bananza import PREPARE_DONE
+        # folders.game, and prepare.done is the marker a --prepare run writes last (installer/galaxy.py PREPARE_DONE).
+        from installer.galaxy import PREPARE_DONE
         profile = json.loads((ROOT / 'tools/release/recomplauncher.json').read_text(encoding='utf-8'))
         prepare = profile['prepare']
         self.assertTrue(prepare['keeps_copy'])
@@ -436,7 +436,7 @@ class SourceTest(unittest.TestCase):
         # prepare.keeps_copy: the launcher leaves --source={input:game} out. Nothing but --prepare and --dest, on a
         # folder a stopped first build left without its state: still the setup, which then asks for the copy.
         with tempfile.TemporaryDirectory() as d:
-            with patch('installer.bananza.main', return_value=1) as setup:
+            with patch('installer.galaxy.main', return_value=1) as setup:
                 self.assertEqual(cli_main(['--prepare', '--dest', str(Path(d) / 'game')]), 1)
             setup.assert_called_once()
 
@@ -459,7 +459,7 @@ class SourceTest(unittest.TestCase):
     def test_a_refused_launcher_command_line_removes_the_done_marker(self):
         # A finished older build left prepare.done; a --prepare command line refused before the setup starts must not
         # leave it, or the launcher counts the game as set up. Without --prepare it stays.
-        from installer.bananza import PREPARE_DONE
+        from installer.galaxy import PREPARE_DONE
         with tempfile.TemporaryDirectory() as d:
             game = Path(d) / 'game'
             game.mkdir()
@@ -478,7 +478,7 @@ class SourceTest(unittest.TestCase):
         # forget_prepared and the --prepare check read the full names only: an abbreviation argparse took as --dest or
         # --prepare would run the setup with the older build's marker left in place. Refused instead, before anything
         # runs, so the install and its marker stay as the last finished build left them.
-        from installer.bananza import PREPARE_DONE
+        from installer.galaxy import PREPARE_DONE
         with tempfile.TemporaryDirectory() as d:
             game = Path(d) / 'game'
             game.mkdir()
@@ -488,7 +488,7 @@ class SourceTest(unittest.TestCase):
             cases = ((['--prepare', '--des', str(game)], True), (['--prepare', f'--des={game}'], True),
                      (['--prep', '--dest', str(game)], True), (['--prepare', '--dest', str(game), '--verif'], False))
             for args, kept in cases:
-                with self.subTest(args=args), patch('installer.bananza.main', return_value=0) as setup, \
+                with self.subTest(args=args), patch('installer.galaxy.main', return_value=0) as setup, \
                         contextlib.redirect_stdout(io.StringIO()):
                     marker.write_text('old\n', encoding='utf-8')
                     with self.assertRaises(SystemExit) as stop:
@@ -498,7 +498,7 @@ class SourceTest(unittest.TestCase):
                     self.assertEqual(marker.exists(), kept)
             # The full names still work, and a --prepare run removes the marker first
             for args in (['--prepare', '--dest', str(game)], ['--prepare', f'--dest={game}']):
-                with self.subTest(args=args), patch('installer.bananza.main', return_value=0) as setup:
+                with self.subTest(args=args), patch('installer.galaxy.main', return_value=0) as setup:
                     marker.write_text('old\n', encoding='utf-8')
                     self.assertEqual(cli_main(args), 0)
                     setup.assert_called_once()
