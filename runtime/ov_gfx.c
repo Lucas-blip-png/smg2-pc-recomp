@@ -29,8 +29,8 @@ static void set_allocator(Cpu *c, OvNvAllocator *a) {
 // void nv::SetGraphicsAllocator(AllocateFunction, FreeFunction, ReallocateFunction, void *user)
 static void ov_graphics_allocator(Cpu *c) { set_allocator(c, &nv.graphics); }
 
-// void nv::InitializeGraphics(void *memory, size_t size). TotK hands over a work buffer. Donkey Kong Bananza (Switch 2)
-// passes (0, 0) and leaves the driver to its allocator callbacks; nothing on the host reads the buffer, so that is fine.
+// void nv::InitializeGraphics(void *memory, size_t size): the NVIDIA driver's work buffer (Galaxy passes 64 MiB, TotK one too,
+// Bananza passed (0, 0)). The game's Vulkan goes to the host driver, so nothing on the host reads it.
 static void ov_initialize_graphics(Cpu *c) {
     uint64_t mem = arg_x(c, 0), size = arg_x(c, 1);
     if (!mem != !size) rt_fatal("nv::InitializeGraphics: work memory %#llx with size %#llx", (unsigned long long)mem,
