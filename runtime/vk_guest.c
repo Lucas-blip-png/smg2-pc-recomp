@@ -605,7 +605,24 @@ static void real_destroy(void) {
 static int real_create(void) {
     VkSurfaceCapabilitiesKHR caps;
     check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(G.pd, G.surface, &caps), "the window's surface capabilities");
-    if (!caps.currentExtent.width || !caps.currentExtent.height) return 0;   // minimised
+    // A Wayland surface reports currentExtent 0xFFFFFFFF: the swapchain decides its size. Passing that on asks the driver
+    // for a 4-billion-pixel image (VK_ERROR_OUT_OF_DEVICE_MEMORY at the first present, #79), so the window's drawable
+    // size is used then, within the surface's limits, as DKB Recomp's vk_present.c build_swapchain does.
+    VkExtent2D ext = caps.currentExtent;
+    if (ext.width == UINT32_MAX) {
+        int w = 0, h = 0;
+        wsys_client_size(&w, &h);
+        ext.width = w < 0 ? 0 : (uint32_t)w, ext.height = h < 0 ? 0 : (uint32_t)h;
+        if (ext.width) {
+            if (ext.width < caps.minImageExtent.width) ext.width = caps.minImageExtent.width;
+            if (ext.width > caps.maxImageExtent.width) ext.width = caps.maxImageExtent.width;
+        }
+        if (ext.height) {
+            if (ext.height < caps.minImageExtent.height) ext.height = caps.minImageExtent.height;
+            if (ext.height > caps.maxImageExtent.height) ext.height = caps.maxImageExtent.height;
+        }
+    }
+    if (!ext.width || !ext.height) return 0;   // minimised
     VkSurfaceFormatKHR f[64];
     uint32_t nf = 64;
     vkGetPhysicalDeviceSurfaceFormatsKHR(G.pd, G.surface, &nf, f);
@@ -616,7 +633,7 @@ static int real_create(void) {
     if (caps.maxImageCount && count > caps.maxImageCount) count = caps.maxImageCount;
     VkSwapchainCreateInfoKHR ci = {
         .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR, .surface = G.surface, .minImageCount = count,
-        .imageFormat = pick.format, .imageColorSpace = pick.colorSpace, .imageExtent = caps.currentExtent,
+        .imageFormat = pick.format, .imageColorSpace = pick.colorSpace, .imageExtent = ext,
         .imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE, .preTransform = caps.currentTransform,
         .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, .presentMode = VK_PRESENT_MODE_FIFO_KHR, .clipped = VK_TRUE};
@@ -631,7 +648,7 @@ static int real_create(void) {
                                     .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
         check(vkCreateImageView(G.dev, &vi, NULL, &G.real_view[i]), "a window image view");
     }
-    G.real_format = pick.format, G.real_extent = caps.currentExtent;
+    G.real_format = pick.format, G.real_extent = ext;
     rt_log("vk guest: window swapchain %ux%u, %u images, format %d", ci.imageExtent.width, ci.imageExtent.height,
            G.nreal, (int)pick.format);
     return 1;
