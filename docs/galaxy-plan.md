@@ -212,6 +212,13 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Layer crop (#52): nn::vi::SetLayerCrop is honoured. The game keeps a 1920x1080 swapchain and crops it to
       1104x816 (start-up) and 1200x960 (the storybook prologue, Peach's letter); the window showed those scenes in the
       top-left corner over the 3D scene, now scaled to the whole picture as the Switch does. 0 validation errors.
+      Resolution (17/12): Hagi reads its render scale from the RomFS's hagi.config, `Hagi > Nx > Gpu > Console|
+      Handheld > Upscale` (main+0x67520 reads it; main+0x669e8 and main+0x5cd4c0 store it at +0x4f2e80 of the GX
+      object), times the Wii's 640-wide frame: the shipped 3 gives the 1920x1584 EFB and the 1920x1080 picture. A mod
+      replacing hagi.config with 2 renders everything at 2/3 (1280x1056, 1280x720), so the value is live; 6 (what
+      `Oz`, the Switch 2 block, ships) still renders at 3, clamped somewhere not found yet. A mod adding
+      hagi-override.config (which the game also opens) with only that key changed nothing. Open: find the clamp to
+      offer a higher scale; nothing to gain below 3 (the GPU is 5 % busy).
 - [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
       and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Open: running the game on
       a Linux machine (none here; WSL has no distribution).
