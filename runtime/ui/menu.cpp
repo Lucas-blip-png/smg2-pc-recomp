@@ -1622,7 +1622,7 @@ static void perf_full_draw(const MenuTarget *t, float scale) {
     else ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
     ImGui::SetWindowFontScale(0.72f);
     const ImVec4 gpu_c(0.55f, 0.83f, 0.31f, 1), cpu_c(0.18f, 0.59f, 0.80f, 1), ram_c(0.80f, 0.45f, 0.70f, 1),
-        fps_c(0.95f, 0.95f, 0.95f, 1), wait_c(0.93f, 0.76f, 0.33f, 1), pic_c(0.62f, 0.70f, 0.95f, 1);
+        fps_c(0.95f, 0.95f, 0.95f, 1), pic_c(0.62f, 0.70f, 0.95f, 1);
     if (ImGui::BeginTable("##perft", 4, ImGuiTableFlags_SizingFixedFit)) {
         static const UiTextId labels[] = {UI_MENU_OV_GPU, UI_MENU_OV_VRAM, UI_MENU_OV_CPU, UI_MENU_OV_RAM};
         static const PerfCol c0[] = {{UI_MENU_OV_FPS, 888}};
@@ -1678,24 +1678,8 @@ static void perf_full_draw(const MenuTarget *t, float scale) {
         perf_cell(UI_MENU_OV_FMT_MS, s.gpu_ms);
         ImGui::EndTable();
     }
-    // per frame, averaged over the last half second; the labels' column stretches, so the numbers end at the panel's
-    // right edge, and the table still asks for no more than its widest label and number
-    if (g_perf_mode == 2 && ImGui::BeginTable("##perfw", 2, ImGuiTableFlags_SizingFixedFit)) {
-        static const PerfCol c1[] = {{UI_MENU_OV_FMT_MS, 888.88f}, {UI_MENU_OV_PER_FRAME, 888.8f}};
-        ImGui::TableSetupColumn("##w0", ImGuiTableColumnFlags_WidthStretch);
-        perf_column("##w1", c1, 2);
-        perf_label(UI_MENU_OV_REPLAY, wait_c);
-        perf_cell(UI_MENU_OV_FMT_MS, s.replay_ms);
-        perf_label(UI_MENU_OV_GPU_TIME, wait_c);
-        perf_cell(UI_MENU_OV_FMT_MS, s.gpu_ms);
-        perf_label(UI_MENU_OV_PIPE_WAIT, wait_c);
-        perf_cell(UI_MENU_OV_FMT_MS, s.pipe_wait_ms);
-        perf_label(UI_MENU_OV_SHADER_WAIT, wait_c);
-        perf_cell(UI_MENU_OV_FMT_MS, s.xlate_ms);
-        perf_label(UI_MENU_OV_TEX_UPLOADS, wait_c);
-        perf_cell(UI_MENU_OV_PER_FRAME, s.tex_uploads);
-        ImGui::EndTable();
-    }
+    // No per-frame wait rows (replay, GPU time, pipeline and shader waits, texture uploads): they measured the NVN
+    // replay, and on the forwarded path (vk_guest.c) every one reads 0.
     perf_picture(t, pic_c);
     if (s.gpu_name[0]) ImGui::TextDisabled("%s", s.gpu_name);
     if (s.cpu_name[0]) ImGui::TextDisabled("%s", s.cpu_name);
