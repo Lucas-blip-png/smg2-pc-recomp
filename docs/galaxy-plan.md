@@ -39,9 +39,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       38 s, **0 unsupported instructions**.
 - [x] Support whatever the census finds: nothing to add, the DKB lifter covers SMG2's code.
 - [x] Imports of the skipped modules resolve at load time: unresolved ones become stubs that stop with their name.
-- [ ] The lifter checks on Galaxy (tier 3, now pointed at smg2v131): `diff-func` finds 0 failing cases in Unicorn but
-      its harness cannot map 0x7000000000; `jumptables_check.py` stops on an instruction it cannot decode
-      (`reaching.values`, NoneType). Both had only ever run on TotK's dump.
+- [x] The lifter checks on Galaxy (tier 3, smg2v131). `diff-func` (#70): the harness read the 2.8 GB main image
+      with a 32-bit ftell and stopped before any case; now 768 functions picked, 3888 cases on 602 functions, 0
+      failing (jump_table 137, calls 391, loop 264, simd 141). `jumptables_check.py` (#71): a definition Capstone
+      cannot decode is now "not a constant"; main 470 resolved, 372 agree, 0 disagree (6 oracle wrong, 92 only
+      ours); sdk 598 resolved, 497 agree, 0 disagree.
 - **Milestone reached (15/12/2026):** 251 objects compile in 75.9 s and link in 0.4 s into a 91.6 MiB exe.
 
 ## F1 — OS: Horizon

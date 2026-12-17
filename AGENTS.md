@@ -27,7 +27,7 @@ This repository is public. Game data lives outside it and every derived file sta
 - Build C with MSYS2 UCRT64 Clang (`C:\msys64\ucrt64\bin`). Generated C uses GNU extensions, so `cl.exe` is out. Call Ninja from that directory by full path or put it first on PATH.
 - Two Python environments: `.venv` (3.12) for the lifter and the build, `.venv-py314` for the extraction and shader scripts, which need `compression.zstd`.
 - Generated C is never edited by hand: change the generator (`recomp/`).
-- Every lifter change passes the differential tests against Unicorn ([docs/building.md](docs/building.md), "Checks"). After changing `recomp/jumptables.py`, `tests\jumptables_check.py` reports 0 disagreements on 1.2.1 and 1.4.3.
+- Every lifter change passes the differential tests against Unicorn ([docs/building.md](docs/building.md), "Checks"). After changing `recomp/jumptables.py`, `tests\jumptables_check.py` reports 0 disagreements on Galaxy's main and sdk (1.3.1).
 - `recomp/layout.py` alone decides module bases.
 - Graphics bugs: the game draws with its own Vulkan calls (`runtime/vk_guest.c` forwards them), so compare with Dolphin for GX behaviour and with the validation layer (`GALAXY_VK_VALIDATION=1`) before suspecting the driver.
 - Galaxy bugs: read how DKB Recomp and TotK Recomp solved the same part first. For Hagi and GX behaviour, Dolphin is the reference (GPL, read only); for engine names, the Super Mario Galaxy decompilation (Petari, SMGCommunity).
