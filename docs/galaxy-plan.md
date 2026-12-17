@@ -217,8 +217,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       object), times the Wii's 640-wide frame: the shipped 3 gives the 1920x1584 EFB and the 1920x1080 picture. A mod
       replacing hagi.config with 2 renders everything at 2/3 (1280x1056, 1280x720), so the value is live; 6 (what
       `Oz`, the Switch 2 block, ships) still renders at 3, clamped somewhere not found yet. A mod adding
-      hagi-override.config (which the game also opens) with only that key changed nothing. Open: find the clamp to
-      offer a higher scale; nothing to gain below 3 (the GPU is 5 % busy).
+      hagi-override.config (which the game also opens) with only that key changed nothing. Why 6 stays at 3: the EFB
+      images are created at a fixed 1920x1584 (main+0x62dbec/0x62dbf0, `mov w2, #0x630; mov w1, #0x780`, then the
+      image setup main+0x7b354, three images through main+0x4ec78), the 3x size; the scale only picks how much of
+      them a frame uses. Open: a higher scale needs those sizes and the 1920x1080 output patched in
+      recomp/patches-smg2v131.txt, and the clamp found; nothing to gain below 3 (the GPU is 5 % busy).
 - [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
       and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Open: running the game on
       a Linux machine (none here; WSL has no distribution).
