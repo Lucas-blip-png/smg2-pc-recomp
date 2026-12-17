@@ -1,6 +1,12 @@
-Galaxy Recomp 0.1.0: the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
+Galaxy Recomp 0.1.1: a fix release for 0.1.0, the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
 
-## Since the test builds (0.1.0-rc1 and rc2)
+## Since 0.1.0
+
+- **Linux: the game starts again (#76, #77).** Every 0.1.0 start on Linux stopped at once with `loader: 3 modules in the layout` (RecompLauncher showed "closed with code 70 after 0 s"). The Linux packages carry a runtime library built before your game is lifted, and it was sized for two game modules while Galaxy has three. It now takes the count from your install, and a test keeps it that way. Thanks to No1ncome for the report and the log.
+
+Everything below is as in 0.1.0.
+
+## 0.1.0, since the test builds (0.1.0-rc1 and rc2)
 
 - **The storybook prologue and Peach's letter fill the screen.** The game crops its picture to a corner for those scenes (`nn::vi::SetLayerCrop`); rc1 showed them small in the top-left corner beside the 3D scene.
 - **A Windows set to Russian, or `lang = pt` in galaxy.ini, no longer crashes the game at start.** The game ships 13 languages; one it lacks now falls back to the nearest it has (Russian and Polish to British English, Thai to American English, Portuguese to Brazilian Portuguese), and F1 > Game lists only the 13.
@@ -24,7 +30,7 @@ Galaxy Recomp 0.1.0: the first release of a static recompilation of *Super Mario
 
 - Only the first galaxy has been reached so far; the rest of the game is untested.
 - A controller's gyro for the pointer is untested; the mouse is.
-- The Linux packages build and pass their self-test in CI, but the game has not been run on Linux yet. The macOS package is a compile check only.
+- Linux: the packages build and pass their self-test in CI, and 0.1.1 fixes the start-up stop of 0.1.0, but the game has not yet been played on Linux. The macOS package is a compile check only.
 - There is no render-resolution or upscaler option yet; the game draws at 1920x1080 and the window scales it.
 - The game commits about 8 GB of memory (not all of it RAM); 16 GB of RAM with a system-managed page file is enough.
 
