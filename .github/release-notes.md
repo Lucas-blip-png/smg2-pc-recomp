@@ -1,12 +1,13 @@
-Galaxy Recomp 0.1.0-rc2: the second test build of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. This is a pre-release for testers: expect rough edges.
+Galaxy Recomp 0.1.0: the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
 
-## Fixed since 0.1.0-rc1
+## Since the test builds (0.1.0-rc1 and rc2)
 
 - **The storybook prologue and Peach's letter fill the screen.** The game crops its picture to a corner for those scenes (`nn::vi::SetLayerCrop`); rc1 showed them small in the top-left corner beside the 3D scene.
 - **A Windows set to Russian, or `lang = pt` in galaxy.ini, no longer crashes the game at start.** The game ships 13 languages; one it lacks now falls back to the nearest it has (Russian and Polish to British English, Thai to American English, Portuguese to Brazilian Portuguese), and F1 > Game lists only the 13.
 - **Three CPU cores, as the Switch gives the game** (rc1 gave it the Switch 2's six).
 - **F1 > Display > Graphics card picks the GPU again** (it changed nothing in rc1).
 - **Fewer Vulkan validation errors**: an intermittent image-layout error and a later Sky Station scene's null texture descriptors.
+- **The full performance overlay drops five rows that only measured the old NVN path** and always read 0.
 - **F1 lists only what works**: Music volume, Audio channels and Direct mouse camera did nothing for this game and are gone; the Russian menu has its 29 missing texts.
 
 **The packages hold no game data, and no release ever will.** You build the game on your own PC from your own dump of *Super Mario Galaxy 2* for Switch (title 0100FD8022DAA000) with **update 1.3.1**, given as ExeFS and RomFS folders. Other versions are not supported.
@@ -31,8 +32,8 @@ Galaxy Recomp 0.1.0-rc2: the second test build of a static recompilation of *Sup
 
 | Package | For | Status |
 |---|---|---|
-| `Galaxy-Setup-<version>-windows.zip` | Windows 10/11 x64 | Test build. Carries its own tools and the installer window: unpack, run `Galaxy-Setup.exe`, pick your ExeFS and RomFS folders. |
-| `Galaxy-Launcher.exe` | Windows 10/11 x64 | The launcher does not offer pre-releases; use the zip for this one. |
+| `Galaxy-Setup-<version>-windows.zip` | Windows 10/11 x64 | Supported. Carries its own tools and the installer window: unpack, run `Galaxy-Setup.exe`, pick your ExeFS and RomFS folders. |
+| `Galaxy-Launcher.exe` | Windows 10/11 x64 | The simplest way: put it in a folder of its own and start it. It downloads the tools zip above, checks its SHA-256, builds the game from your dump and offers each later release. |
 | `galaxy-release.txt` | the launcher | The version, file names, sizes and SHA-256 the launcher checks. |
 | `Galaxy-Setup-<version>-linux-x86_64.tar.gz`, `Galaxy-Setup-<version>-x86_64.AppImage` | Linux x86-64 | Untested preview. |
 | `Galaxy-Setup-<version>-macos-arm64.zip` | macOS 14.4 or later, Apple silicon | Untested preview. |
