@@ -329,6 +329,8 @@ class Reaching:
                 continue
             active.add((reg, d))
             ins = _insn(self.mod, d)
+            if ins is None:   # an instruction Capstone does not decode defines reg: not a constant this oracle can follow
+                return None
             ops = ins.operands
             if ins.mnemonic in ('adrp', 'adr'):
                 out.add(ops[1].imm)
