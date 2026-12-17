@@ -23,6 +23,10 @@ typedef struct RtModule {
 typedef struct RtLayoutEntry { const char *name; uint64_t base, size; } RtLayoutEntry;
 extern const RtLayoutEntry rt_layout[];
 extern const int rt_layout_count;
+// At most this many modules in a layout. The runtime library sizes its per-module tables with it instead of the count
+// in layout.h, because the library is compiled before the layout of the install it runs with: the CI image builds it
+// against tools/ci/stub's two-module layout.h, and Galaxy's own layout has three (main, subsdk2, sdk).
+enum { RT_MOD_MAX = 8 };
 int rt_linked_modules(RtModule *out, int max);
 
 // Register a host function at a guest address outside every module (HLE entry points). Allowed only before

@@ -8,7 +8,9 @@ A compile-time MOD_<NAME>_BASE or MOD_<NAME>_SIZE in runtime/ is therefore a lie
 ahead of the layout, which is what tools/ci/stub does for the CI image (no game dump there). It cost a shipped
 release: memory.c's mods_lo came from the stub layout's 0x10000000 while the install's rt_layout ended at
 0x70039f0000, so mem_init reserved 448 GiB instead of 58 MiB and every start died with "the module window is not
-free after 100 attempts".
+free after 100 attempts". MOD_COUNT and MOD_LIST too: the stub's MOD_COUNT 2 sized the loader's module table, and
+0.1.0's Linux packages stopped at start with "loader: 3 modules in the layout" (main, subsdk2, sdk). The runtime uses
+RT_MOD_MAX (dispatch.h) instead.
 
 Run: python tests/layout_neutral_runtime_test.py
 """
@@ -20,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / 'runtime'
 SOURCE_SUFFIXES = ('.c', '.h', '.cpp', '.hpp')
-BAKED = re.compile(r'\bMOD_[A-Z0-9_]+_(?:BASE|SIZE)\b')
+BAKED = re.compile(r'\bMOD_(?:[A-Z0-9_]+_(?:BASE|SIZE)|COUNT|LIST)\b')
 
 
 def sources():
@@ -45,7 +47,7 @@ def baked(paths):
 class LayoutNeutralRuntime(unittest.TestCase):
     def test_runtime_takes_the_layout_from_rt_layout(self):
         hits = baked(sources())
-        self.assertEqual(hits, [], 'the prebuilt runtime library must not name a module base or size; it is compiled '
+        self.assertEqual(hits, [], 'the prebuilt runtime library must not name a module base, size or count; it is compiled '
                                    'before the modules.c of the install it runs with. Use rt_layout (dispatch.h):\n'
                                    + '\n'.join(hits))
 
@@ -55,9 +57,10 @@ class LayoutNeutralRuntime(unittest.TestCase):
         output.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=output) as tmp:
             bad = Path(tmp) / 'memory.c'
-            bad.write_text('    mods_lo = MOD_MAIN_BASE;\n    size = MOD_SDK_SIZE;\n', encoding='utf-8')
+            bad.write_text('    mods_lo = MOD_MAIN_BASE;\n    size = MOD_SDK_SIZE;\nstatic Mod mods[MOD_COUNT];\n',
+                           encoding='utf-8')
             self.assertEqual([line.rsplit(': ', 1)[-1] for line in baked([bad])],
-                             ['MOD_MAIN_BASE', 'MOD_SDK_SIZE'])
+                             ['MOD_MAIN_BASE', 'MOD_SDK_SIZE', 'MOD_COUNT'])
 
 
 if __name__ == '__main__':
