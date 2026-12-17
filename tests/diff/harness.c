@@ -90,9 +90,16 @@ static void *map_at(uint64_t addr, size_t len) {
 static void *load_at(const char *path, uint64_t addr) {
     FILE *f = fopen(path, "rb");
     if (!f) { perror(path); exit(1); }
-    fseek(f, 0, SEEK_END);
-    size_t size = (size_t)ftell(f);
-    fseek(f, 0, SEEK_SET);
+    // 64-bit file positions: Galaxy's main image is 2.8 GB with its bss, past what Windows' 32-bit long ftell returns
+#ifdef _WIN32
+    _fseeki64(f, 0, SEEK_END);
+    size_t size = (size_t)_ftelli64(f);
+    _fseeki64(f, 0, SEEK_SET);
+#else
+    fseeko(f, 0, SEEK_END);
+    size_t size = (size_t)ftello(f);
+    fseeko(f, 0, SEEK_SET);
+#endif
     void *p = map_at(addr, size);
     if (fread(p, 1, size, f) != size) { perror(path); exit(1); }
     fclose(f);
