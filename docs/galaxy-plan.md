@@ -226,9 +226,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       release.
 - [ ] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
       dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
-      errors with both open. Open: the Controls tab still lists DKB's bindings, and the Graphics options (render
-      resolution, upscalers, frame generation) do not reach the forwarded path yet; mods.
+      errors with both open. Done since: the Controls tab describes Galaxy's buttons (#46); the Graphics options left
+      with the NVN path, and the rows that did nothing went (HDR #59, Music volume and Audio channels #66, Direct
+      mouse camera #67); the GPU choice works again (#58); the full overlay's five NVN wait rows, always 0 here, go
+      (#72). Open: mods (the mods folder and F1 > Mods are there; no Galaxy mod has been tried).
       Checked 15/12 on the installed build: F1 opens and closes over the game ("Galaxy Recomp 0.1.0+c62717f, jogo
       1.3.1"), 0.12 ms CPU per open frame, 0 validation errors. The full overlay shows 60 FPS 16.7 ms (max 17.3),
       GPU 5 %, VRAM 2.9 of 8 GB, game CPU 14 %, game RAM 1.8 GB; its GPU breakdown rows (frame preparation, busy,
-      pipeline and shader waits) read 0 on the forwarded path.
+      pipeline and shader waits) read 0 on the forwarded path; #72 removes them.
