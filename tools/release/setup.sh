@@ -90,11 +90,10 @@ case "${1:-}" in
     ;;
 "")
     echo "usage: $0 --check"
-    echo "       $0 --nup FILE --dest DIR [installer options]"
     echo "       $0 --exefs DIR --romfs DIR --dest DIR [installer options]"
     echo "       $0 --source FILE_OR_DIR --dest DIR [installer options]"
-    echo "--nup is your Donkey Kong Bananza .nup file (1.0.0, or 3.2.0 when the update is inside), or --exefs and --romfs"
-    echo "are the folders of a 1.0.0 or 3.2.0 dump; --source takes either as one path; --dest is where the game is built."
+    echo "--exefs is the ExeFS folder of Super Mario Galaxy 2's update 1.3.1 and --romfs the base game's RomFS merged with"
+    echo "that update; --source is one folder with exefs/ and romfs/ in it; --dest is where the game is built."
     echo "See README-SETUP.txt and: .venv/bin/python -m installer --help"
     exit 2
     ;;

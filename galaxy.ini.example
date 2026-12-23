@@ -109,9 +109,6 @@
 # audio_period = 0
 # Volume in percent (0 to 100), on top of the game's own. Changes while the game runs take effect at once.
 # volume = 100
-# Music volume in percent (0 to 100), under the volume above: 0 turns the music off and keeps the effects and
-# voices. Bananza only, live.
-# music_volume = 100
 # Speakers: auto (5.1 when the default output device has six or more channels, stereo otherwise), stereo or 5.1. The
 # game is told the same channel count and mixes for it. Falls back to stereo if the device refuses 5.1. Takes effect
 # at the next start.
@@ -180,7 +177,7 @@
 # libusb enumeration cannot hang XInput controllers such as the 8BitDo Pro 2 (#627); on always enables it (needed to
 # hot-plug a Switch 2 USB controller after the game starts); off never loads libusb. Takes effect at the next start.
 # pad_libusb = auto
-# Two-player mode (Bananza: Pause > Co-op mode > Share controllers, player 2 is Pauline): a second gamepad is player 2
+# Two-player mode: a second gamepad is player 2
 # while one is connected, and it no longer takes player 1 over when it is plugged in. 0 keeps one controller.
 # The exception: a second gamepad that gives input while player 1's gamepad has had none yet takes player 1 over
 # (streaming such as Sunshine or Steam Remote Play, a paired pad lying idle).

@@ -34,7 +34,7 @@ Every new release runs the step again. The build keeps the game's ExeFS and its 
 those.
 Under the launcher (`RECOMPLAUNCHER=1`) the setup window never looks for a newer release, and `setup.sh` keeps uv's
 Python, its cache and the dotnet and NuGet folders under `build/` in the package folder. More in
-[installer.md](installer.md), "Bananza Linux and macOS packages".
+[installer.md](installer.md), "Linux and macOS packages".
 
 If a system package is missing, the step stops with exit code 1 before Python starts. Run `./setup.sh --check` in a
 terminal inside the package folder: it names what is missing and the command that installs it.

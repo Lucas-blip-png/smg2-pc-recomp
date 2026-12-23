@@ -51,7 +51,7 @@ CHECK = MAIN_ROOT / 'build' / 'release-linux-check'
 
 # mr.GAMES (tools/make_release.py) has the lifted version and the name of the game.
 GAMES = {'galaxy': dict(icon='dkb', title='Galaxy Recomp Setup',
-                     comment='Builds Donkey Kong Bananza for this PC from your own dump')}
+                     comment='Builds Super Mario Galaxy 2 for this PC from your own dump')}
 GAME = 'galaxy'
 STUB = False
 STUB_GEN = None
@@ -573,7 +573,7 @@ def check_bundle(out):
     errors = [e['id'] for e in events if e['type'] == 'error']
     if errors != ['dkb.need_folders']:
         sys.exit(f'bundle check: exit {r.returncode}, errors {errors}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
-    print(f'bundle check: the installer ran the Bananza tool check from the folder and stopped at the game files '
+    print(f'bundle check: the installer ran the tool check from the folder and stopped at the game files '
           f'(exit {r.returncode})')
     # The Cyrillic glyph check needs a display; under CI (no $DISPLAY) run it under Xvfb, which the Docker image ships.
     tk_cmd = [py, '-c', 'import tkinter as tk; from tkinter import font; '

@@ -1,9 +1,10 @@
 # amiibo
 
-Bananza reads amiibo through `nn::nfp`. DKB Recomp answers those calls from a tag dump of your own, kept as a file:
+Super Mario Galaxy 2 reads amiibo through `nn::nfp`. Galaxy Recomp answers those calls from a tag dump of your own, kept as a file:
 no NFC reader is involved, and nothing is ever written to a tag or its file. All of it is in
 [`runtime/ov_nfp.c`](../runtime/ov_nfp.c); the menu's Amiibo tab (`runtime/ui/menu.cpp` `tab_amiibo`) is its front.
-Requested in [#508](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/508).
+The answers were written for Donkey Kong Bananza in DKB Recomp, on which this port is built
+([#508](https://github.com/Lucas-blip-png/dkb-pc-recomp/issues/508) there).
 
 **No tag dump is ever committed, uploaded or attached to an issue.** The check builds a pretended tag in code
 (`tests/nfp_tag_test.py`).
@@ -39,15 +40,13 @@ figure is. The rest of a real tag is encrypted and not needed, so no keys are in
 
 ## What the game does with it
 
-Bananza imports thirteen `nn::nfp` functions and reads only the figure's model (`Mount` with the read-only target, then
-`GetModelInfo`). It tells three kinds of figure apart (its own names: `DonkeyAndPauline`, `PastDonkeyKongSeries`,
-`Others`), and what a scan gives depends on that alone. The pause menu's scan gives materials; the characters who ask
-for an amiibo (in Center of the Divide once the story has got there, the Racing Layer and the Resort Layer) give their
-own presents.
+Galaxy's main imports fourteen `nn::nfp` functions, the set the overrides answer. What it does with a figure has not
+been checked yet. Donkey Kong Bananza, for which the overrides were written, reads only the figure's model (`Mount` with
+the read-only target, then `GetModelInfo`).
 
 `ModelInfo` is `{characterId[3], seriesId, numberingId (u16), nfpType}`: the tag has the type before the number and the
-series after it. With the bytes in the tag's order the game took the Donkey Kong and Pauline figure for one of an
-earlier series.
+series after it, so the overrides reorder them (with the bytes in the tag's order, Bananza took its Donkey Kong and
+Pauline figure for one of an earlier series).
 
 ## Settings
 
@@ -58,4 +57,4 @@ earlier series.
 | `amiibo_folder = <subfolder>` | The subfolder the menu shows (the menu writes it) |
 
 Not done: writing to a tag (the game does not ask for it), a real reader, and the tag's ID, owner and application
-area, none of which Bananza imports.
+area, which the overrides do not give out.

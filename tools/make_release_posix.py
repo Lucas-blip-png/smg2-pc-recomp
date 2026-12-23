@@ -1,4 +1,4 @@
-"""Assemble the Bananza source package for Linux or macOS (docs/installer.md, "Bananza Linux and macOS packages").
+"""Assemble the source package for Linux or macOS (docs/installer.md, "Linux and macOS packages").
 
     python tools/make_release_posix.py --platform linux [--out build/release/Galaxy-Setup-<version>-linux] [--pack]
     python tools/make_release_posix.py --platform macos --pack
@@ -25,7 +25,7 @@ ROOT = mr.ROOT
 ARCH = {'linux': 'x86_64', 'macos': 'arm64'}
 SETUP = {'linux': 'setup.sh', 'macos': 'setup.command'}
 # Extra tools/ files on top of make_release.py's lists: the installer's pip requirements (setup script).
-# hactool is not needed: the Bananza installer extracts with its own scripts.
+# hactool is not needed: the player gives the ExeFS and RomFS folders.
 EXTRA_TOOLS = ['requirements-installer.txt']
 # Licence texts of third-party code that the sources carry, collected in licenses/ as in the Windows folder.
 LICENSES = {'runtime/third_party/imgui/LICENSE.txt': 'imgui-LICENSE.txt',
@@ -34,7 +34,7 @@ LICENSES = {'runtime/third_party/imgui/LICENSE.txt': 'imgui-LICENSE.txt',
 README_SETUP = """\
 Galaxy Recomp setup for {label}
 
-This folder builds Donkey Kong Bananza (base game 1.0.0, or update 3.2.0) from your own dump. It holds the sources and the command-line
+This folder builds Super Mario Galaxy 2 (the Switch release, update 1.3.1) from your own dump. It holds the sources and the command-line
 installer only: no game data, no prebuilt binaries. Status: {status}
 
 Requirements
@@ -45,7 +45,8 @@ Run
       Lists what is missing and the command that installs it; changes nothing. Exit code 0 when all is present.
   {setup} --exefs DIR --romfs DIR --dest DIR
       Creates .venv with uv (Python 3.12), then runs: python -m installer <your arguments>
-      --exefs: the ExeFS folder of the base game 1.0.0 or of update 3.2.0. --romfs: its RomFS folder. --dest: where the game is built.
+      --exefs: the ExeFS folder of update 1.3.1. --romfs: the base game's RomFS merged with update 1.3.1.
+      --dest: where the game is built.
       Further options (--toolchain, --deps, --ninja, --jobs) are passed through; see
       `.venv/bin/python -m installer --help`.
   {setup} --source PATH --dest DIR
@@ -55,9 +56,10 @@ Run
 The script never uses sudo and never installs system packages. The build compiles the whole runtime and the generated
 code on your machine and takes a long time. Keep your keys and dumps outside this folder.
 """
-STATUS = {'linux': 'preview. Building from source is verified on AMD and NVIDIA GPUs; long play sessions are not.',
-          'macos': 'preview. It boots to the mode select on Apple Silicon with MoltenVK; the destructible terrain is missing '
-                   'and the game is not verified beyond that.'}
+STATUS = {'linux': 'preview. The build passes its checks in CI; players run it on Linux, Wayland included since 0.1.2, '
+                   'but it is not verified on a Linux machine of ours.',
+          'macos': 'untested preview. A player reports it running on an Apple M2 after fixes of their own; it is not '
+                   'verified here.'}
 REQUIREMENTS = {
     'linux': ('  Linux 6.7 or later (userfaultfd write protection), x86-64, a Vulkan 1.3 driver with VK_EXT_external_memory_host.\n'
               '  clang, lld, ninja, SDL3, Opus, zstd, Vulkan headers and loader, spirv-tools, uv, git.\n'
