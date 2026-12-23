@@ -99,7 +99,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
 
 ## F4 — Playable
 
-- [ ] Controls: Wii pointer from gyro or mouse (`docs/controls.md`), Joy-Con/Pro layouts.
+- [x] Controls: Wii pointer from gyro or mouse (`docs/controls.md`), Joy-Con/Pro layouts.
       Buttons reach the game (#11): the style-set update event is signalled at its bind, without which Galaxy never
       called GetNpadState; A on the title opens the file select ("Press R" for the pointer). GALAXY_INPUT_SCRIPT runs on
       the forwarded path (its clock steps on each present). Next: the pointer (R, gyro or mouse).
@@ -118,7 +118,9 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       Vertical (#30): the "left instead of down" was the input script's R hold recentring mid-test; the reviewer also
       found that yaw about the controller's own z rolls a pitched controller, so mouse yaw now turns about the reference
       up. All four directions follow the mouse and hold (right 120 counts +58 px, down 60 +28 px, left 210 -100 px,
-      up 120 -57 px, of 480x270; 0 validation errors). Pad gyro untested.
+      up 120 -57 px, of 480x270; 0 validation errors). Pad gyro: a player on 0.1.0 (RecompLauncher report, RTX 5070)
+      aims the pointer with a controller's gyro and turns "Gyro-Motion Control" off to hide it. Single Joy-Con
+      styles stay untested (no Joy-Con here).
       The SDK counter: rt_tick_hz returned the Switch 2's 31.25 MHz for Galaxy while CNTFRQ_EL0 reads 19.2 MHz, so the
       SDK's time ran 1.63x fast; Galaxy now uses 19.2 MHz (#12).
 - [x] Audio: Hagi mixes its DSP itself and plays the mix through AudioOut (`runtime/ov_audio_out.c`, PCM16 48 kHz,
@@ -201,6 +203,12 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       700 s runs with the sampling profiler (GALAXY_PROFILE_SLOW=80, which writes the threads' stacks of any frame
       over 80 ms) caught none: worst 56.5 and 60.5 ms, the profiler itself costing about 5 fps of 1% low. Open: catch
       one with the profiler on (tools/prof_report.py reads the dump).
+      23/12, four 300 s runs to Sky Station: two clean (59.97 fps mean, worst window 57.2), two with a slow stretch:
+      about 70 windows at 35-55 fps (frames 9300-11000; the render thread busy 22.65 ms a frame instead of 16.70, no
+      shader, texture, pipeline or fence wait), and one of 17 windows down to 45.5. A run with GALAXY_PROFILE_SLOW=28
+      wrote 28 dumps, but the sampler itself stalled (`tgap ... stop 2086.7`: 2.1 s suspending one thread), slowing
+      the game to frame 3960 in 300 s, so they show the profiler, not the game. Third attempt without a result;
+      next: GALAXY_PROFILE_FRAMES over a slow stretch's window, or ETW (wpr) from outside the process.
 - [x] Memory: the process commits 8.2 GB (GALAXY_MEM_REPORT, 16/12): modules 2706 MiB (main's bss), other private
       5018-5375 MiB, image 439-460. Of the private part, one 2702 MiB run is runtime/dispatch.c's flat table (4 bytes
       per 4 guest bytes from main's first function to sdk's last, so it spans main's 2.8 GB bss; about 13 MB of it is
@@ -255,12 +263,13 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       user's login. AMD and SteamOS are untested here (one NVIDIA machine).
 - [ ] Update 1.4.0 (#81): the game now has update 1.4.0; setup refuses it by hash. Needs a 1.4.0 dump to lift and
       check (layout, patch table, hashes); none here yet.
-- [ ] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
+- [x] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
       dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
       errors with both open. Done since: the Controls tab describes Galaxy's buttons (#46); the Graphics options left
       with the NVN path, and the rows that did nothing went (HDR #59, Music volume and Audio channels #66, Direct
       mouse camera #67); the GPU choice works again (#58); the full overlay's five NVN wait rows, always 0 here, go
-      (#72). Open: mods (the mods folder and F1 > Mods are there; no Galaxy mod has been tried).
+      (#72). Mods: a RomFS mod in the mods folder replacing hagi.config loads ("RomFS mods: scale6 (scale6): 1 files
+      (1 replace, 0 add)") and takes effect (Upscale 2 renders at 1280x720, 17/12 and 23/12).
       Checked 15/12 on the installed build: F1 opens and closes over the game ("Galaxy Recomp 0.1.0+c62717f, jogo
       1.3.1"), 0.12 ms CPU per open frame, 0 validation errors. The full overlay shows 60 FPS 16.7 ms (max 17.3),
       GPU 5 %, VRAM 2.9 of 8 GB, game CPU 14 %, game RAM 1.8 GB; its GPU breakdown rows (frame preparation, busy,
