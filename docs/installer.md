@@ -12,7 +12,7 @@ are needed. One build is supported, pinned by the SHA-256 of its ExeFS (`smg2v13
 
 ## What the player does
 
-1. Unpacks `Galaxy-Setup-<version>-windows.zip` anywhere and starts `Galaxy-Setup.exe` (or starts
+1. Unpacks `Galaxy-Setup-<version>-windows-x64.zip` anywhere and starts `Galaxy-Setup.exe` (or starts
    `Galaxy-Launcher.exe`, below).
 2. Picks the ExeFS and RomFS folders, the game language and the install folder.
 3. Waits: about two minutes on an 8-core CPU. The window shows each step and its progress.
@@ -75,7 +75,7 @@ python -m installer --dest DIR --verify|--clean|--uninstall [--delete-saves]
 ## Release layout
 
 `tools/make_release.py --game galaxy` assembles the Windows folder and `--zip` packs it as
-`Galaxy-Setup-<version>-windows.zip`:
+`Galaxy-Setup-<version>-windows-x64.zip`:
 
 ```
 Galaxy-Setup.exe      starts python/pythonw.exe -m installer.gui (installer/launcher/launcher.c, no console)
@@ -111,7 +111,7 @@ What the player does:
 
 1. Puts `Galaxy-Launcher.exe` in a folder of its own (for example `C:\Games\Galaxy\`) and starts it.
 2. The first start asks before it downloads anything, then reads `galaxy-release.txt` of the latest release, downloads
-   the tools zip it names (the same `Galaxy-Setup-<version>-windows.zip`), checks its size and SHA-256 and unpacks it
+   the tools zip it names (the same `Galaxy-Setup-<version>-windows-x64.zip`), checks its size and SHA-256 and unpacks it
    with Windows' own `tar.exe`. A file that does not match is deleted and nothing is unpacked or run. Closing the
    progress window cancels: during the download at once, during the unpack once `tar.exe` is done; either way nothing
    is kept or started. A second launcher started meanwhile waits for the first one's install and then starts it.
@@ -201,7 +201,7 @@ zip (`write_launcher_release`). The manifest is plain text, so the C launcher re
 galaxy-release 1
 version 0.4.2+abc1234
 tag v0.4.2
-tools <sha256> <bytes> Galaxy-Setup-0.4.2+abc1234-windows.zip Galaxy-Setup
+tools <sha256> <bytes> Galaxy-Setup-0.4.2+abc1234-windows-x64.zip Galaxy-Setup
 launcher <sha256> <bytes> Galaxy-Launcher.exe
 ```
 
@@ -239,7 +239,7 @@ Preview: they build and pass their checks in CI, but the game has not been run f
   `./setup.sh --check` lists the system packages that are missing with the command that installs them; then
   `./setup.sh --exefs DIR --romfs DIR --dest DIR` creates `.venv` with uv and runs the same setup with the system's
   clang and ninja. It never uses sudo.
-- `Galaxy-Setup-<version>-x86_64.AppImage` (`tools/make_release_linux.py --game galaxy`): self-contained, with
+- `Galaxy-Setup-<version>-linux-x86_64.AppImage` (`tools/make_release_linux.py --game galaxy`): self-contained, with
   Python, LLVM and a Steam Runtime "sniper" sysroot (glibc 2.31 for what it compiles; the setup itself needs glibc
   2.34). The release workflow builds it against `tools/ci/stub/smg2v131` and runs its window self-test under xvfb.
 - RecompLauncher installs the source package and reads its `recomplauncher.json` (`tools/release/`): it asks for a

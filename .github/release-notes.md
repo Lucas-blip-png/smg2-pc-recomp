@@ -42,10 +42,10 @@ Everything below is as in 0.1.0.
 
 | Package | For | Status |
 |---|---|---|
-| `Galaxy-Setup-<version>-windows.zip` | Windows 10/11 x64 | Supported. Carries its own tools and the installer window: unpack, run `Galaxy-Setup.exe`, pick your ExeFS and RomFS folders. |
+| `Galaxy-Setup-<version>-windows-x64.zip` | Windows 10/11 x64 | Supported. Carries its own tools and the installer window: unpack, run `Galaxy-Setup.exe`, pick your ExeFS and RomFS folders. |
 | `Galaxy-Launcher.exe` | Windows 10/11 x64 | The simplest way: put it in a folder of its own and start it. It downloads the tools zip above, checks its SHA-256, builds the game from your dump and offers each later release. |
 | `galaxy-release.txt` | the launcher | The version, file names, sizes and SHA-256 the launcher checks. |
-| `Galaxy-Setup-<version>-linux-x86_64.tar.gz`, `Galaxy-Setup-<version>-x86_64.AppImage` | Linux x86-64 | Untested preview. |
+| `Galaxy-Setup-<version>-linux-x86_64.tar.gz`, `Galaxy-Setup-<version>-linux-x86_64.AppImage` | Linux x86-64 | Untested preview. |
 | `Galaxy-Setup-<version>-macos-arm64.zip` | macOS 14.4 or later, Apple silicon | Untested preview. |
 
 ## Requirements (Windows)

@@ -16,7 +16,7 @@ executable, not the generated code, not the RomFS pack.
 
 ## Install
 
-The release zip carries the setup: unpack `Galaxy-Setup-<version>-windows.zip`, run `Galaxy-Setup.exe`, pick the two
+The release zip carries the setup: unpack `Galaxy-Setup-<version>-windows-x64.zip`, run `Galaxy-Setup.exe`, pick the two
 folders and an install folder. It lifts and compiles the game on your PC in about two minutes ([installer.md](installer.md)).
 
 To build from source instead, install the toolchain from [building.md](building.md) and run the commands in the README,

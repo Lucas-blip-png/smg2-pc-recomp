@@ -1,6 +1,6 @@
 name: Galaxy setup zip
 
-# Builds Galaxy-Setup-<version>-windows.zip (the portable tools, the source and the installer GUI) and the Linux and macOS
+# Builds Galaxy-Setup-<version>-windows-x64.zip (the portable tools, the source and the installer GUI) and the Linux and macOS
 # source packages Galaxy-Setup-<version>-linux-x86_64.tar.gz and -macos-arm64.zip (tools/make_release_posix.py), and the self-contained Linux AppImage, with no game data.
 # Beside the Windows zip, make_release.py writes Galaxy-Launcher.exe and galaxy-release.txt, the manifest the launcher updates
 # from (docs/installer.md, "Launcher and updates"); the release must carry all three under these names.
@@ -36,7 +36,7 @@ jobs:
         with:
           name: Galaxy-Setup-windows
           path: |
-            build/release/Galaxy-Setup-*-windows.zip
+            build/release/Galaxy-Setup-*-windows-x64.zip
             build/release/Galaxy-Launcher.exe
             build/release/galaxy-release.txt
           if-no-files-found: error
@@ -123,16 +123,16 @@ jobs:
         run: python tools/make_release_linux.py --fetch-toolchain --out build/ci-toolchain
       - name: Build the self-contained AppImage in the pinned container (as in galaxy-linux.yml)
         run: |
-          python tools/make_release_linux.py --game galaxy --stub             --out build/release/Galaxy-Setup-linux             --appimage "build/release/Galaxy-Setup-$(cat VERSION)+$(git rev-parse --short HEAD)-x86_64.AppImage"             --ci-container
+          python tools/make_release_linux.py --game galaxy --stub             --out build/release/Galaxy-Setup-linux             --appimage "build/release/Galaxy-Setup-$(cat VERSION)+$(git rev-parse --short HEAD)-linux-x86_64.AppImage"             --ci-container
       - name: Smoke-test the AppImage
         env:
           GALAXY_SETUP_HOME: ${{ runner.temp }}/dkb-setup
-        run: xvfb-run -a ./build/release/Galaxy-Setup-*-x86_64.AppImage --appimage-extract-and-run --selftest
+        run: xvfb-run -a ./build/release/Galaxy-Setup-*-linux-x86_64.AppImage --appimage-extract-and-run --selftest
       - uses: actions/upload-artifact@v4
         with:
           name: Galaxy-Setup-appimage
           path: |
-            build/release/Galaxy-Setup-*-x86_64.AppImage
+            build/release/Galaxy-Setup-*-linux-x86_64.AppImage
           if-no-files-found: error
 
   publish:
