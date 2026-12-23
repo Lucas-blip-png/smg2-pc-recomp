@@ -653,9 +653,9 @@ def main():
         args.out = MAIN_ROOT / 'build' / 'release' / GAMES[GAME]['name']
     out = args.out.resolve()
     if args.zip is True:
-        # system and processor in the name: RecompLauncher picks the asset for a PC from those words (its DEVELOPERS.md,
-    # "Releases that install cleanly"); with "windows" alone it took Galaxy-Launcher.exe instead of the tools zip
-    args.zip = out.parent / f'{GAMES[GAME]["name"]}-{version()}-windows-x64.zip'
+        # system and processor in the name: RecompLauncher picks the asset for a PC from those words (its
+        # DEVELOPERS.md, "Releases that install cleanly"); with "windows" alone it took Galaxy-Launcher.exe instead
+        args.zip = out.parent / f'{GAMES[GAME]["name"]}-{version()}-windows-x64.zip'
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
