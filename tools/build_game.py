@@ -462,7 +462,7 @@ def ninja_file(gen, out, mods, pool_depth, skip=(), prebuilt=False, runtime_lib=
         o = runtime_object(out, src)
         if digest and src.suffix in ('.c', '.cpp', '.m') and src.is_relative_to(RUNTIME):
             lines.append(f'build {ninja_path(o)}: cc_rt {ninja_path(src)}')
-            extra = f' -std=c++20 -I {cmd_path(RUNTIME / "third_party" / "eglantine")}' if src.suffix == '.cpp' else ''
+            extra = f' -std=c++20' if src.suffix == '.cpp' else ''
             extra += ' -fobjc-arc' if src.suffix == '.m' else ''
             lines.append(f'  rtflags = $rtflags{extra} -DRT_TREE_DIGEST=0x{digest}')
             rt.append(o)
@@ -472,8 +472,8 @@ def ninja_file(gen, out, mods, pool_depth, skip=(), prebuilt=False, runtime_lib=
                          f'{ninja_path(RUNTIME / "galaxy.ico")}')
         else:
             lines.append(f'build {ninja_path(o)}: cc_rt {ninja_path(src)}')
-            if src.suffix == '.cpp':   # the Ampere lowering headers (runtime/third_party/eglantine) need C++20
-                lines.append(f'  rtflags = $rtflags -std=c++20 -I {cmd_path(RUNTIME / "third_party" / "eglantine")}')
+            if src.suffix == '.cpp':
+                lines.append('  rtflags = $rtflags -std=c++20')
             elif src.suffix == '.m':   # the Metal back end's Objective-C uses ARC
                 lines.append('  rtflags = $rtflags -fobjc-arc')
         rt.append(o)

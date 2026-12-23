@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "audren.h"
 #include "host.h"
 #include "ipc.h"
 #include "platform/platform.h"
@@ -22,11 +21,6 @@
 enum { T_CLOSE = 2, T_REQUEST = 4, T_CONTROL = 5, T_REQUEST_CTX = 6, T_CONTROL_CTX = 7, T_TIPC_CLOSE = 15,
        T_TIPC_BASE = 16 };
 
-// Services sm: hands out. Anything else is a named fatal.
-static const struct { const char *name; IpcHandler handler; } services[] = {
-    {"audren:u", audren_manager_handler},
-    {"aud:u", aud_user_handler},   // Switch 2: the way the SDK reaches audren:u
-};
 
 static volatile int32_t g_live;
 static volatile int64_t g_released, g_requests;
@@ -262,12 +256,8 @@ static void sm_handler(IpcSession *s, const IpcRequest *rq, IpcResponse *rs) {
     case 1: {         // GetServiceHandle(name)
         char name[9] = {0};
         memcpy(name, ipc_arg(rq, 0, 8), 8);
-        for (unsigned i = 0; i < sizeof services / sizeof *services; i++)
-            if (!strcmp(services[i].name, name)) {
-                rs->move[rs->nmove++] = ipc_session_new(services[i].name, services[i].handler, NULL, NULL);
-                rt_log("ipc: opened service %s", services[i].name);
-                return;
-            }
+        // No service is served here: Galaxy reaches every system service through the host overrides (its SDK never
+        // asks sm: for one), so a request is a named fatal.
         fflush(stdout);
         ipc_backtrace();
         rt_fatal("sm: service \"%s\" is not implemented", name);
@@ -335,9 +325,7 @@ int ipc_svc(Cpu *c, uint32_t imm) {
 
 // ---- --probe-ipc
 // Hand-built CMIF/TIPC requests in the guest main thread's TLR go through rt_svc, the entry the lifted SVC wrappers
-// use: sm: -> audren:u -> GetWorkBufferSize -> an audio renderer with the null mixer, whose frame event the probe
-// times while it sends RequestUpdate every frame. A child process checks the unknown-service fatal.
-#define PROBE_FRAMES 200
+// use: sm: RegisterClient, QueryPointerBufferSize and a bad handle. A child process checks the unknown-service fatal.
 #define PROBE_CHILD_ENV "GALAXY_PROBE_IPC_CHILD"
 #define PROBE_UNKNOWN_SERVICE "lm"
 #define H_CURRENT_PROCESS 0xFFFF8001u
@@ -438,12 +426,6 @@ static uint32_t call(Cpu *c, uint32_t h, const Msg *q, Reply *r) {
     return 0;
 }
 
-static uint32_t cmd(Cpu *c, uint32_t h, unsigned id, const void *data, uint32_t size, Reply *r) {
-    Msg q = {.type = T_REQUEST, .cmd = id, .data = data, .size = size};
-    uint32_t k = call(c, h, &q, r);
-    return k ? k : r->result;
-}
-
 static uint32_t close_handle(Cpu *c, uint32_t h) { return sv(c, 0x16, h, 0, 0, 0); }
 
 static uint32_t connect_sm(Cpu *c) {
@@ -464,188 +446,20 @@ static uint32_t get_service(Cpu *c, uint32_t sm, const char *name, int tipc) {
     return r.nmove ? r.move[0] : 0;
 }
 
-// A TotK-like renderer: 48 kHz, 240-sample (5 ms) frames, final mix plus submixes, two sinks, REV11.
-static const AudrenParameter g_param = {
-    .sample_rate = 48000, .sample_count = 240, .mix_buffer_count = 24, .submix_count = 8, .voice_count = 192,
-    .sink_count = 2, .effect_count = 12, .revision = AUDREN_REV(11)};
-
-typedef struct {
-    uint8_t *in, *out, *perf;
-    uint32_t in_size, out_total, voices_out;
-    int16_t *pcm;
-} Update;
-
-static void update_build(Update *u, int first) {
-    const AudrenParameter *p = &g_param;
-    uint32_t npools = (uint32_t)p->effect_count + 4u * (uint32_t)p->voice_count, mc = (uint32_t)p->submix_count + 1;
-    AudrenHeader h = {.revision = p->revision, .behavior = 0x10, .memory_pools = npools * sizeof(AudrenPoolIn),
-                      .voices = (uint32_t)p->voice_count * sizeof(AudrenVoiceIn),
-                      .effects = (uint32_t)p->effect_count * sizeof(AudrenEffectIn), .mixes = mc * sizeof(AudrenMixIn),
-                      .sinks = (uint32_t)p->sink_count * sizeof(AudrenSinkIn), .performance = 0x10};
-    h.total = sizeof h + h.behavior + h.memory_pools + h.voice_resources + h.voices + h.effects + h.splitters +
-              h.mixes + h.sinks + h.performance + h.render_info;
-    u->in_size = h.total;
-    memset(u->in, 0, h.total);
-    uint8_t *w = u->in;
-    memcpy(w, &h, sizeof h);
-    w += sizeof h + h.behavior + h.memory_pools + h.voice_resources;
-    for (int i = 0; i < p->voice_count; i++) {
-        AudrenVoiceIn v = {.id = (uint32_t)i};
-        if (i == 0) {   // one PCM16 voice with a 100 ms buffer: consumed after 20 frames
-            v = (AudrenVoiceIn){.id = 0, .is_new = (uint8_t)first, .in_use = 1, .play_state = PLAY_STARTED,
-                                .sample_format = FMT_PCM16, .sample_rate = 48000, .channel_count = 1, .pitch = 1,
-                                .volume = 1, .mix_id = 0, .splitter_id = 0xffffffffu, .wave_buffer_count = 1};
-            v.wave_buffers[0] = (AudrenWaveBuffer){.address = (uint64_t)(uintptr_t)u->pcm, .size = 4800 * 2,
-                                                   .end = 4800, .sent = (uint8_t)!first};
-            for (int k = 1; k < 4; k++) v.wave_buffers[k].sent = 1;
-        }
-        memcpy(w, &v, sizeof v);
-        w += sizeof v;
-    }
-    w += h.effects + h.splitters;
-    AudrenMixIn mix = {.volume = 1, .sample_rate = 48000, .buffer_count = 6, .in_use = 1, .dest_mix_id = 0x7fffffff,
-                       .dest_splitter_id = 0xffffffffu};
-    memcpy(w, &mix, sizeof mix);
-    w += h.mixes;
-    AudrenSinkIn sink = {.type = SINK_DEVICE, .in_use = 1, .input_count = 2, .inputs = {0, 1}};
-    memcpy(w, &sink, sizeof sink);
-    u->out_total = (uint32_t)sizeof h + npools * sizeof(AudrenPoolOut) + (uint32_t)p->voice_count * sizeof(AudrenVoiceOut) +
-                   (uint32_t)p->effect_count * 0x90u + (uint32_t)p->sink_count * sizeof(AudrenSinkOut) + 0x10 +
-                   AUDREN_BEHAVIOR_OUT + AUDREN_RENDER_INFO_OUT;
-    u->voices_out = (uint32_t)sizeof h + npools * sizeof(AudrenPoolOut);
-}
-
-static uint32_t request_update(Cpu *c, uint32_t ren, Update *u, uint64_t *frames, AudrenVoiceOut *voice0) {
-    Msg q = {.type = T_REQUEST, .cmd = 4, .na = 1, .nb = 2};
-    q.a[0] = (IpcBuffer){(uint64_t)(uintptr_t)u->in, u->in_size, 0};
-    q.b[0] = (IpcBuffer){(uint64_t)(uintptr_t)u->out, 0x8000, 0};
-    q.b[1] = (IpcBuffer){(uint64_t)(uintptr_t)u->perf, 0x100, 1};
-    Reply r;
-    uint32_t k = call(c, ren, &q, &r);
-    if (k || r.result) return k ? k : r.result;
-    AudrenHeader o;
-    memcpy(&o, u->out, sizeof o);
-    if (o.revision != g_param.revision || o.total != u->out_total) return 0xFFFFFFFFu;
-    memcpy(frames, u->out + o.total - AUDREN_RENDER_INFO_OUT, 8);
-    memcpy(voice0, u->out + u->voices_out, sizeof *voice0);
-    return 0;
-}
-
-static void probe_renderer(Cpu *c, uint32_t audren) {
-    Reply r;
-    // GetWorkBufferSize(AudioRendererParameterInternal) -> u64
-    uint32_t res = cmd(c, audren, 1, &g_param, sizeof g_param, &r);
-    uint64_t work = 0;
-    if (!res) memcpy(&work, r.data, 8);
-    printf("audren:u GetWorkBufferSize(48000 Hz x240, %d voices, %d submixes, %d effects, REV11) -> result %#x, "
-           "%#llx bytes\n", g_param.voice_count, g_param.submix_count, g_param.effect_count, res,
-           (unsigned long long)work);
-    CHECK(!res && work >= 0x1000 && work < (256u << 20) && !(work & 0xfff), "GetWorkBufferSize");
-    if (res || !work) return;
-
-    // OpenAudioRenderer(param, pad, work size, aruid; pid; copy transfer memory, current process)
-    uint8_t *wb = mem_kernel_alloc(work, 0x1000);
-    uint32_t tm = 0;
-    res = sv(c, 0x15, 0, (uint64_t)(uintptr_t)wb, work, 0);
-    tm = (uint32_t)c->x[1];
-    CHECK(!res, "CreateTransferMemory %#x", res);
-    struct { AudrenParameter p; uint32_t pad; uint64_t work, aruid; } open = {g_param, 0, work, 0};
-    Msg q = {.type = T_REQUEST, .cmd = 0, .pid = 1, .ncopy = 2, .copy = {tm, H_CURRENT_PROCESS}, .data = &open,
-             .size = sizeof open};
-    long live0 = ipc_sessions_live();
-    uint64_t released0 = ipc_sessions_released();
-    uint32_t k = call(c, audren, &q, &r);
-    CHECK(!k && !r.result && r.nmove == 1 && audren_renderers_live() == 1, "OpenAudioRenderer: kernel %#x result %#x",
-          k, r.result);
-    if (k || r.result || !r.nmove) return;
-    uint32_t ren = r.move[0];
-    int32_t rate = 0, count = 0;
-    if (!cmd(c, ren, 0, NULL, 0, &r)) memcpy(&rate, r.data, 4);
-    if (!cmd(c, ren, 1, NULL, 0, &r)) memcpy(&count, r.data, 4);
-    CHECK(rate == 48000 && count == 240, "GetSampleRate %d, GetSampleCount %d", rate, count);
-    res = cmd(c, ren, 7, NULL, 0, &r);   // QuerySystemEvent
-    uint32_t ev = !res && r.ncopy == 1 ? r.copy[0] : 0;
-    CHECK(ev, "QuerySystemEvent: result %#x, %u copy handles", res, r.ncopy);
-
-    Update u = {mem_kernel_alloc(0x40000, 64), mem_kernel_alloc(0x8000, 64), mem_kernel_alloc(0x100, 64), 0, 0, 0,
-                mem_kernel_alloc(4800 * 2, 64)};
-    for (int i = 0; i < 4800; i++) u.pcm[i] = (int16_t)(i * 7);
-    uint64_t frames = ~0ull;
-    AudrenVoiceOut v0 = {0};
-    update_build(&u, 1);
-    res = request_update(c, ren, &u, &frames, &v0);
-    CHECK(!res && frames == 0, "RequestUpdate before Start: %#x, %llu frames", res, (unsigned long long)frames);
-    update_build(&u, 0);
-    CHECK(!cmd(c, ren, 5, NULL, 0, &r), "Start");
-    uint32_t state = 1;
-    if (!cmd(c, ren, 3, NULL, 0, &r)) memcpy(&state, r.data, 4);
-    CHECK(state == 0, "GetState after Start: %u", state);
-
-    // Every frame, as the game's audio thread does: wait for the event, clear it, RequestUpdate.
-    uint32_t hs[1] = {ev};
-    sv(c, 0x17, ev, 0, 0, 0);
-    uint64_t t0 = 0, t1 = 0, f0 = 0, f1 = 0, worst = 0, prev = 0;
-    int waits_ok = 0, updates_ok = 0;
-    for (int i = 0; i < PROBE_FRAMES; i++) {
-        uint32_t w = sv(c, 0x18, 0, (uint64_t)(uintptr_t)hs, 1, 1000000000ull);
-        uint64_t now = kern_now_ns();
-        waits_ok += w == 0;
-        sv(c, 0x17, ev, 0, 0, 0);
-        uint64_t f = 0;
-        updates_ok += request_update(c, ren, &u, &f, &v0) == 0;
-        if (i == 0) t0 = now, f0 = f;
-        if (i && now - prev > worst) worst = now - prev;
-        prev = t1 = now;
-        f1 = f;
-    }
-    double period = (double)(t1 - t0) / (PROBE_FRAMES - 1) / 1e6, expect = 1e3 * g_param.sample_count / g_param.sample_rate;
-    double rendered = (double)(f1 - f0), elapsed = (double)(t1 - t0) / 1e6 / expect;
-    printf("render tick: %d waits on the frame event (%d ok), %d RequestUpdate (%d ok); mean period %.3f ms (expect "
-           "%.3f), worst gap %.3f ms; frames rendered %llu over %.1f periods\n", PROBE_FRAMES, waits_ok, PROBE_FRAMES,
-           updates_ok, period, expect, (double)worst / 1e6, (unsigned long long)(f1 - f0), elapsed);
-    CHECK(waits_ok == PROBE_FRAMES && updates_ok == PROBE_FRAMES, "event waits / updates");
-    CHECK(period > expect * 0.9 && period < expect * 1.1, "frame event period %.3f ms", period);
-    CHECK(rendered > elapsed - 3 && rendered < elapsed + 3, "frames rendered %.0f vs elapsed %.1f", rendered, elapsed);
-    printf("voice 0 (PCM16, 4800 samples): played %llu, wave buffers consumed %u\n",
-           (unsigned long long)v0.played_samples, v0.wave_buffers_consumed);
-    CHECK(v0.played_samples == 4800 && v0.wave_buffers_consumed == 1, "voice clock with the null mixer");
-
-    CHECK(!cmd(c, ren, 6, NULL, 0, &r), "Stop");
-    if (!cmd(c, ren, 3, NULL, 0, &r)) memcpy(&state, r.data, 4);
-    CHECK(state == 1, "GetState after Stop: %u", state);
-    res = close_handle(c, ren);
-    long live1 = ipc_sessions_live();
-    uint64_t released1 = ipc_sessions_released();
-    printf("CloseHandle(IAudioRenderer) -> %#x: sessions %ld -> %ld, released +%llu, renderers running %ld\n", res,
-           live0 + 1, live1, (unsigned long long)(released1 - released0), audren_renderers_live());
-    CHECK(!res && live1 == live0 && released1 == released0 + 1 && audren_renderers_live() == 0, "renderer close");
-    CHECK(!close_handle(c, ev) && !close_handle(c, tm), "close event and transfer memory");
-    mem_kernel_free(u.in, 0x40000);
-    mem_kernel_free(u.out, 0x8000);
-    mem_kernel_free(u.perf, 0x100);
-    mem_kernel_free(u.pcm, 4800 * 2);
-    mem_kernel_free(wb, work);
-}
-
 static void probe_main(Cpu *c) {
     Reply r;
     uint32_t sm = connect_sm(c);
     Msg reg = {.type = T_REQUEST, .cmd = 0, .pid = 1, .data = (const uint64_t[]){0}, .size = 8};
     uint32_t k = call(c, sm, &reg, &r);
     CHECK(!k && !r.result, "sm: RegisterClient: kernel %#x result %#x", k, r.result);
-    uint32_t audren = get_service(c, sm, "audren:u", 0);
-    uint32_t dup = get_service(c, sm, "audren:u", 1);
-    printf("sm: connected, RegisterClient ok, GetServiceHandle(audren:u) -> %#x (CMIF), %#x (TIPC)\n", audren, dup);
-    uint64_t released0 = ipc_sessions_released();
-    CHECK(!close_handle(c, dup) && ipc_sessions_released() == released0 + 1, "CloseHandle(TIPC audren:u)");
+    printf("sm: connected, RegisterClient ok\n");
     Msg qpb = {.type = T_CONTROL, .cmd = 3};
-    k = call(c, audren, &qpb, &r);
+    k = call(c, sm, &qpb, &r);
     uint16_t pbs = 0;
     if (!k && !r.result) memcpy(&pbs, r.data, 2);
     CHECK(pbs == POINTER_BUFFER_SIZE, "QueryPointerBufferSize %#x", pbs);
     CHECK(sv(c, 0x21, 0x0fff, 0, 0, 0) == IPC_R_BAD_HANDLE, "SendSyncRequest on a bad handle");
-    if (audren) probe_renderer(c, audren);
-    CHECK(!close_handle(c, audren) && !close_handle(c, sm), "close audren:u and sm:");
+    CHECK(!close_handle(c, sm), "close sm:");
     printf("sessions alive at the end: %ld, released %llu\n", ipc_sessions_live(),
            (unsigned long long)ipc_sessions_released());
     CHECK(ipc_sessions_live() == 0, "sessions leaked");

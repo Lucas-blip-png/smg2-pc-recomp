@@ -43,8 +43,7 @@ def main():
     cc = args.cc
     flags = list(build_game.GEN_FLAGS) + list(build_game.RT_FLAGS)
     include = [str(ROOT / 'runtime'), str(stub_include),
-               str(ROOT / 'runtime' / 'third_party' / 'imgui'),
-               str(ROOT / 'runtime' / 'third_party' / 'eglantine')]
+               str(ROOT / 'runtime' / 'third_party' / 'imgui')]
     if args.deps:
         include.append(str(args.deps / 'include'))
         if (args.deps / 'include' / 'vma').is_dir():
@@ -68,8 +67,7 @@ def main():
         obj = out / (src.stem + '.o')
         cmd = list(cmd_base)
         if src.suffix == '.cpp':
-            cmd += ['-std=c++20', *(['-nostdinc++'] if args.sysroot else []),
-                    '-I', str(ROOT / 'runtime' / 'third_party' / 'eglantine')]
+            cmd += ['-std=c++20', *(['-nostdinc++'] if args.sysroot else [])]
             if args.sysroot:
                 cmd += ['-I', str(args.sysroot / 'usr' / 'include' / 'c++' / '10'),
                         '-I', str(args.sysroot / 'usr' / 'include' / 'x86_64-linux-gnu' / 'c++' / '10')]
