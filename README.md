@@ -23,7 +23,7 @@ time and compiled into one executable, and its Vulkan calls go straight to your 
 ## Status
 
 **Playable into the first galaxy; the current release is
-[0.1.1](https://github.com/Lucas-blip-png/smg2-pc-recomp/releases/latest), which fixes 0.1.0's start on Linux.** From the title screen through the new-file menus and the storybook prologue (its 2D and 3D
+[0.1.2](https://github.com/Lucas-blip-png/smg2-pc-recomp/releases/latest), which fixes the game's start on Linux, Wayland included.** From the title screen through the new-file menus and the storybook prologue (its 2D and 3D
 parts) into Sky Station Galaxy, played full screen. On a Ryzen 7 5700X with an RTX 5060 Ti: 60.0 fps mean over each
 minute, 1% low 52 to 56, 0 Vulkan validation errors. What works:
 

@@ -1,6 +1,10 @@
-Galaxy Recomp 0.1.1: a fix release for 0.1.0, the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
+Galaxy Recomp 0.1.2: a fix release for 0.1.0, the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
 
-## Since 0.1.0
+## Since 0.1.1
+
+- **Linux on Wayland: the first frame no longer fails (#79, #80).** A Wayland surface does not report its size and leaves it to the program; Galaxy passed that "no size" value on, so the driver was asked for an image billions of pixels wide and the game closed with code 70 a few seconds in (`the window's swapchain failed (-2)`). The window swapchain now takes the window's own size, as DKB Recomp's does. Windows and X11 are unchanged. Thanks to No1ncome for the report and the log.
+
+## 0.1.1, since 0.1.0
 
 - **Linux: the game starts again (#76, #77).** Every 0.1.0 start on Linux stopped at once with `loader: 3 modules in the layout` (RecompLauncher showed "closed with code 70 after 0 s"). The Linux packages carry a runtime library built before your game is lifted, and it was sized for two game modules while Galaxy has three. It now takes the count from your install, and a test keeps it that way. Thanks to No1ncome for the report and the log.
 
