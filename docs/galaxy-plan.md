@@ -191,6 +191,10 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         and requirements.md (#44), architecture.md (#45), F1 > Controls' button texts in four languages (#46) and
         controls.md (#47). Left: 109 "Bananza" lines in 48 files (installer.md most) and 347 "dkb" lines in 55
         files, mostly comments and internal names. The Amiibo tab stays: main imports 14 `nn::nfp` functions.
+        23/12: the Linux and macOS packages' README-SETUP, setup.sh and .desktop texts described Bananza (#89);
+        Bananza's scenario runner, save warp and scenarios, broken since --shot left with the NVN path (#90); the
+        third-party notices named dkb.exe (#92). Left: internal ids (installer message ids `dkb.*`, step ids
+        `dkb_*`, the `dkb_ovr` section, the `dkb-prof` header) and provenance comments.
 
 - [ ] Stability (crash-free first galaxy, several runs).
 - [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
@@ -246,7 +250,7 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       0xFFFFFFFF extent passed on, VK_ERROR_OUT_OF_DEVICE_MEMORY, #79, #80). Open: a Linux run of our own (WSL needs
       virtualization switched on in the firmware and "Virtual Machine Platform" enabled, 23/12), and the SteamOS
       report below.
-- [ ] Installer and RecompLauncher entry. 0.1.0-rc1 published as a GitHub pre-release (15/12, #37: Windows zip,
+- [x] Installer and RecompLauncher entry. 0.1.0-rc1 published as a GitHub pre-release (15/12, #37: Windows zip,
       launcher, manifest, Linux tarball and AppImage, macOS zip). Setup from the dump: 106 s, 2.7 GB, the installed
       game runs with 0 validation errors. RecompLauncher's own steps, run by hand on a release folder from
       make_release.py (16/12): `Galaxy-Setup.exe --prepare --source=<folder with exefs/ and romfs/> --dest
@@ -254,8 +258,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       the script's presses land, 0 validation errors. The setup refuses junctions in the source on purpose.
       Open: the launcher installs only a full release; a pre-release reaches it only as a beta its team opens
       (its DEVELOPERS.md, "Betas"), so the in-app install waits for the user to ask for a beta or publish a full
-      release. 0.1.0 (17/12) is the first full release, 0.1.1 and 0.1.2 its fixes; RecompLauncher counts 1,283
-      downloads and 61 PCs in 90 days (23/12).
+      release. 0.1.0 (17/12) is the first full release, 0.1.1 to 0.1.4 its fixes; RecompLauncher counts 1,283
+      downloads and 61 PCs in 90 days (23/12). RecompLauncher picks a release's file by the system and processor in
+      its name: with "windows" alone on the tools zip it took Galaxy-Launcher.exe (an 87 KB download, a player's
+      "setup files is missing?"); since 0.1.3 the files are `-windows-x64.zip` and `-linux-x86_64.AppImage` (#84).
+      The release workflow no longer fetches refs/, whose Eglantine host answered 403 to the AppImage job (#91).
 - [ ] Player reports (RecompLauncher page, 23/12; score 51 "Mixed" on 0.1.1, 6 reports): graphical glitches on AMD
       (RX 7900 XT, Radeon 780M), no wide or ultrawide picture, "Cannot compile game in recomplauncher" on SteamOS (a
       Ryzen Z1 Extreme handheld), "setup files is missing?" on Windows; good runs on an RTX 3060 and an RTX 5070 and,
