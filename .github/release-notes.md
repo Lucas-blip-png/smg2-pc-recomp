@@ -1,6 +1,11 @@
-Galaxy Recomp 0.1.3: a fix release for 0.1.0, the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
+Galaxy Recomp 0.1.4: a fix release for 0.1.0, the first release of a static recompilation of *Super Mario Galaxy 2* (Nintendo Switch, update 1.3.1) to a native Windows exe. The game's ARM64 code is translated to C ahead of time and its Vulkan calls go straight to your driver; there is no emulator at run time. It is still experimental (0.x): expect rough edges, and reports are welcome.
 
-## Since 0.1.2
+## Since 0.1.3
+
+- **About 2.7 GB less memory committed (#87).** The table that finds the translated function for a game address had a slot for every 4 bytes from the game's first function to the last, including the 2.8 GB of the game's own uninitialised data in between, and Windows counted all of it against the commit limit. It now leaves that gap out: the process commits about 5.1 GB instead of 7.8, which matters on PCs with 16 GB or less and a small page file. Speed is unchanged (Sky Station: 59.97 fps mean).
+- **The Linux and macOS packages say what they build (#89).** Their `README-SETUP.txt` and `setup.sh` described Donkey Kong Bananza, from the project this port is built on, and offered a `--nup` option Galaxy's setup does not take. They now ask for Super Mario Galaxy 2's update 1.3.1 ExeFS and the RomFS merged with it, and give each system's real status.
+
+## 0.1.3, since 0.1.2
 
 - **RecompLauncher installs the game on Windows again.** It picks a release's file by the system and processor in its name, and with "windows" alone on the tools zip it took `Galaxy-Launcher.exe` instead, so its setup step found no `Galaxy-Setup.exe` ("setup files is missing?"). The files are now `Galaxy-Setup-<version>-windows-x64.zip` and `Galaxy-Setup-<version>-linux-x86_64.AppImage`. If an earlier install left only the launcher, remove the game in RecompLauncher and install it again.
 
