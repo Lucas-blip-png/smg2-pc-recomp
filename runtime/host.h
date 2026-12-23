@@ -135,15 +135,15 @@ typedef struct { const char *name; GuestFn fn; } RtHostEntry;
 #define RT_CAT(a, b) RT_CAT2(a, b)
 // File-scope declarations; fn must be declared before. The loader binds them by symbol name. The entries of every
 // object file meet in one section per kind, which hostfn.c walks: on PE/COFF ".ovr$m", which the linker sorts between
-// hostfn.c's ".ovr$a" and ".ovr$z" markers; on ELF "dkb_ovr", which the linker brackets with __start_dkb_ovr and
-// __stop_dkb_ovr; on Mach-O "__DATA,__dkb_ovr", which ld64 brackets with section$start$__DATA$__dkb_ovr and
-// section$end$__DATA$__dkb_ovr.
+// hostfn.c's ".ovr$a" and ".ovr$z" markers; on ELF "galaxy_ovr", which the linker brackets with __start_galaxy_ovr and
+// __stop_galaxy_ovr; on Mach-O "__DATA,__galaxy_ovr", which ld64 brackets with section$start$__DATA$__galaxy_ovr and
+// section$end$__DATA$__galaxy_ovr.
 #ifdef _WIN32
 #define RT_HOST_SECTION(kind) section("." #kind "$m")
 #elif defined(__APPLE__)
-#define RT_HOST_SECTION(kind) section("__DATA,__dkb_" #kind)
+#define RT_HOST_SECTION(kind) section("__DATA,__galaxy_" #kind)
 #else
-#define RT_HOST_SECTION(kind) section("dkb_" #kind)
+#define RT_HOST_SECTION(kind) section("galaxy_" #kind)
 #endif
 #define HOST_OVERRIDE(sym, fn) /* replaces sym in every GOT/GLOB_DAT/ABS64 of every module */                  \
     __attribute__((used, RT_HOST_SECTION(ovr))) static const RtHostEntry RT_CAT(rt_ovr_, __COUNTER__) = {sym, fn}

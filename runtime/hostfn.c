@@ -25,10 +25,10 @@ __attribute__((section(".obs$z"), used)) static const RtHostEntry obs_stop[1];
 #elif defined(__APPLE__)
 // Mach-O: ld64 defines section$start$<segment>$<section> and section$end$<segment>$<section> around a section that
 // at least one object file fills. Weak, so a build without observers has NULL bounds on both ends.
-extern const RtHostEntry mach_ovr_start[] __asm__("section$start$__DATA$__dkb_ovr") __attribute__((weak));
-extern const RtHostEntry mach_ovr_stop[] __asm__("section$end$__DATA$__dkb_ovr") __attribute__((weak));
-extern const RtHostEntry mach_obs_start[] __asm__("section$start$__DATA$__dkb_obs") __attribute__((weak));
-extern const RtHostEntry mach_obs_stop[] __asm__("section$end$__DATA$__dkb_obs") __attribute__((weak));
+extern const RtHostEntry mach_ovr_start[] __asm__("section$start$__DATA$__galaxy_ovr") __attribute__((weak));
+extern const RtHostEntry mach_ovr_stop[] __asm__("section$end$__DATA$__galaxy_ovr") __attribute__((weak));
+extern const RtHostEntry mach_obs_start[] __asm__("section$start$__DATA$__galaxy_obs") __attribute__((weak));
+extern const RtHostEntry mach_obs_stop[] __asm__("section$end$__DATA$__galaxy_obs") __attribute__((weak));
 #define ovr_start mach_ovr_start
 #define ovr_stop mach_ovr_stop
 #define obs_start mach_obs_start
@@ -36,12 +36,12 @@ extern const RtHostEntry mach_obs_stop[] __asm__("section$end$__DATA$__dkb_obs")
 #else
 // ELF: the linker defines __start_<section> and __stop_<section> around a section named like a C identifier. Weak: a
 // build without observers has no such section, and both bounds are then NULL.
-extern const RtHostEntry __start_dkb_ovr[] __attribute__((weak)), __stop_dkb_ovr[] __attribute__((weak));
-extern const RtHostEntry __start_dkb_obs[] __attribute__((weak)), __stop_dkb_obs[] __attribute__((weak));
-#define ovr_start __start_dkb_ovr
-#define ovr_stop __stop_dkb_ovr
-#define obs_start __start_dkb_obs
-#define obs_stop __stop_dkb_obs
+extern const RtHostEntry __start_galaxy_ovr[] __attribute__((weak)), __stop_galaxy_ovr[] __attribute__((weak));
+extern const RtHostEntry __start_galaxy_obs[] __attribute__((weak)), __stop_galaxy_obs[] __attribute__((weak));
+#define ovr_start __start_galaxy_ovr
+#define ovr_stop __stop_galaxy_ovr
+#define obs_start __start_galaxy_obs
+#define obs_stop __stop_galaxy_obs
 #endif
 
 typedef struct {
