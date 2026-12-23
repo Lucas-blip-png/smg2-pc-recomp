@@ -3,7 +3,7 @@
     .venv-py314\\Scripts\\python tools\\make_release.py [--out build/release/Galaxy-Setup] [--zip]
 
 Needs generated/smg2v131 (--game galaxy, the only game, is the default): --out defaults to
-build/release/Galaxy-Setup and a bare --zip writes Galaxy-Setup-<version>-windows.zip beside it, and with it
+build/release/Galaxy-Setup and a bare --zip writes Galaxy-Setup-<version>-windows-x64.zip beside it, and with it
 Galaxy-Launcher.exe and galaxy-release.txt, the manifest the launcher updates from (write_launcher_release). The folder
 carries every runtime source instead of libgalaxyrt.a and has no hactool.
 
@@ -645,7 +645,7 @@ def main():
                     help='dkb: generated/smg2v131, Galaxy-Setup.exe, runtime built from source at install')
     ap.add_argument('--out', type=Path, help='release folder (replaced); default build/release/Galaxy-Setup')
     ap.add_argument('--zip', type=Path, nargs='?', const=True,
-                    help='also write the folder as this zip; a bare --zip means Galaxy-Setup-<version>-windows.zip beside it ')
+                    help='also write the folder as this zip; a bare --zip means Galaxy-Setup-<version>-windows-x64.zip beside it ')
     args = ap.parse_args()
     global GAME
     GAME = args.game
@@ -653,7 +653,9 @@ def main():
         args.out = MAIN_ROOT / 'build' / 'release' / GAMES[GAME]['name']
     out = args.out.resolve()
     if args.zip is True:
-        args.zip = out.parent / f'{GAMES[GAME]["name"]}-{version()}-windows.zip'
+        # system and processor in the name: RecompLauncher picks the asset for a PC from those words (its
+        # DEVELOPERS.md, "Releases that install cleanly"); with "windows" alone it took Galaxy-Launcher.exe instead
+        args.zip = out.parent / f'{GAMES[GAME]["name"]}-{version()}-windows-x64.zip'
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
