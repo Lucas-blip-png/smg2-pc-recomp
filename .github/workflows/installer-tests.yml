@@ -1,6 +1,6 @@
 name: Installer tests (Linux)
 
-# The installer's tier-0 tests (Python only, no game files) on Linux, at every push: the setup, the Bananza steps, the
+# The installer's tier-0 tests (Python only, no game files) on Linux, at every push: the setup, the build steps, the
 # window's logic and a self-closing Tk run and the launcher's updates (#402). The window
 # tests need Python 3.14 (tools/requirements-py314.txt) and a display, so they run under xvfb.
 
