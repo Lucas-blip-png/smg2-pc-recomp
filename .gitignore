@@ -80,5 +80,5 @@ spv/
 fsr4fi-pack/
 # The made frames GALAXY_FG_DUMP writes (vk_framegen.c fg_dump_write) are the game's pictures: local only.
 fg-dump/
-# GALAXY_DUMP frame dumps (vk_dump.c): pass targets of the game, never committed
+# frame dumps: pass targets of the game, never committed
 /dump/

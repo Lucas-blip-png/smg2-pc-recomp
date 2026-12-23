@@ -15,8 +15,6 @@
 // input (input_block). text_entry_run is the only front-end seam: an overlay (ImGui) can replace it.
 //
 // Environment:
-//   GALAXY_SWKBD_ANSWER=<text>|<cancel>|<initial>   answer without a window (probes, scripted runs); <initial> keeps the
-//                                                 starting text (the game's, else the default name)
 //   GALAXY_SWKBD_TEST=ok|cancel                     open the window, then press OK / Cancel on the first timer tick
 #include <stdint.h>
 #include <stdio.h>

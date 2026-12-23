@@ -12,8 +12,7 @@
 //   GALAXY_OPERATION_MODE=docked|handheld   operation and performance mode reported to the game (default docked)
 //   GALAXY_ASSUME_FOCUS=1|0              1 (default, the Game tab's row): GetCurrentFocusState always reports in focus,
 //                                      whatever the window says; 0: out of focus while the window is, as on a Switch
-//   GALAXY_SHARED_FONTS=<dir>            nn::pl shared fonts (tools/extract_fonts.py output), default
-//                                      <romfs>/../../firmware/shared-fonts
+//   nn::pl shared fonts come from <romfs>/../../firmware/shared-fonts (tools/extract_fonts.py output)
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
