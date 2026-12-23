@@ -48,7 +48,7 @@ MSYS = Path(os.environ.get('MSYS2_ROOT', 'C:/msys64')) / 'ucrt64'
 DARWIN = sys.platform == 'darwin'
 # Homebrew's LLVM, which tools/build_game.py builds with on macOS: Apple's clang lacks llvm-ar and is not the verified one.
 HOMEBREW = Path('/opt/homebrew')
-TIER_NAMES = {0: 'python', 1: 'host', 2: 'gpu', 3: 'game', 4: 'scenario'}
+TIER_NAMES = {0: 'python', 1: 'host', 2: 'gpu', 3: 'game'}
 SKIP_EXIT = 77   # a test that exits 77 is skipped, with its last output line as the reason (the automake convention)
 
 
@@ -333,7 +333,7 @@ def run_one(t, tools, gpu, verbose):
         status = 'TIMEOUT'
         note = f'over {t["timeout"]} s'
     elif code == SKIP_EXIT:
-        # The test found it cannot run here (tools/scenario.py without its private save): its last line says why.
+        # The test found it cannot run here (a game file or tool missing): its last line says why.
         status = 'SKIP'
         note = ([ln.strip() for ln in text.splitlines() if ln.strip()][-1:] or ['skipped'])[0][:200]
     elif code == 0:
@@ -404,10 +404,8 @@ AREA_PATHS = {
                 'tools/fragment_output*'],
     'descriptors': ['runtime/vk_*', 'runtime/gfx*'],
     'gfx': ['runtime/vk_*', 'runtime/gfx*', 'runtime/tex*', 'runtime/astc*', 'runtime/stencil*'],
-    'tools': ['tools/*.py', 'tools/input/*', 'tests/scenarios/*'],
+    'tools': ['tools/*.py', 'tools/input/*'],
     'installer': ['installer/*', 'tools/build_game.py', 'tools/make_release*.py'],
-    'scenario': ['runtime/*', 'tools/scenario.py', 'tools/save_warp.py',
-                 'tools/perf_check.py', 'tests/scenarios/*', 'tools/input/*'],
 }
 # Changes that no test checks: documents and CI files. Anything else that matches no area or test runs everything.
 UNTESTED = ['*.md', 'docs/*', '.github/*', 'LICENSE*', '.gitignore', '.gitattributes', 'test.local.toml']

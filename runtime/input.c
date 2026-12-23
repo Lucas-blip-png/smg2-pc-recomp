@@ -24,7 +24,6 @@
 #include "ui/menu.h"
 #include <vulkan/vulkan.h>
 #include "platform/platform.h"
-#include "scenario_save.h"
 #include "switch_rumble.h"
 #include "switch2.h"
 #ifdef _WIN32
@@ -258,8 +257,7 @@ void input_script_report(void) {
 // segment, so a played session replays as a script. A stick segment ends when an axis moves by more than REC_STICK_STEP.
 // An event that begins on the world clock is written timed ("@<ms>", hold in ms), one before it in ticks
 // (frame_step_ticks). When the world clock starts, held buttons and sticks are cut there and go on as timed events.
-// It also writes "wait file" lines at the screen changes (rec_note_open) and, beside galaxy.exe, a scenarios/<stamp>/ folder
-// with the script and the starting save (runtime/scenario_save.c).
+// It also writes "wait file" lines at the screen changes (rec_note_open).
 enum { REC_STICK_STEP = 2048 };
 static FILE *rec;
 static int rec_state;                // 0 not opened, 1 recording, -1 off
@@ -268,7 +266,6 @@ static int64_t rec_down_w[16];       // the world clock then, -1 before it start
 static uint64_t rec_stick_from[2];   // tick + 1 at which the current non-zero stick segment began
 static int64_t rec_stick_w[2];
 static int32_t rec_stick[2][2];
-static char rec_path[1024];          // the recording file, copied into the scenario folder at exit
 static int64_t rec_last_w = -1;     // the world clock at the previous apply
 
 // "wait file" lines: a RomFS open that marks a screen (script_screen_stream) is queued by the file-open thread with the
@@ -341,7 +338,6 @@ static void rec_flush_all(void) {
     rec_close_stick(1, fr, w);
     rec_state = -1;
     fclose(rec);
-    scenario_end(rec_path, (unsigned)(fr / 60));
 }
 
 static void rec_apply(uint64_t b, const int32_t sl[2], const int32_t sr[2]) {
@@ -351,8 +347,6 @@ static void rec_apply(uint64_t b, const int32_t sl[2], const int32_t sr[2]) {
         rec_state = rec ? 1 : -1;
         if (path && *path && !rec) rt_log("input: cannot open GALAXY_INPUT_RECORD %s", path);
         if (rec) { fprintf(rec, "# Recorded input (GALAXY_INPUT_RECORD); frame = 60 Hz ticks of game time, @ms = world clock.\n"); atexit(rec_flush_all);
-                   snprintf(rec_path, sizeof rec_path, "%s", path);
-                   scenario_begin();
                    rt_log("input: recording to %s", path); }
     }
     if (rec_state != 1) return;
@@ -1470,7 +1464,7 @@ void input_hd_set_enabled(int on) {
 }
 
 void input_shutdown(void) {
-    rec_flush_all();   // plat_exit runs no atexit handler: close the recording and write its scenario folder here
+    rec_flush_all();   // plat_exit runs no atexit handler: close the recording here
 #if defined(_WIN32) || defined(__linux__)
     if (!hd_is_loaded()) return;
     plat_mutex_lock(&lock);   // not the crash path: it may stop pads the input thread is using

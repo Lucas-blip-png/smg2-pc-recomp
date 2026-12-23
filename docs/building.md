@@ -246,7 +246,6 @@ names the missing tool or device for each one it skips. Tiers: 0 Python only, 1 
 `--tier 0-3` for the game-file checks, `--area geometry` or test names to narrow it, `--changed` for the tests mapped
 to the files changed since a revision, `--list` to see what would run, and `--tools` to see where each tool was found.
 
-The release scenario suite (`python tools\scenario.py --suite release`, [testing.md](testing.md)) needs your saves and a GPU: run it locally before a tag.
 Tool paths come from `--set name=path`, `GALAXY_TEST_<NAME>`, or a `[tools]` table in `test.local.toml` (ignored by git),
 else the MSYS2 UCRT64 defaults. Logs go to `build\test\runner\<name>.log` and the summary to
 `build\test\runner\report.json`; `--junit FILE` writes JUnit XML. A new test gets an entry in the manifest; a test that
