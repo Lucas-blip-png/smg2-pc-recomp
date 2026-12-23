@@ -1,5 +1,5 @@
 // nn::audio AudioOut on the host: Super Mario Galaxy 2 (Hagi's DSP) plays its mix through AudioOut, the Switch's
-// plain PCM output, not through the audio renderer (audren.c). The SDK opens audout:u, which is not served; these
+// plain PCM output; it never opens the audio renderer (audren:u). The SDK opens audout:u, which is not served; these
 // overrides replace the 12 AudioOut calls main imports.
 // The game appends AudioOutBuffers of interleaved PCM16 (48 kHz, the channel count it opened with) and takes back the
 // ones played with GetReleasedAudioOutBuffer when the out's system event fires. Here an SDL3 stream pulls the queued

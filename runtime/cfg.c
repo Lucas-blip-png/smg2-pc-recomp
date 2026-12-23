@@ -37,7 +37,7 @@ static int save_ok = 1;                         // the last cfg_save_to wrote (o
 // Every name the runtime reads (and the patch sets in generated/), without the prefix. A file key outside this list is
 // logged as unknown. A new variable goes here too, or its ini key logs a harmless "unknown key" line.
 static const char *const known[] = {
-    "AB", "AMIIBO", "AMIIBO_DIR", "AMIIBO_FOLDER", "AP_FAULT", "AP_SAFE", "APP_POOL", "ASPECT", "ASSUME_FOCUS", "ASYNC_PREEMPT", "AUDIO", "AUDIO_CHANNELS", "AUDIO_DUMP", "AUDIO_MIX_LOG", "AUDIO_OFF", "AUDIO_PERIOD", "AUDIO_PREFILL_MS", "AUDIO_SRC",
+    "AB", "AMIIBO", "AMIIBO_DIR", "AMIIBO_FOLDER", "AP_FAULT", "AP_SAFE", "APP_POOL", "ASPECT", "ASSUME_FOCUS", "ASYNC_PREEMPT", "AUDIO", "AUDIO_OFF",
     "BACKGROUND_WINDOW", "BIND_A", "BIND_B", "BIND_DOWN", "BIND_L", "BIND_LCLICK", "BIND_LEFT", "BIND_LSTICK_DOWN", "BIND_LSTICK_LEFT",
     "BIND_LSTICK_RIGHT", "BIND_LSTICK_UP", "BIND_MINUS",
     "BIND_PLUS", "BIND_R", "BIND_RCLICK", "BIND_RIGHT", "BIND_RSTICK_DOWN", "BIND_RSTICK_LEFT", "BIND_RSTICK_RIGHT", "BIND_RSTICK_UP",
@@ -47,7 +47,7 @@ static const char *const known[] = {
     "BIND_MAP_ZL", "BIND_MAP_ZR", "BIND_MAP_PLUS", "BIND_MAP_MINUS", "BIND_MAP_LEFT", "BIND_MAP_UP", "BIND_MAP_RIGHT",
     "BIND_MAP_DOWN", "BIND_MAP_LSTICK_LEFT", "BIND_MAP_LSTICK_UP", "BIND_MAP_LSTICK_RIGHT", "BIND_MAP_LSTICK_DOWN",
     "BIND_MAP_RSTICK_LEFT", "BIND_MAP_RSTICK_UP", "BIND_MAP_RSTICK_RIGHT", "BIND_MAP_RSTICK_DOWN",
-    "BIND_ZL", "BIND_ZR", "CLOTH_REALTIME", "CORE_DIAG", "CORE_WAITS", "CRIT", "CRIT_OUT", "DEBUG_MENU", "DEVICE_PROFILE", "MUSIC_VOLUME", "DUMP",
+    "BIND_ZL", "BIND_ZR", "CLOTH_REALTIME", "CORE_DIAG", "CORE_WAITS", "CRIT", "CRIT_OUT", "DEBUG_MENU", "DEVICE_PROFILE", "DUMP",
     "EXEFS", "FIXED_STEP", "FNPROF", "FNPROF_OUT",
     "CONSOLE", "COOP", "COOP_PAD_DEVICE", "FPS60", "FPS_LIMIT", "FRZ_LAZY", "FRZ_WHOLE", "FREE_CORES", "FULLSCREEN", "GPU",
     "GPU_INDEX", "GYRO_AUTO_BIAS", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HEADLESS", "HEAP_LAZY", "HIGHFPS_FIX", "HOSTFN_FAST", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LAZY_CHUNK_KB",
@@ -75,7 +75,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"DEVICE_PROFILE", "display"}, {"ASSUME_FOCUS", "display"},
     {"MODS_ORDER", "files"}, {"MODS_DISABLED", "files"}, {"AMIIBO", "files"}, {"AMIIBO_DIR", "files"}, {"AMIIBO_FOLDER", "files"},
     {"MENU_THEME", "menu"}, {"MENU_HINT", "menu"}, {"MENU_SCALE", "menu"}, {"DEBUG_MENU", "menu"}, {"MENU_LANG", "language"}, {"LANG", "language"}, {"OPERATION_MODE", "language"},
-    {"VOLUME", "audio"}, {"MUSIC_VOLUME", "audio"}, {"AUDIO_CHANNELS", "audio"}, {"AUDIO_PERIOD", "audio"},
+    {"VOLUME", "audio"},
     {"MOTION", "input"}, {"GYRO_CALIBRATION", "input"}, {"GYRO_AUTO_BIAS", "input"}, {"GYRO_BIAS_X", "input"},
     {"GYRO_BIAS_Y", "input"}, {"GYRO_BIAS_Z", "input"}, {"GYRO_BIAS_PAD", "input"}, {"RUMBLE_STRENGTH", "input"}, {"RUMBLE_CURVE", "input"}, {"RUMBLE_TRIGGERS", "input"}, {"RUMBLE_HD", "input"}, {"RENHDRUM", "input"}, {"RENHDRUM_SPEAKER", "input"}, {"SWITCH2", "input"}, {"COOP", "input"}, {"COOP_PAD_DEVICE", "input"},
     {"PAD_BACKGROUND", "input"}, {"PAD_DEVICE", "input"}, {"PAD2_DEVICE", "input"}, {"PAD_FULLSCREEN_HOLD", "input"}, {"PAD_SHORTCUTS", "input"}, {"PAD_LAYOUT", "input"}, {"PAD_LIBUSB", "input"}, {"STICK_DEADZONE", "input"}, {"TRIGGER_THRESHOLD", "input"}, {"MOUSE_SENS", "input"}, {"INPUT_RECORD", "input"},
@@ -120,9 +120,7 @@ static const CfgMeta metas[] = {
     {"OPERATION_MODE", "docked", "docked|handheld", RESTART},
     {"ASSUME_FOCUS", "1", "0|1", LIVE},   // read on every focus change (ov_system.c)
     // Sound, Controls, Menu
-    {"VOLUME", "100", "0..100", LIVE}, {"MUSIC_VOLUME", "100", "0..100", LIVE},   // audio_mixer.c music_mix
-    {"AUDIO_CHANNELS", "auto", "auto|stereo|5.1", RESTART},
-    {"AUDIO_PERIOD", "0", "0..8192", RESTART},   // audio_mixer.c output_open: the device period in frames, 0 automatic
+    {"VOLUME", "100", "0..100", LIVE},   // ov_audio_out.c
     {"MOTION", "1", "0|1", LIVE}, {"GYRO_CALIBRATION", "1", "0|1", LIVE}, {"GYRO_AUTO_BIAS", "0", "0|1", LIVE},
     // Written by the Calibrate gyro row (motion_fusion.c save_bias), not by hand; read by input.c pad_bias_select when a
     // controller connects and gyro_bias_pad names it.

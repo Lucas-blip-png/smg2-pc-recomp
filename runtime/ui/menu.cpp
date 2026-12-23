@@ -733,9 +733,8 @@ static void tab_game(float scale) {
 
 static void tab_sound(float scale) {
     opt_begin("##sound", scale);
-    // Galaxy plays through nn::audio AudioOut (ov_audio_out.c): the volume applies there. Music volume and the output
-    // channel choice belong to the audio renderer's mixer (audio_mixer.c), which Galaxy never opens, so they are not
-    // offered.
+    // Galaxy plays through nn::audio AudioOut (ov_audio_out.c), PCM in the channel count the game opens it with: the
+    // volume applies there, and there is no music submix or channel choice to offer.
     opt_slider("GALAXY_VOLUME", UI_MENU_VOLUME, 0, 100, UI_MENU_VOLUME_DESC, 5, "%.0f %%");
     opt_end();
 }
