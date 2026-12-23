@@ -223,8 +223,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       them a frame uses. Open: a higher scale needs those sizes and the 1920x1080 output patched in
       recomp/patches-smg2v131.txt, and the clamp found; nothing to gain below 3 (the GPU is 5 % busy).
 - [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
-      and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Open: running the game on
-      a Linux machine (none here; WSL has no distribution).
+      and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Players run it now: 0.1.1
+      fixed the start ("loader: 3 modules in the layout", #76, #77) and 0.1.2 the first frame on Wayland (the surface's
+      0xFFFFFFFF extent passed on, VK_ERROR_OUT_OF_DEVICE_MEMORY, #79, #80). Open: a Linux run of our own (WSL needs
+      virtualization switched on in the firmware and "Virtual Machine Platform" enabled, 23/12), and the SteamOS
+      report below.
 - [ ] Installer and RecompLauncher entry. 0.1.0-rc1 published as a GitHub pre-release (15/12, #37: Windows zip,
       launcher, manifest, Linux tarball and AppImage, macOS zip). Setup from the dump: 106 s, 2.7 GB, the installed
       game runs with 0 validation errors. RecompLauncher's own steps, run by hand on a release folder from
@@ -233,7 +236,15 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       the script's presses land, 0 validation errors. The setup refuses junctions in the source on purpose.
       Open: the launcher installs only a full release; a pre-release reaches it only as a beta its team opens
       (its DEVELOPERS.md, "Betas"), so the in-app install waits for the user to ask for a beta or publish a full
-      release.
+      release. 0.1.0 (17/12) is the first full release, 0.1.1 and 0.1.2 its fixes; RecompLauncher counts 1,283
+      downloads and 61 PCs in 90 days (23/12).
+- [ ] Player reports (RecompLauncher page, 23/12; score 51 "Mixed" on 0.1.1, 6 reports): graphical glitches on AMD
+      (RX 7900 XT, Radeon 780M), no wide or ultrawide picture, "Cannot compile game in recomplauncher" on SteamOS (a
+      Ryzen Z1 Extreme handheld), "setup files is missing?" on Windows; good runs on an RTX 3060 and an RTX 5070 and,
+      after local fixes, macOS on an M2. The attached logs are only in RecompLauncher's developer hub, which needs the
+      user's login. AMD and SteamOS are untested here (one NVIDIA machine).
+- [ ] Update 1.4.0 (#81): the game now has update 1.4.0; setup refuses it by hash. Needs a 1.4.0 dump to lift and
+      check (layout, patch table, hashes); none here yet.
 - [ ] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
       dynamic rendering; the instance asks for API 1.3), in the galaxy theme with the port's star; 0 validation
       errors with both open. Done since: the Controls tab describes Galaxy's buttons (#46); the Graphics options left
