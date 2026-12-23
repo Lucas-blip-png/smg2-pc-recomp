@@ -67,11 +67,6 @@ __pycache__/
 *.log
 *.dmp
 *.dmp.partial
-# The driver's GPU fault dump (GALAXY_GPU_CHECKPOINTS=1) can hold shader code derived from the game.
-dkb-fault-*.bin
-# The driver's compiled shader code per pipeline (GALAXY_GPU_CHECKPOINTS=1) is derived from the game shaders: local only.
-dkb-isa-*.txt
-dkb-isa-*.bin
 Thumbs.db
 desktop.ini
 .DS_Store
