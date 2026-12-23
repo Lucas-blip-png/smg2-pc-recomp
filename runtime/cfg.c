@@ -52,7 +52,7 @@ static const char *const known[] = {
     "CONSOLE", "COOP", "COOP_PAD_DEVICE", "FPS60", "FPS_LIMIT", "FRZ_LAZY", "FRZ_WHOLE", "FREE_CORES", "FULLSCREEN", "GPU",
     "GPU_INDEX", "GYRO_AUTO_BIAS", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HEADLESS", "HEAP_LAZY", "HIGHFPS_FIX", "HOSTFN_FAST", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LAZY_CHUNK_KB",
     "LOCALE", "MEM_AVAIL_RESERVE_MB", "MEM_COMMIT_RESERVE_MB", "MEM_REPORT", "MENU_HINT", "MENU_LANG", "MENU_SCALE", "MENU_THEME", "MENU_TEST", "MODS_DISABLED", "MODS_ORDER",
-    "MENU_TEST_DIR", "MENU_TEST_SET", "MIRROR_STAGED", "MOTION", "MOUSE_CAMERA", "MOUSE_SENS", "MUTEX_SPIN",
+    "MENU_TEST_DIR", "MENU_TEST_SET", "MIRROR_STAGED", "MOTION", "MOUSE_SENS", "MUTEX_SPIN",
     "ONE_PER_CORE", "OPERATION_MODE", "PAD_BACKGROUND", "PAD_DEVICE", "PAD2_DEVICE", "PAD_FULLSCREEN_HOLD", "PAD_LAYOUT", "PAD_LIBUSB", "PAD_SHORTCUTS", "PERF_OVERLAY", "PERF_SLOW_MS",
     "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
     "PROFILE_MAIN", "PROFILE_RENDER", "PROFILE_REPLAY", "PROFILE_SLOW", "PROFILE_VQ", "REALTIME", "REALTIME_MAX_FPS", "REEXEC",
@@ -78,7 +78,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"VOLUME", "audio"}, {"MUSIC_VOLUME", "audio"}, {"AUDIO_CHANNELS", "audio"}, {"AUDIO_PERIOD", "audio"},
     {"MOTION", "input"}, {"GYRO_CALIBRATION", "input"}, {"GYRO_AUTO_BIAS", "input"}, {"GYRO_BIAS_X", "input"},
     {"GYRO_BIAS_Y", "input"}, {"GYRO_BIAS_Z", "input"}, {"GYRO_BIAS_PAD", "input"}, {"RUMBLE_STRENGTH", "input"}, {"RUMBLE_CURVE", "input"}, {"RUMBLE_TRIGGERS", "input"}, {"RUMBLE_HD", "input"}, {"RENHDRUM", "input"}, {"RENHDRUM_SPEAKER", "input"}, {"SWITCH2", "input"}, {"COOP", "input"}, {"COOP_PAD_DEVICE", "input"},
-    {"PAD_BACKGROUND", "input"}, {"PAD_DEVICE", "input"}, {"PAD2_DEVICE", "input"}, {"PAD_FULLSCREEN_HOLD", "input"}, {"PAD_SHORTCUTS", "input"}, {"PAD_LAYOUT", "input"}, {"PAD_LIBUSB", "input"}, {"STICK_DEADZONE", "input"}, {"TRIGGER_THRESHOLD", "input"}, {"MOUSE_CAMERA", "input"}, {"MOUSE_SENS", "input"}, {"INPUT_RECORD", "input"},
+    {"PAD_BACKGROUND", "input"}, {"PAD_DEVICE", "input"}, {"PAD2_DEVICE", "input"}, {"PAD_FULLSCREEN_HOLD", "input"}, {"PAD_SHORTCUTS", "input"}, {"PAD_LAYOUT", "input"}, {"PAD_LIBUSB", "input"}, {"STICK_DEADZONE", "input"}, {"TRIGGER_THRESHOLD", "input"}, {"MOUSE_SENS", "input"}, {"INPUT_RECORD", "input"},
     {"BIND_A", "input"}, {"BIND_B", "input"}, {"BIND_X", "input"}, {"BIND_Y", "input"}, {"BIND_LCLICK", "input"},
     {"BIND_RCLICK", "input"}, {"BIND_L", "input"}, {"BIND_R", "input"}, {"BIND_ZL", "input"}, {"BIND_ZR", "input"},
     {"BIND_PLUS", "input"}, {"BIND_MINUS", "input"}, {"BIND_LEFT", "input"}, {"BIND_UP", "input"},
@@ -141,7 +141,7 @@ static const CfgMeta metas[] = {
     // input.c pad_in_background: 0 drops the gamepads while another window is in front, as the keyboard always is
     {"PAD_BACKGROUND", "1", "0|1", LIVE},
     {"PAD_DEVICE", "auto", NULL, LIVE}, {"PAD2_DEVICE", "auto", NULL, LIVE}, {"PAD_FULLSCREEN_HOLD", "0", "0|1", LIVE}, {"PAD_SHORTCUTS", "1", "0|1", LIVE},
-    {"STICK_DEADZONE", "8", "0..50", LIVE}, {"TRIGGER_THRESHOLD", "50", "5..95", LIVE}, {"MOUSE_CAMERA", "0", "0|1", LIVE}, {"MOUSE_SENS", "1", "0..10", LIVE},
+    {"STICK_DEADZONE", "8", "0..50", LIVE}, {"TRIGGER_THRESHOLD", "50", "5..95", LIVE}, {"MOUSE_SENS", "1", "0..10", LIVE},
     {"MENU_LANG", "", "en|ru|zh-Hans|pt-BR", LIVE}, {"MENU_THEME", "galaxy", "galaxy|classic", LIVE},
     {"MENU_SCALE", "100", "50..200", LIVE},   // ui/menu.cpp menu_scale: percent on top of the window-height size
     {"MENU_HINT", "1", "0|1", LIVE},   // ui/menu.cpp menu_overlay_frame: the start-up hint about the settings menu

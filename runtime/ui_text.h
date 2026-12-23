@@ -76,7 +76,6 @@ typedef enum {
     UI_MENU_GALAXY_PAD_LAYOUT_DESC,
     UI_MENU_STICK_DEADZONE, UI_MENU_STICK_DEADZONE_DESC,
     UI_MENU_TRIGGER_THRESHOLD, UI_MENU_TRIGGER_THRESHOLD_DESC,
-    UI_MENU_MOUSE_CAMERA, UI_MENU_MOUSE_CAMERA_DESC,
     UI_MENU_MOUSE_SENS, UI_MENU_MOUSE_SENS_DESC,
 
     // Controls tab: the remapping rows (ui/binds_page.cpp)
@@ -172,7 +171,7 @@ typedef enum {
     UI_MENU_OV_WINDOW, UI_MENU_OV_OUTPUT, UI_MENU_OV_SCENE, UI_MENU_OV_SCALING, UI_MENU_OV_LIMIT, UI_MENU_OV_PRESENT,
     UI_MENU_OV_GAME_TIMING,
     UI_MENU_OV_FMT_SIZE,      // "%ux%u"
-    UI_MENU_OV_NO_UPSCALER,   // Bananza: the game ran no upscaler lately (its dynamic resolution reached the full size)
+    UI_MENU_OV_NO_UPSCALER,   // the overlay's upscaler row: the game renders at its own size
     // "<filter>, sharpness %d%%": the scaling line when the present filters or sharpens
     UI_MENU_OV_SCALE_NONE, UI_MENU_OV_SCALE_BILINEAR,
     UI_MENU_PAD_DEVICE, UI_MENU_PAD_DEVICE_DESC,
