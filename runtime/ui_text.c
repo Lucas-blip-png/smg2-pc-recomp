@@ -194,8 +194,6 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_BACKGROUND_DESC] = "On: the controller keeps playing while another window is in front.\n\n"
                                    "Off: the game ignores the controller until its window is in front again, as it does with the keyboard. "
                                    "Buttons held when the window comes back count once released.",
-    [UI_MENU_MOUSE_CAMERA] = "Direct mouse camera",
-    [UI_MENU_MOUSE_CAMERA_DESC] = "Mouse movement turns the follow camera directly. Other camera modes interpret mouse movement as stick input.",
     [UI_MENU_MOUSE_SENS] = "Mouse sensitivity",
     [UI_MENU_MOUSE_SENS_DESC] = "Sets how far the Wii pointer moves when you move the mouse (the camera, when the pointer is not in use).",
 
@@ -490,9 +488,6 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_BACKGROUND_DESC] = "Включено: геймпад управляет игрой, даже когда впереди другое окно.\n\n"
                                    "Выключено: игра не реагирует на геймпад, пока её окно не окажется впереди, как и с клавиатурой. "
                                    "Кнопки, зажатые при возврате к окну, срабатывают после того, как их отпустят.",
-    [UI_MENU_MOUSE_CAMERA] = "Прямое управление камерой мышью",
-    [UI_MENU_MOUSE_CAMERA_DESC] = "Движение мыши напрямую поворачивает камеру слежения. "
-                                 "В других режимах камеры мышь имитирует правый стик.",
     [UI_MENU_MOUSE_SENS] = "Чувствительность мыши",
     [UI_MENU_MOUSE_SENS_DESC] = "Как далеко мышь двигает указатель Wii (или поворачивает камеру, когда указатель не используется).",
 
@@ -836,8 +831,6 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_TRIGGER_THRESHOLD_DESC] = "ZL 和 ZR 需要按下多深才算按下。数值越低，响应越早。",
     [UI_MENU_PAD_BACKGROUND] = "后台接收手柄输入",
     [UI_MENU_PAD_BACKGROUND_DESC] = "开：其他窗口在前台时手柄仍可操作。\n\n关：窗口不在前台时游戏忽略手柄，与键盘一致。窗口恢复时按住的按键在松开后才算一次。",
-    [UI_MENU_MOUSE_CAMERA] = "鼠标直接控制镜头",
-    [UI_MENU_MOUSE_CAMERA_DESC] = "鼠标移动直接转动跟随镜头。其他镜头模式把鼠标移动当作摇杆输入。",
     [UI_MENU_MOUSE_SENS] = "鼠标灵敏度",
     [UI_MENU_MOUSE_SENS_DESC] = "设置移动鼠标时 Wii 指针移动的幅度（不使用指针时为镜头转动）。",
     [UI_BINDS_HELP_KEYS] = "点击一个绑定或按 Enter，然后按下按键或鼠标键。Delete 或 Backspace 清除。已被使用的键会移到新的动作上。",
@@ -1274,8 +1267,6 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_PAD_BACKGROUND_DESC] = "Ligado: o controle continua funcionando enquanto outra janela está na frente.\n\n"
                                    "Desligado: o jogo ignora o controle até a janela voltar para a frente, como faz com o teclado. "
                                    "Botões segurados quando a janela volta só contam depois de soltos.",
-    [UI_MENU_MOUSE_CAMERA] = "Câmera direta com o mouse",
-    [UI_MENU_MOUSE_CAMERA_DESC] = "O movimento do mouse gira diretamente a câmera de seguimento. Os outros modos de câmera interpretam o movimento do mouse como entrada de analógico.",
     [UI_MENU_MOUSE_SENS] = "Sensibilidade do mouse",
     [UI_MENU_MOUSE_SENS_DESC] = "Define quanto o ponteiro do Wii se move quando você move o mouse (a câmera, quando o ponteiro não está em uso).",
 
