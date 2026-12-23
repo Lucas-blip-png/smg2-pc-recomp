@@ -52,7 +52,7 @@ const char *rt_guest_name(uint64_t pc, char *buf, int size);
 
 typedef struct RtDispatchStats {
     uint64_t lo, hi;          // guest range the table covers
-    uint64_t slots;           // (hi - lo) / 4
+    uint64_t slots;           // slots held: (hi - lo) / 4 less the largest run without a function start
     uint64_t table_bytes;     // reserved for the table
     uint64_t functions;       // filled slots
     uint64_t host_fns;        // rt_register_host entries

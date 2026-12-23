@@ -21,9 +21,8 @@
 
 
 // Guest bytes covered by the table, and its size in bytes. 4 GiB: Super Mario Galaxy 2's main carries a 2.8 GB bss
-// between its code and sdk's, so the span is about 2.8 GB although only ~13 MB of it holds code.
-// ponytail: the whole span is committed (commit charge, not RAM: the gaps are never written); reserve it and commit
-// only each module's code slice if commit charge matters on low-memory machines.
+// between its code and sdk's, so the span is about 2.8 GB although only ~13 MB of it holds code. The table leaves out
+// the slots of the largest run without a function start (that bss): see slot_of.
 #define TABLE_SPAN_LIMIT (1ull << 32)
 #define HOST_CAP 8192                   // host function registry, power of two
 #define MAX_MODULES 16
@@ -33,7 +32,9 @@ static struct __attribute__((aligned(64))) {
     const uint32_t *slot;
     uintptr_t anchor;
     uint64_t lo;
-    uint64_t slots;
+    uint64_t slots;          // slots held: the span's, less the gap's
+    uint64_t gap_lo;         // first slot of the span left out (no function starts in it)
+    uint64_t gap_len;        // slots left out
     uint64_t hostfn_slots;   // active hostfn window count (0: use g_host hash table)
     GuestFn hostfn_entry;    // direct entry for [RT_HOSTFN_BASE, RT_HOSTFN_BASE + 16 * hostfn_slots)
 } D;
@@ -137,6 +138,14 @@ static void table_seal(void *p, uint64_t bytes) {
     if (!plat_mem_protect((uint64_t)(uintptr_t)p, bytes, PLAT_PROT_READ)) rt_fatal("dispatch: sealing the table failed");
 }
 
+// The table index of a guest address, or a value at least D.slots when none: a misaligned pc rotates far above it,
+// and a pc in the gap is sent there too.
+static inline uint64_t slot_of(uint64_t pc) {
+    uint64_t i = __builtin_rotateright64(pc - D.lo, 2);
+    if (i - D.gap_lo < D.gap_len) return UINT64_MAX;
+    return i >= D.gap_lo ? i - D.gap_len : i;
+}
+
 void rt_dispatch_init(const RtModule *mods, int count) {
     if (g_ready) rt_fatal("rt_dispatch_init called twice");
     if (count <= 0 || count > MAX_MODULES) rt_fatal("rt_dispatch_init: %d modules", count);
@@ -188,13 +197,26 @@ void rt_dispatch_init(const RtModule *mods, int count) {
             rt_fatal("dispatch: host function at %#llx lies inside module %s", (unsigned long long)g_host[h].addr,
                      module_at(g_host[h].addr)->name);
 
-    uint64_t slots = (hi - lo) >> 2, bytes = (slots * 4 + 0xFFFF) & ~0xFFFFull;
+    // The largest run of slots between two consecutive function starts is left out of the table (a module's bss
+    // before the next module's code): 2.7 GB of commit charge for Galaxy's main, which Windows charges in full.
+    uint64_t prev = 0, gap_lo = 0, gap_len = 0;
+    for (int i = 0; i < g_nmods; i++) {
+        const RtModule *m = g_mods[i];
+        for (uint64_t k = 0; k < m->count; k++) {
+            uint64_t s = (m->addrs[k] - lo) >> 2;
+            if (s > prev + 1 && s - prev - 1 > gap_len) gap_lo = prev + 1, gap_len = s - prev - 1;
+            prev = s;
+        }
+    }
+    D.lo = lo, D.gap_lo = gap_lo, D.gap_len = gap_len;
+    uint64_t slots = ((hi - lo) >> 2) - gap_len, bytes = (slots * 4 + 0xFFFF) & ~0xFFFFull;
+    D.slots = slots;
     uint32_t *slot = table_alloc(bytes);
     if (!slot) rt_fatal("dispatch: cannot allocate a %llu-byte table", (unsigned long long)bytes);
     for (int i = 0; i < g_nmods; i++) {
         const RtModule *m = g_mods[i];
         for (uint64_t k = 0; k < m->count; k++)
-            slot[(m->addrs[k] - lo) >> 2] = (uint32_t)((uintptr_t)m->fns[k] - anchor);
+            slot[slot_of(m->addrs[k])] = (uint32_t)((uintptr_t)m->fns[k] - anchor);
         g_functions += m->count;
     }
     table_seal(slot, bytes);
@@ -202,13 +224,11 @@ void rt_dispatch_init(const RtModule *mods, int count) {
     g_table_bytes = bytes;
     D.slot = slot;
     D.anchor = anchor;
-    D.lo = lo;
-    D.slots = slots;
     __atomic_store_n(&g_ready, true, __ATOMIC_RELEASE);
 }
 
 GuestFn rt_dispatch_lookup(uint64_t pc) {
-    uint64_t i = __builtin_rotateright64(pc - D.lo, 2);   // a misaligned pc lands far above D.slots
+    uint64_t i = slot_of(pc);
     if (i < D.slots && D.slot[i]) return (GuestFn)(D.anchor + D.slot[i]);
     return g_ready ? host_lookup(pc) : NULL;
 }
@@ -255,7 +275,7 @@ static __attribute__((noinline)) void dispatch_preempt(Cpu *c) {
 void rt_dispatch(Cpu *c) {
     if (__builtin_expect(c->thread && kern_preempt_pending(c->thread), 0))
         __attribute__((musttail)) return dispatch_preempt(c);
-    uint64_t i = __builtin_rotateright64(c->pc - D.lo, 2);
+    uint64_t i = slot_of(c->pc);
     uint32_t off = i < D.slots ? D.slot[i] : 0;
     if (__builtin_expect(!off, 0)) __attribute__((musttail)) return dispatch_slow(c);
     GuestFn f = (GuestFn)(D.anchor + off);
@@ -263,5 +283,5 @@ void rt_dispatch(Cpu *c) {
 }
 
 RtDispatchStats rt_dispatch_stats(void) {
-    return (RtDispatchStats){D.lo, D.lo + D.slots * 4, D.slots, g_table_bytes, g_functions, g_nhost};
+    return (RtDispatchStats){D.lo, D.lo + (D.slots + D.gap_len) * 4, D.slots, g_table_bytes, g_functions, g_nhost};
 }
