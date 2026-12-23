@@ -117,8 +117,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch refs
-        run: sh tools/fetch_refs.sh
       - name: Fetch the release toolchain
         run: python tools/make_release_linux.py --fetch-toolchain --out build/ci-toolchain
       - name: Build the self-contained AppImage in the pinned container (as in galaxy-linux.yml)
