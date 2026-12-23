@@ -222,6 +222,14 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       image setup main+0x7b354, three images through main+0x4ec78), the 3x size; the scale only picks how much of
       them a frame uses. Open: a higher scale needs those sizes and the 1920x1080 output patched in
       recomp/patches-smg2v131.txt, and the clamp found; nothing to gain below 3 (the GPU is 5 % busy).
+      Scale 6 tried (23/12, a patch set off by default, not merged): the clamp is `scale = x == 0 ? 1 : min(x, 3)`
+      at main+0x62d6a0/0x62d6bc (the EFB setup) and main+0x59c5c/0x59c60 (a copy of the settings); with those raised
+      to 6 and the EFB at 3840x3168, the frame renders at 3840x3168 and its output at 3840x2160, 0 validation errors,
+      but the game's swapchain stays 1920x1080 (created at main+0x71038, `mov w4, #0x780; mov w5, #0x438`; docked or
+      handheld sizes picked at main+0x70900 and main+0x5c09ec; a 1920x1080 cap at main+0x558), so only the top-left
+      quarter of the picture reaches the window, the rest stale. Speed at Sky Station with the larger EFB: 59.34 fps
+      mean, windows down to 46. Stuck twice: a 4K mode needs all of those sites together and an output check, and
+      the RTX 5060 Ti does not hold 60 there; left for later.
 - [ ] Linux build. CI (15/12, galaxy-linux.yml, run 49696421476): the runtime compiles for Linux in the compile gate
       and the self-contained AppImage builds and passes its `--selftest` under xvfb (#34). Players run it now: 0.1.1
       fixed the start ("loader: 3 modules in the layout", #76, #77) and 0.1.2 the first frame on Wayland (the surface's
