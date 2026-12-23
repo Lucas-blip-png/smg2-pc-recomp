@@ -213,6 +213,14 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       wrote 28 dumps, but the sampler itself stalled (`tgap ... stop 2086.7`: 2.1 s suspending one thread), slowing
       the game to frame 3960 in 300 s, so they show the profiler, not the game. Third attempt without a result;
       next: GALAXY_PROFILE_FRAMES over a slow stretch's window, or ETW (wpr) from outside the process.
+      GALAXY_CORE_DIAG=1 (two runs, one with a stretch at frames 17040-17340, 42-48 fps): in the stretch the ready
+      threads wait 5.3-6.2 ms per frame behind owners of equal or better priority ("eq", 0.8 ms before it); the owners
+      are the game's main thread 0x1001 (p45, 1.7-2.3 ms/frame) and 0x1006 (p58, 1.3 ms/frame) running game code, not
+      host calls; host-call waits rise only to 0.9 ms. So the game's threads need more core time there, as if the
+      guest cores ran slower. Not SMT: with GALAXY_ONE_PER_CORE=1 (one logical processor per physical core) one run in
+      four still had a stretch (opc2: 58.18 fps mean, worst window 31.3, 23 windows under 55; the others 59.96-60.00).
+      Fourth attempt without a fix; next: per-thread CPU time (plat_thread_cpu_ns) of the core threads across a
+      stretch, to tell slower cores from more work.
 - [x] Memory: the process commits 8.2 GB (GALAXY_MEM_REPORT, 16/12): modules 2706 MiB (main's bss), other private
       5018-5375 MiB, image 439-460. Of the private part, one 2702 MiB run is runtime/dispatch.c's flat table (4 bytes
       per 4 guest bytes from main's first function to sdk's last, so it spans main's 2.8 GB bss; about 13 MB of it is
