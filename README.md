@@ -39,7 +39,8 @@ minute, 1% low 52 to 56, 0 Vulkan validation errors. What works:
 - The installer builds the game from your ExeFS and RomFS folders in about two minutes; the Linux packages build and
   pass their self-test in CI.
 
-Next is the rest of the first galaxy played by hand, the game on Linux, and the RecompLauncher install. The
+The game installs through RecompLauncher too (since 0.1.3). Next is the rest of the game played by hand (only the
+first galaxy has been played here), the reports from AMD cards and SteamOS, and a Linux run of our own. The
 [roadmap](https://github.com/Lucas-blip-png/smg2-pc-recomp/issues/4) tracks it, and
 [docs/galaxy-plan.md](docs/galaxy-plan.md) has the plan and the findings with numbers.
 
@@ -117,10 +118,13 @@ their own dump.
 **Which version of the game?** The Nintendo Switch release (title 0100FD8022DAA000), with update 1.3.1. Other
 versions are refused by their hashes ([tools/data/expected-smg2v131.json](tools/data/expected-smg2v131.json)).
 
-**Linux?** The Linux packages build and pass their self-test in CI; the game has not been run on Linux yet.
+**Linux?** As a preview: RecompLauncher installs the AppImage, and players' reports led to 0.1.1 (the start) and
+0.1.2 (the first frame on Wayland). The packages build and pass their self-test in CI; the game has not been played
+on Linux here yet.
 
-**Why GPL?** DKB Recomp, which this is built on, carries Eglantine's GPL shader lowering. Files that came from TotK
-Recomp keep their MIT terms.
+**Why GPL?** It carries GPL-3.0-or-later code from Longshot and Hookshot: the launcher's download, the Amiibo tag
+files and a few runtime pieces ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Files that came from TotK Recomp
+keep their MIT terms.
 
 **How is AI used?** Most of the code and documentation is written by AI coding agents (Claude Code), as in DKB Recomp
 and TotK Recomp, and checked by running the game and the tests. AI-assisted pull requests are welcome; you are
