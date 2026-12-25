@@ -418,8 +418,7 @@ static void lock_waits_log(uint64_t frame) {
 // A slow frame's replay by part (GALAXY_TRACE=perf): every part that took 0.05 ms or more, longest first, with its count,
 // its longest single interval (with the parts inside it) and, for the parts timed with perf_ph_begin_cpu, the thread's
 // CPU time in them. "rest of the walk" is the replay less the parts: the walk's own work and everything it does that no
-// part names. "outside the replay" is the frame interval less the replay; with GALAXY_REPLAY_ASYNC the replay runs on its
-// own thread beside the render thread, so the two need not add up to the interval. A second line gives the slice
+// part names. "outside the replay" is the frame interval less the replay. A second line gives the slice
 // workers' slices the same way, summed over the workers (they run side by side, so it can exceed the frame). Every
 // present clears the sums, so the lines hold what was recorded since the previous one.
 static const char *const ph_name[PERF_PH_N] = {

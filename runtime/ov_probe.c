@@ -3,7 +3,7 @@
 // arguments, on the guest main thread. Checks that each one matches a relocation of the loaded modules, then the
 // values: language, operation mode, notification messages, account, time round trips, controllers, codec state,
 // graphics records, the system events behind nfp and vi, the software keyboard with arguments built by the guest SDK
-// (answers from GALAXY_SWKBD_ANSWER, then the window pressed by GALAXY_SWKBD_TEST) and the shared fonts when
+// (the window pressed by GALAXY_SWKBD_TEST) and the shared fonts when
 // tools/extract_fonts.py has written them. The named fatal stubs, and the account UID of a second run, are checked in
 // child processes (this executable again, GALAXY_PROBE_SERVICES_CHILD=<case>).
 #include <math.h>

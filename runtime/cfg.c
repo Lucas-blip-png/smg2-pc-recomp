@@ -41,34 +41,34 @@ static const char *const known[] = {
     "BACKGROUND_WINDOW", "BIND_A", "BIND_B", "BIND_DOWN", "BIND_L", "BIND_LCLICK", "BIND_LEFT", "BIND_LSTICK_DOWN", "BIND_LSTICK_LEFT",
     "BIND_LSTICK_RIGHT", "BIND_LSTICK_UP", "BIND_MINUS",
     "BIND_PLUS", "BIND_R", "BIND_RCLICK", "BIND_RIGHT", "BIND_RSTICK_DOWN", "BIND_RSTICK_LEFT", "BIND_RSTICK_RIGHT", "BIND_RSTICK_UP",
-    "BIND_STATS", "BIND_UP", "BIND_X", "BIND_Y",
+    "BIND_UP", "BIND_X", "BIND_Y",
     // The 3D map screen's bindings (runtime/input_map.c input_map_configure)
     "BIND_MAP_A", "BIND_MAP_B", "BIND_MAP_X", "BIND_MAP_Y", "BIND_MAP_LCLICK", "BIND_MAP_RCLICK", "BIND_MAP_L", "BIND_MAP_R",
     "BIND_MAP_ZL", "BIND_MAP_ZR", "BIND_MAP_PLUS", "BIND_MAP_MINUS", "BIND_MAP_LEFT", "BIND_MAP_UP", "BIND_MAP_RIGHT",
     "BIND_MAP_DOWN", "BIND_MAP_LSTICK_LEFT", "BIND_MAP_LSTICK_UP", "BIND_MAP_LSTICK_RIGHT", "BIND_MAP_LSTICK_DOWN",
     "BIND_MAP_RSTICK_LEFT", "BIND_MAP_RSTICK_UP", "BIND_MAP_RSTICK_RIGHT", "BIND_MAP_RSTICK_DOWN",
-    "BIND_ZL", "BIND_ZR", "CLOTH_REALTIME", "CORE_DIAG", "CORE_WAITS", "CRIT", "CRIT_OUT", "DEBUG_MENU", "DEVICE_PROFILE", "DUMP",
-    "EXEFS", "FIXED_STEP", "FNPROF", "FNPROF_OUT",
+    "BIND_ZL", "BIND_ZR", "CLOTH_REALTIME", "CORE_DIAG", "CORE_WAITS", "CRIT", "CRIT_OUT", "DEBUG_MENU", "DEVICE_PROFILE",
+    "EXEFS", "FNPROF", "FNPROF_OUT",
     "CONSOLE", "COOP", "COOP_PAD_DEVICE", "FPS60", "FPS_LIMIT", "FRZ_LAZY", "FRZ_WHOLE", "FREE_CORES", "FULLSCREEN", "GPU",
-    "GPU_INDEX", "GYRO_AUTO_BIAS", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HEADLESS", "HEAP_LAZY", "HIGHFPS_FIX", "HOSTFN_FAST", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LAZY_CHUNK_KB",
-    "LOCALE", "MEM_AVAIL_RESERVE_MB", "MEM_COMMIT_RESERVE_MB", "MEM_REPORT", "MENU_HINT", "MENU_LANG", "MENU_SCALE", "MENU_THEME", "MENU_TEST", "MODS_DISABLED", "MODS_ORDER",
-    "MENU_TEST_DIR", "MENU_TEST_SET", "MIRROR_STAGED", "MOTION", "MOUSE_SENS", "MUTEX_SPIN",
+    "GPU_INDEX", "GYRO_AUTO_BIAS", "GYRO_BIAS_PAD", "GYRO_BIAS_X", "GYRO_BIAS_Y", "GYRO_BIAS_Z", "GYRO_CALIBRATION", "HEADLESS", "HEAP_LAZY", "HOSTFN_FAST", "INPUT", "INPUT_RECORD", "INPUT_SCRIPT", "LANG", "LAZY_CHUNK_KB",
+    "LOCALE", "MENU_HINT", "MENU_LANG", "MENU_SCALE", "MENU_THEME", "MENU_TEST", "MODS_DISABLED", "MODS_ORDER",
+    "MENU_TEST_DIR", "MENU_TEST_SET", "MOTION", "MOUSE_SENS", "MUTEX_SPIN",
     "ONE_PER_CORE", "OPERATION_MODE", "PAD_BACKGROUND", "PAD_DEVICE", "PAD2_DEVICE", "PAD_FULLSCREEN_HOLD", "PAD_LAYOUT", "PAD_LIBUSB", "PAD_SHORTCUTS", "PERF_OVERLAY", "PERF_SLOW_MS",
     "PROFILE", "PROFILE_CHAINS", "PROFILE_DIR", "PROFILE_FRAMES",
-    "PROFILE_MAIN", "PROFILE_RENDER", "PROFILE_REPLAY", "PROFILE_SLOW", "PROFILE_VQ", "REALTIME", "REALTIME_MAX_FPS", "REEXEC",
-    "RENHDRUM", "RENHDRUM_SPEAKER", "SCHED_HANDOFF", "REPLAY_ASYNC",
+    "PROFILE_MAIN", "PROFILE_RENDER", "PROFILE_REPLAY", "PROFILE_SLOW", "PROFILE_VQ", "REALTIME", "REEXEC",
+    "RENHDRUM", "RENHDRUM_SPEAKER", "SCHED_HANDOFF",
     "ROMFS", "ROMFS_DIR", "ROMFS_INDEX", "ROMFS_MMAP", "ROMFS_MODS", "ROMFS_PATCHES",
     "ROMFS_PROOF_DIR", "ROMFS_VERIFY", "RUMBLE", "RUMBLE_CURVE", "RUMBLE_HD", "RUMBLE_STRENGTH", "RUMBLE_TRIGGERS",
-    "SHARED_FONTS", "SPEED_PROBE", "STALL_DUMP", "SPIN", "SPIN_HANDOFF_US", "STAGED_READ_PROBE", "STAGED_WB", "STICK_DEADZONE", "TRIGGER_THRESHOLD", "SVC_SLOW", "SWITCH2", "SWKBD_ANSWER",
-    "SWKBD_TEST", "TEST_PAD", "TEX_HASH", "TIMER_1MS", "TOOLS_VERSION", "TOUCH_MAP", "TRACE",
+    "STALL_DUMP", "SPIN", "SPIN_HANDOFF_US", "STAGED_READ_PROBE", "STICK_DEADZONE", "TRIGGER_THRESHOLD", "SVC_SLOW", "SWITCH2",
+    "SWKBD_TEST", "TEST_PAD", "TIMER_1MS", "TOOLS_VERSION", "TOUCH_MAP", "TRACE",
     "VK_PRESENT", "VK_VALIDATION", "VOLUME", "VULKAN_DRIVER",
-    "WINDOW_MODE", "WINDOW_SIZE", "WW_FAST", "ZSTD_CHECK", "ZSTD_NATIVE",
+    "WINDOW_MODE", "WINDOW_SIZE", "WW_FAST", "ZSTD_CHECK",
 };
 
 // The galaxy.ini section a key cfg_set may write goes to when the file lacks it (galaxy.ini.example's sections).
 static const struct { const char *key, *section; } sections[] = {
     {"FPS_LIMIT", "frame rate"}, {"FPS60", "frame rate"},
-    {"REALTIME", "frame rate"}, {"CLOTH_REALTIME", "frame rate"}, {"HIGHFPS_FIX", "frame rate"},
+    {"REALTIME", "frame rate"}, {"CLOTH_REALTIME", "frame rate"},
     {"FULLSCREEN", "display"}, {"CONSOLE", "display"}, {"WINDOW_MODE", "display"}, {"WINDOW_SIZE", "display"}, {"PERF_OVERLAY", "display"}, {"VK_PRESENT", "display"}, {"HEADLESS", "display"},
     {"GPU_INDEX", "display"}, {"VULKAN_DRIVER", "display"},
     {"ASPECT", "display"},
@@ -85,12 +85,12 @@ static const struct { const char *key, *section; } sections[] = {
     {"BIND_RIGHT", "input"}, {"BIND_DOWN", "input"}, {"BIND_LSTICK_LEFT", "input"}, {"BIND_LSTICK_UP", "input"},
     {"BIND_LSTICK_RIGHT", "input"}, {"BIND_LSTICK_DOWN", "input"}, {"BIND_RSTICK_LEFT", "input"},
     {"BIND_RSTICK_UP", "input"}, {"BIND_RSTICK_RIGHT", "input"}, {"BIND_RSTICK_DOWN", "input"},
-    {"ASYNC_PREEMPT", "performance"}, {"REPLAY_ASYNC", "performance"}, {"FREE_CORES", "performance"},
+    {"ASYNC_PREEMPT", "performance"}, {"FREE_CORES", "performance"},
     {"TIMER_1MS", "performance"},
     {"FRZ_LAZY", "performance"},
-    {"TEX_HASH", "performance"}, {"ZSTD_NATIVE", "performance"}, {"ZSTD_CHECK", "performance"},
+    {"ZSTD_CHECK", "performance"},
     {"VK_VALIDATION", "performance"},
-    {"TRACE", "diagnostics"}, {"MEM_REPORT", "diagnostics"}, {"HEAP_LAZY", "diagnostics"},
+    {"TRACE", "diagnostics"}, {"HEAP_LAZY", "diagnostics"},
     {"STALL_DUMP", "diagnostics"},
 };
 
@@ -115,7 +115,6 @@ static const CfgMeta metas[] = {
     // Game
     {"FPS_LIMIT", "60", "30|40|45|60|90|120|144|display|match|unlimited", LIVE}, {"FPS60", "1", "0|1", LIVE},
     {"REALTIME", "0", "0|1", RESTART}, {"CLOTH_REALTIME", "1", "0|1", RESTART},
-    {"HIGHFPS_FIX", "1", "0|1", RESTART},
     {"LANG", "", "ja|en-US|fr|de|it|es|zh-CN|ko|nl|pt|ru|zh-TW|en-GB|fr-CA|es-419|zh-Hans|zh-Hant|pt-BR|pl|th", RESTART},
     {"OPERATION_MODE", "docked", "docked|handheld", RESTART},
     {"ASSUME_FOCUS", "1", "0|1", LIVE},   // read on every focus change (ov_system.c)
@@ -144,15 +143,15 @@ static const CfgMeta metas[] = {
     {"MENU_SCALE", "100", "50..200", LIVE},   // ui/menu.cpp menu_scale: percent on top of the window-height size
     {"MENU_HINT", "1", "0|1", LIVE},   // ui/menu.cpp menu_overlay_frame: the start-up hint about the settings menu
     // Advanced: scheduling
-    {"ASYNC_PREEMPT", "1", "0|1|2", RESTART}, {"REPLAY_ASYNC", "0", "0|1", RESTART},
+    {"ASYNC_PREEMPT", "1", "0|1|2", RESTART},
     {"FREE_CORES", "0", "0|1", RESTART}, {"TIMER_1MS", "1", "0|1", RESTART},
     // memory
     {"FRZ_LAZY", "1", "0|1", RESTART},   // memory.c: freeze idle 2 MiB regions containing lazy-heap reserved holes as FRZ_HOLES
-    {"TEX_HASH", "1", "0|1", RESTART}, {"ZSTD_NATIVE", "1", "0|1", RESTART}, {"ZSTD_CHECK", "0", "0|1", RESTART},
+    {"ZSTD_CHECK", "0", "0|1", RESTART},
     // Vulkan
     {"VK_VALIDATION", "0", "0|1", RESTART},
     // diagnostics
-    {"TRACE", "", NULL, RESTART}, {"MEM_REPORT", "0", "0..1000000", RESTART}, {"STALL_DUMP", "5", "0..3600", RESTART}, {"HEAP_LAZY", "1", "0|1", RESTART},
+    {"TRACE", "", NULL, RESTART}, {"STALL_DUMP", "5", "0..3600", RESTART}, {"HEAP_LAZY", "1", "0|1", RESTART},
     {"INPUT_RECORD", "", NULL, RESTART},
     {"DEBUG_MENU", "0", "0|1", LIVE},   // ui/menu.cpp: the Debug tab of the settings menu, for testers a developer asked
     {"MODS_ORDER", "", NULL, RESTART}, {"MODS_DISABLED", "", NULL, RESTART},   // romfs.c romfs_mods_scan: mod folder names, comma-separated

@@ -15,8 +15,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define LP_AVAIL_RESERVE_MB 1536u    // GALAXY_MEM_AVAIL_RESERVE_MB
-#define LP_COMMIT_RESERVE_MB 2560u   // GALAXY_MEM_COMMIT_RESERVE_MB
+#define LP_AVAIL_RESERVE_MB 1536u
+#define LP_COMMIT_RESERVE_MB 2560u
 #define LP_CLEAR_MARGIN (256ull << 20)   // a deeper shortfall by this much is news inside an episode
 #define LP_SAMPLE_MS 1000u           // /proc/meminfo is read at most this often
 #define LP_RETRY_MS 30000u           // inside one episode, give back again after this long at the latest

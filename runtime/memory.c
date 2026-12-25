@@ -932,7 +932,7 @@ void mem_init(void) {
 
 const RtGuestLayout *mem_layout(void) { return &L; }
 
-// ---- commit report (GALAXY_MEM_REPORT=N, and once at exit from perf_summary_flush in perf.c)
+// ---- commit report (once at exit from perf_summary_flush in perf.c)
 // Says where the process's commit goes: one plat_mem_walk, each committed run added to the bucket of the address range
 // it starts in. The bounds are the ones mem_init set (L, mods_lo, mods_hi never change afterwards), so no lock is
 // taken; the walk itself takes none either, so a game thread holding frz_lock or lock cannot block it.

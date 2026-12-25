@@ -42,10 +42,8 @@ the `GALAXY_` prefix:
 | `GALAXY_INPUT_RECORD=<file>` | Record what you press, to replay a bug with `GALAXY_INPUT_SCRIPT`. |
 | `GALAXY_STALL_DUMP=N` | On by default (`5`); `0` turns it off. When no frame has been presented for N seconds, the log gets `stall:` lines with the state of every game thread. |
 | `GALAXY_DEBUG_MENU=1` | Adds a Debug tab to F1 with live numbers the runtime already measures. |
-| `GALAXY_AUDIO_DUMP=<file>` | Write the game's mix to a raw file (float32, 48000 Hz), even with `GALAXY_VOLUME=0`. For noise or wrong sound. |
 | `GALAXY_HEADLESS=1` | No window: frames are drawn but never shown. For automated runs. |
 | `GALAXY_VULKAN_DRIVER=<file>` | Linux only: the ICD `.json` of a Vulkan driver of your own for this game only. |
-| `GALAXY_MEM_REPORT=N` | Log the memory the process commits every N frames, and once at exit. |
 
 Command-line options: `--seconds S` stops the run after S seconds of game time. `--set KEY=VALUE` (repeatable) gives a
 `galaxy.ini` key a value for this run only; an unknown key stops with exit code 2. `--help` lists the options,
