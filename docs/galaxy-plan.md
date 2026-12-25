@@ -195,6 +195,12 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
         Bananza's scenario runner, save warp and scenarios, broken since --shot left with the NVN path (#90); the
         third-party notices named dkb.exe (#92). Left: internal ids (installer message ids `dkb.*`, step ids
         `dkb_*`, the `dkb_ovr` section, the `dkb-prof` header) and provenance comments.
+  - [x] Systems only Bananza used (23/12-25/12): the direct mouse camera (#97); the audio renderer with its mixer,
+        effects and the Eglantine resampler (#98: Galaxy makes no IPC call, a traced 20 s run has no SVC 0x1F, 0x21
+        or 0x22, and it plays through AudioOut; `--probe-ipc` passes and is no longer a known failure); 33 menu text
+        ids no code read (#100, 132 strings); 16 settings no code read (#101). The kernel probe's arbiter check
+        expected the wrong value for SignalAndModifyByWaitingCountIfEqual and failed on DKB's builds too (#99, with
+        Horizon's rule as Eden has it: `--probe-kernel` 3 of 3).
 
 - [ ] Stability (crash-free first galaxy, several runs).
 - [ ] Performance: steady 60 fps on the target machine, measured with the perf overlay. Title screen (#9,
@@ -271,11 +277,23 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       its name: with "windows" alone on the tools zip it took Galaxy-Launcher.exe (an 87 KB download, a player's
       "setup files is missing?"); since 0.1.3 the files are `-windows-x64.zip` and `-linux-x86_64.AppImage` (#84).
       The release workflow no longer fetches refs/, whose Eglantine host answered 403 to the AppImage job (#91).
-- [ ] Player reports (RecompLauncher page, 23/12; score 51 "Mixed" on 0.1.1, 6 reports): graphical glitches on AMD
-      (RX 7900 XT, Radeon 780M), no wide or ultrawide picture, "Cannot compile game in recomplauncher" on SteamOS (a
-      Ryzen Z1 Extreme handheld), "setup files is missing?" on Windows; good runs on an RTX 3060 and an RTX 5070 and,
-      after local fixes, macOS on an M2. The attached logs are only in RecompLauncher's developer hub, which needs the
-      user's login. AMD and SteamOS are untested here (one NVIDIA machine).
+- [ ] Player reports (RecompLauncher, 25/12: 10 reports on the page, score 52 "Mixed"). The logs players attach are
+      in the developer hub (the user's login):
+      - RX 7900 XT, graphical glitches and no wide or ultrawide picture (0.1.1): its RomFS has 6,772 files
+        (2,831,277,837 bytes packed), not the 6,757 of the base game merged with 1.3.1, so it comes from another
+        update or has files added, and it ran with 1.3.1's code; setup only warned that extra files are used as they
+        are. The window was 5120x1369 (a super-ultrawide monitor); 58-60 fps, no error lines.
+      - Radeon 780M, setup problems and graphical bugs (0.1.1): the right RomFS (6,757 files, read in place from a
+        folder); 25 minutes at 60 fps after a first minute at 38.9 fps (1% low 13.4), the first sound 45 s after the
+        first buffer; no error lines and no word on what the glitches look like.
+      - SteamOS, Ryzen Z1 Extreme with 12 GB (0.1.1): setup stopped at "Compiling galaxy" with exit code 1 after
+        88 s, no compile log attached. The installer passes a fixed `--jobs 6`, which overrides build_game.py's
+        memory budget (768 MiB a job within 80 % of RAM).
+      - Windows, RTX 4060 Ti, "setup files is missing?" (0.1.1, no log): the file names 0.1.3 fixed (#84).
+      - macOS on an M2 (0.1.1): runs after the player's own fixes, with the right RomFS.
+      - Good runs on an RTX 3060, an RTX 5070 and an RTX 4060 (0.1.4).
+      AMD and SteamOS are untested here (one NVIDIA machine). Open: what the AMD glitches are with a 1.3.1 RomFS,
+      and ultrawide (the Picture item).
 - [ ] Update 1.4.0 (#81): the game now has update 1.4.0; setup refuses it by hash. Needs a 1.4.0 dump to lift and
       check (layout, patch table, hashes); none here yet.
 - [x] F1 menu, mods. The menu and the perf overlay draw over the forwarded path (#10: after the window blit, with
@@ -289,3 +307,11 @@ Each phase ends in a milestone someone else can check. Open items are `[ ]`; don
       1.3.1"), 0.12 ms CPU per open frame, 0 validation errors. The full overlay shows 60 FPS 16.7 ms (max 17.3),
       GPU 5 %, VRAM 2.9 of 8 GB, game CPU 14 %, game RAM 1.8 GB; its GPU breakdown rows (frame preparation, busy,
       pipeline and shader waits) read 0 on the forwarded path; #72 removes them.
+
+## F6 — The whole game (the 1.0.0 line)
+
+Versions stay 0.x until the game can be finished from start to end and is stable; that release is 1.0.0.
+
+- [ ] Every world reached. The furthest point played here is World 1's first galaxy (Sky Station); past it, players'
+      reports are the main source. Each galaxy reached, with the version and any fault seen, goes here.
+- [ ] Saves across a long play: several worlds, quitting and reloading at each.
